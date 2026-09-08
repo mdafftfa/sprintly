@@ -25,4 +25,15 @@ const updateSchema = [
     .withMessage("description must be at most 500 characters"),
 ];
 
-module.exports = { createSchema, updateSchema };
+const inviteMemberSchema = [
+  param("id")
+    .matches(/^c[a-z0-9]{24}$/)
+    .withMessage("id must be a valid workspace id"),
+  body("email").isEmail().withMessage("Valid email required").normalizeEmail(),
+  body("role")
+    .optional()
+    .isIn(["admin", "member"])
+    .withMessage("role must be admin or member"),
+];
+
+module.exports = { createSchema, updateSchema, inviteMemberSchema };

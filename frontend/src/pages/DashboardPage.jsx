@@ -1,17 +1,34 @@
 // src/pages/DashboardPage.jsx
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Plus, FolderKanban, Users, LayoutGrid } from "lucide-react";
+import {
+  Plus,
+  FolderKanban,
+  Users,
+  LayoutGrid,
+  Pencil,
+  Trash2,
+  UserPlus,
+  X,
+  Loader2,
+} from "lucide-react";
 import api from "../services/api";
+import { useAuth } from "../contexts/AuthContext";
 import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 import Input from "../components/ui/Input";
 import Spinner from "../components/ui/Spinner";
+import Avatar from "../components/ui/Avatar";
+import Badge from "../components/ui/Badge";
 import toast from "react-hot-toast";
 
+const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
+
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(true);
+
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
   const [showBoardModal, setShowBoardModal] = useState(false);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(null);
@@ -20,6 +37,25 @@ export default function DashboardPage() {
     description: "",
   });
   const [newBoard, setNewBoard] = useState({ title: "", color: "#3b82f6" });
+
+  // --- Edit workspace ---
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingWorkspace, setEditingWorkspace] = useState(null);
+  const [editForm, setEditForm] = useState({ name: "", description: "" });
+  const [editSaving, setEditSaving] = useState(false);
+
+  // --- Kelola / invite member ---
+  const [showMembersModal, setShowMembersModal] = useState(false);
+  const [membersWorkspace, setMembersWorkspace] = useState(null);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [members, setMembers] = useState([]);
+  const [ownerInfo, setOwnerInfo] = useState(null);
+  const [inviteForm, setInviteForm] = useState({ email: "", role: "member" });
+  const [inviting, setInviting] = useState(false);
+  const [removingUserId, setRemovingUserId] = useState(null);
+
+  // --- Hapus workspace ---
+  const [deletingWorkspaceId, setDeletingWorkspaceId] = useState(null);
 
   const fetchWorkspaces = async () => {
     try {
@@ -73,6 +109,105 @@ export default function DashboardPage() {
     }
   };
 
+  // --- Edit workspace handlers ---
+  const openEditModal = (ws) => {
+    setEditingWorkspace(ws);
+    setEditForm({ name: ws.name, description: ws.description || "" });
+    setShowEditModal(true);
+  };
+
+  const saveEditWorkspace = async (e) => {
+    e.preventDefault();
+    if (!editingWorkspace) return;
+    setEditSaving(true);
+    try {
+      await api.patch(`/workspaces/${editingWorkspace.id}`, editForm);
+      toast.success("Workspace diperbarui!");
+      setShowEditModal(false);
+      setEditingWorkspace(null);
+      fetchWorkspaces();
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal memperbarui workspace");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  // --- Delete workspace handler ---
+  const deleteWorkspace = async (ws) => {
+    const confirmed = confirm(
+      `Hapus workspace "${ws.name}"? Semua board, list, dan card di dalamnya akan ikut terhapus permanen. Tindakan ini tidak bisa dibatalkan.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingWorkspaceId(ws.id);
+    try {
+      await api.delete(`/workspaces/${ws.id}`);
+      toast.success("Workspace dihapus");
+      setWorkspaces((prev) => prev.filter((w) => w.id !== ws.id));
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal menghapus workspace");
+    } finally {
+      setDeletingWorkspaceId(null);
+    }
+  };
+
+  // --- Members handlers ---
+  const openMembersModal = async (ws) => {
+    setMembersWorkspace(ws);
+    setShowMembersModal(true);
+    setInviteForm({ email: "", role: "member" });
+    await loadMembers(ws.id);
+  };
+
+  const loadMembers = async (workspaceId) => {
+    setMembersLoading(true);
+    try {
+      const { data } = await api.get(`/workspaces/${workspaceId}/members`);
+      setOwnerInfo(data.workspace.owner);
+      setMembers(data.workspace.members || []);
+    } catch (err) {
+      toast.error("Gagal memuat daftar member");
+    } finally {
+      setMembersLoading(false);
+    }
+  };
+
+  const inviteMember = async (e) => {
+    e.preventDefault();
+    if (!membersWorkspace || !inviteForm.email) return;
+    setInviting(true);
+    try {
+      await api.post(`/workspaces/${membersWorkspace.id}/members`, inviteForm);
+      toast.success("Member berhasil ditambahkan!");
+      setInviteForm({ email: "", role: "member" });
+      await loadMembers(membersWorkspace.id);
+      fetchWorkspaces();
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal menambahkan member");
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const removeMember = async (targetUserId) => {
+    if (!membersWorkspace) return;
+    if (!confirm("Keluarkan member ini dari workspace?")) return;
+    setRemovingUserId(targetUserId);
+    try {
+      await api.delete(
+        `/workspaces/${membersWorkspace.id}/members/${targetUserId}`,
+      );
+      toast.success("Member dikeluarkan");
+      await loadMembers(membersWorkspace.id);
+      fetchWorkspaces();
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal mengeluarkan member");
+    } finally {
+      setRemovingUserId(null);
+    }
+  };
+
   if (loading) return <Spinner size="lg" />;
 
   return (
@@ -98,72 +233,114 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-8">
-          {workspaces.map((ws) => (
-            <div key={ws.id} className="card">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-slate-900">
-                    {ws.name}
-                  </h2>
-                  {ws.description && (
-                    <p className="text-sm text-slate-500">{ws.description}</p>
-                  )}
-                  <div className="mt-1 flex items-center gap-3 text-xs text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Users size={12} /> {ws._count?.members || 0} members
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <LayoutGrid size={12} /> {ws._count?.boards || 0} boards
-                    </span>
-                    <span className="badge bg-brand-50 text-brand-700">
-                      {ws.role}
-                    </span>
+          {workspaces.map((ws) => {
+            const canManage = ws.role === "owner" || ws.role === "admin";
+            return (
+              <div key={ws.id} className="card">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-semibold text-slate-900">
+                        {ws.name}
+                      </h2>
+                      {canManage && (
+                        <button
+                          onClick={() => openEditModal(ws)}
+                          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                          title="Edit workspace"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      )}
+                      {ws.role === "owner" && (
+                        <button
+                          onClick={() => deleteWorkspace(ws)}
+                          disabled={deletingWorkspaceId === ws.id}
+                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          title="Hapus workspace"
+                        >
+                          {deletingWorkspaceId === ws.id ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    {ws.description && (
+                      <p className="text-sm text-slate-500">{ws.description}</p>
+                    )}
+                    <div className="mt-1 flex items-center gap-3 text-xs text-slate-400">
+                      <button
+                        onClick={() => openMembersModal(ws)}
+                        className="flex items-center gap-1 hover:text-brand-600 hover:underline"
+                      >
+                        <Users size={12} /> {ws._count?.members || 0} members
+                      </button>
+                      <span className="flex items-center gap-1">
+                        <LayoutGrid size={12} /> {ws._count?.boards || 0} boards
+                      </span>
+                      <span className="badge bg-brand-50 text-brand-700">
+                        {ws.role}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {canManage && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => openMembersModal(ws)}
+                      >
+                        <UserPlus size={14} /> Member
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setSelectedWorkspaceId(ws.id);
+                        setShowBoardModal(true);
+                      }}
+                    >
+                      <Plus size={14} /> Board
+                    </Button>
                   </div>
                 </div>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setSelectedWorkspaceId(ws.id);
-                    setShowBoardModal(true);
-                  }}
-                >
-                  <Plus size={14} /> Board
-                </Button>
-              </div>
 
-              {ws.boards?.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {ws.boards.map((board) => (
-                    <Link
-                      key={board.id}
-                      to={`/board/${board.id}`}
-                      className="group flex items-center gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:shadow-sm"
-                    >
-                      <div
-                        className="h-10 w-2 rounded"
-                        style={{ backgroundColor: board.color }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-slate-800 group-hover:text-brand-700">
-                          {board.title}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {board._count?.lists || 0} lists
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-400">
-                  Belum ada board di workspace ini.
-                </p>
-              )}
-            </div>
-          ))}
+                {ws.boards?.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {ws.boards.map((board) => (
+                      <Link
+                        key={board.id}
+                        to={`/board/${board.id}`}
+                        className="group flex items-center gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:shadow-sm"
+                      >
+                        <div
+                          className="h-10 w-2 rounded"
+                          style={{ backgroundColor: board.color }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-slate-800 group-hover:text-brand-700">
+                            {board.title}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {board._count?.lists || 0} lists
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400">
+                    Belum ada board di workspace ini.
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
+      {/* Modal: Buat Workspace */}
       <Modal
         open={showWorkspaceModal}
         onClose={() => setShowWorkspaceModal(false)}
@@ -199,6 +376,7 @@ export default function DashboardPage() {
         </form>
       </Modal>
 
+      {/* Modal: Buat Board */}
       <Modal
         open={showBoardModal}
         onClose={() => setShowBoardModal(false)}
@@ -235,6 +413,153 @@ export default function DashboardPage() {
             <Button type="submit">Buat</Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Modal: Edit Workspace */}
+      <Modal
+        open={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        title="Edit Workspace"
+      >
+        <form onSubmit={saveEditWorkspace}>
+          <Input
+            label="Nama Workspace"
+            value={editForm.name}
+            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+            placeholder="Tim Development"
+          />
+          <Input
+            label="Deskripsi (opsional)"
+            value={editForm.description}
+            onChange={(e) =>
+              setEditForm({ ...editForm, description: e.target.value })
+            }
+            placeholder="Deskripsi singkat..."
+          />
+          <div className="mt-4 flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setShowEditModal(false)}
+            >
+              Batal
+            </Button>
+            <Button type="submit" loading={editSaving}>
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal: Kelola Member */}
+      <Modal
+        open={showMembersModal}
+        onClose={() => setShowMembersModal(false)}
+        title={`Member — ${membersWorkspace?.name || ""}`}
+      >
+        {membersLoading ? (
+          <Spinner size="md" />
+        ) : (
+          <div>
+            <div className="mb-4 space-y-2">
+              {ownerInfo && (
+                <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-2.5">
+                  <Avatar name={ownerInfo.name} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-700">
+                      {ownerInfo.name}
+                    </p>
+                    <p className="truncate text-xs text-slate-400">
+                      {ownerInfo.email}
+                    </p>
+                  </div>
+                  <Badge color={ROLE_BADGE_COLOR.owner}>owner</Badge>
+                </div>
+              )}
+              {members.map((m) => (
+                <div
+                  key={m.userId}
+                  className="flex items-center gap-3 rounded-lg border border-slate-200 p-2.5"
+                >
+                  <Avatar name={m.user.name} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-700">
+                      {m.user.name}
+                    </p>
+                    <p className="truncate text-xs text-slate-400">
+                      {m.user.email}
+                    </p>
+                  </div>
+                  <Badge color={ROLE_BADGE_COLOR[m.role] || "slate"}>
+                    {m.role}
+                  </Badge>
+                  {(membersWorkspace?.role === "owner" ||
+                    membersWorkspace?.role === "admin" ||
+                    m.userId === user?.id) && (
+                    <button
+                      onClick={() => removeMember(m.userId)}
+                      disabled={removingUserId === m.userId}
+                      className="rounded p-1 text-red-400 hover:bg-red-50 hover:text-red-600"
+                      title={
+                        m.userId === user?.id
+                          ? "Keluar dari workspace"
+                          : "Keluarkan member"
+                      }
+                    >
+                      {removingUserId === m.userId ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <X size={14} />
+                      )}
+                    </button>
+                  )}
+                </div>
+              ))}
+              {members.length === 0 && (
+                <p className="text-center text-sm text-slate-400">
+                  Belum ada member selain owner.
+                </p>
+              )}
+            </div>
+
+            {(membersWorkspace?.role === "owner" ||
+              membersWorkspace?.role === "admin") && (
+              <form
+                onSubmit={inviteMember}
+                className="border-t border-slate-200 pt-4"
+              >
+                <p className="mb-2 text-xs font-medium text-slate-600">
+                  Undang member baru (harus sudah punya akun)
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    required
+                    placeholder="email@agsatu.net"
+                    value={inviteForm.email}
+                    onChange={(e) =>
+                      setInviteForm({ ...inviteForm, email: e.target.value })
+                    }
+                    className="input flex-1"
+                  />
+                  <select
+                    value={inviteForm.role}
+                    onChange={(e) =>
+                      setInviteForm({ ...inviteForm, role: e.target.value })
+                    }
+                    className="input w-32"
+                  >
+                    <option value="member">Member</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  <Button type="submit" loading={inviting}>
+                    <UserPlus size={14} /> Undang
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

@@ -1,7 +1,12 @@
 // src/controllers/authController.js
-const authService = require('../services/authService');
-const { signToken } = require('../utils/jwt');
-const asyncHandler = require('../utils/asyncHandler');
+const authService = require("../services/authService");
+const { signToken } = require("../utils/jwt");
+const asyncHandler = require("../utils/asyncHandler");
+const ApiError = require("../utils/apiError");
+const {
+  saveAvatarBuffer,
+  deleteAvatarByUrl,
+} = require("../utils/avatarStorage");
 
 exports.register = asyncHandler(async (req, res) => {
   const user = await authService.register(req.body);
@@ -27,5 +32,30 @@ exports.updateGitea = asyncHandler(async (req, res) => {
 
 exports.disconnectGitea = asyncHandler(async (req, res) => {
   const user = await authService.removeGiteaPat(req.user.id);
+  res.json({ user });
+});
+
+exports.uploadAvatar = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw ApiError.badRequest("File foto profil wajib diunggah");
+  }
+
+  const oldAvatarUrl = req.user.avatarUrl;
+  const { url } = saveAvatarBuffer(
+    req.user.id,
+    req.file.buffer,
+    req.file.mimetype,
+  );
+  const user = await authService.updateAvatar(req.user.id, url);
+  deleteAvatarByUrl(oldAvatarUrl);
+
+  res.json({ user });
+});
+
+exports.removeAvatar = asyncHandler(async (req, res) => {
+  const oldAvatarUrl = req.user.avatarUrl;
+  const user = await authService.updateAvatar(req.user.id, null);
+  deleteAvatarByUrl(oldAvatarUrl);
+
   res.json({ user });
 });
