@@ -1,67 +1,92 @@
 // src/pages/SettingsPage.jsx
-import { useState } from 'react'
-import { Key, Link2, Unlink, Save, Loader2, CheckCircle2 } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext'
-import api from '../services/api'
-import Input from '../components/ui/Input'
-import Button from '../components/ui/Button'
-import toast from 'react-hot-toast'
+import { useState } from "react";
+import { Key, Link2, Unlink, Save, Loader2, CheckCircle2 } from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
+import api from "../services/api";
+import Input from "../components/ui/Input";
+import Button from "../components/ui/Button";
+import PhotoUploadWithCrop from "../components/upload/PhotoUploadWithCrop";
+import toast from "react-hot-toast";
 
 export default function SettingsPage() {
-  const { user, updateUser } = useAuth()
-  const [pat, setPat] = useState('')
-  const [username, setUsername] = useState(user?.giteaUsername || '')
-  const [saving, setSaving] = useState(false)
-  const [disconnecting, setDisconnecting] = useState(false)
+  const { user, updateUser } = useAuth();
+  const [pat, setPat] = useState("");
+  const [username, setUsername] = useState(user?.giteaUsername || "");
+  const [saving, setSaving] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
 
-  const isConnected = !!user?.giteaUsername
+  const isConnected = !!user?.giteaUsername;
 
   const saveGitea = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!pat) {
-      toast.error('PAT diperlukan')
-      return
+      toast.error("PAT diperlukan");
+      return;
     }
-    setSaving(true)
+    setSaving(true);
     try {
-      const { data } = await api.patch('/auth/gitea', { pat, username })
-      updateUser(data.user)
-      toast.success('Gitea terhubung!')
-      setPat('')
+      const { data } = await api.patch("/auth/gitea", { pat, username });
+      updateUser(data.user);
+      toast.success("Gitea terhubung!");
+      setPat("");
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Gagal menyimpan')
+      toast.error(err.response?.data?.error || "Gagal menyimpan");
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const disconnectGitea = async () => {
-    if (!confirm('Putuskan koneksi Gitea? Tautan issue yang ada tidak akan hilang.')) return
-    setDisconnecting(true)
+    if (
+      !confirm(
+        "Putuskan koneksi Gitea? Tautan issue yang ada tidak akan hilang.",
+      )
+    )
+      return;
+    setDisconnecting(true);
     try {
-      const { data } = await api.delete('/auth/gitea')
-      updateUser(data.user)
-      toast.success('Gitea terputus')
-    } catch { toast.error('Gagal memutuskan koneksi') }
-    finally { setDisconnecting(false) }
-  }
+      const { data } = await api.delete("/auth/gitea");
+      updateUser(data.user);
+      toast.success("Gitea terputus");
+    } catch {
+      toast.error("Gagal memutuskan koneksi");
+    } finally {
+      setDisconnecting(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-2xl p-6">
       <h1 className="mb-1 text-2xl font-bold text-slate-900">Settings</h1>
-      <p className="mb-8 text-sm text-slate-500">Kelola akun dan integrasi Gitea kamu</p>
+      <p className="mb-8 text-sm text-slate-500">
+        Kelola akun dan integrasi Gitea kamu
+      </p>
 
       {/* Profile Section */}
       <div className="mb-6 card">
         <h2 className="mb-4 text-lg font-semibold text-slate-800">Profil</h2>
+
+        <div className="mb-5">
+          <label className="label">Foto Profil</label>
+          <PhotoUploadWithCrop user={user} onUpdated={updateUser} />
+        </div>
+
         <div className="grid gap-3">
           <div>
             <label className="label">Nama</label>
-            <input className="input bg-slate-50" value={user?.name || ''} disabled />
+            <input
+              className="input bg-slate-50"
+              value={user?.name || ""}
+              disabled
+            />
           </div>
           <div>
             <label className="label">Email</label>
-            <input className="input bg-slate-50" value={user?.email || ''} disabled />
+            <input
+              className="input bg-slate-50"
+              value={user?.email || ""}
+              disabled
+            />
           </div>
         </div>
       </div>
@@ -69,9 +94,13 @@ export default function SettingsPage() {
       {/* Gitea Section */}
       <div className="card">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-800">Integrasi Gitea</h2>
+          <h2 className="text-lg font-semibold text-slate-800">
+            Integrasi Gitea
+          </h2>
           {isConnected ? (
-            <span className="badge bg-green-100 text-green-700"><CheckCircle2 size={12} className="mr-1 inline" /> Terhubung</span>
+            <span className="badge bg-green-100 text-green-700">
+              <CheckCircle2 size={12} className="mr-1 inline" /> Terhubung
+            </span>
           ) : (
             <span className="badge bg-slate-100 text-slate-500">Terputus</span>
           )}
@@ -80,10 +109,19 @@ export default function SettingsPage() {
         {isConnected && (
           <div className="mb-4 flex items-center justify-between rounded-lg bg-green-50 p-3">
             <div>
-              <p className="text-sm font-medium text-green-800">Akun: {user.giteaUsername}</p>
-              <p className="text-xs text-green-600">https://gitea.agsatu.net/{user.giteaUsername}</p>
+              <p className="text-sm font-medium text-green-800">
+                Akun: {user.giteaUsername}
+              </p>
+              <p className="text-xs text-green-600">
+                https://gitea.agsatu.net/{user.giteaUsername}
+              </p>
             </div>
-            <Button variant="danger" onClick={disconnectGitea} loading={disconnecting} className="text-xs">
+            <Button
+              variant="danger"
+              onClick={disconnectGitea}
+              loading={disconnecting}
+              className="text-xs"
+            >
               <Unlink size={14} /> Putuskan
             </Button>
           </div>
@@ -95,7 +133,9 @@ export default function SettingsPage() {
             type="password"
             value={pat}
             onChange={(e) => setPat(e.target.value)}
-            placeholder={isConnected ? 'Isi untuk mengganti PAT...' : 'gpat_xxxxxxxxxxxx'}
+            placeholder={
+              isConnected ? "Isi untuk mengganti PAT..." : "gpat_xxxxxxxxxxxx"
+            }
             help="Buat PAT di https://gitea.agsatu.net/user/settings/applications"
           />
           <Input
@@ -105,14 +145,17 @@ export default function SettingsPage() {
             placeholder="username-gitea"
           />
           <Button type="submit" loading={saving} className="mt-2">
-            <Save size={16} /> {isConnected ? 'Perbarui PAT' : 'Hubungkan Gitea'}
+            <Save size={16} />{" "}
+            {isConnected ? "Perbarui PAT" : "Hubungkan Gitea"}
           </Button>
         </form>
 
         <div className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-          <strong>Catatan keamanan:</strong> PAT kamu akan dienkripsi menggunakan AES-256-GCM sebelum disimpan di database. Kami tidak pernah menampilkan PAT dalam bentuk plain text.
+          <strong>Catatan keamanan:</strong> PAT kamu akan dienkripsi
+          menggunakan AES-256-GCM sebelum disimpan di database. Kami tidak
+          pernah menampilkan PAT dalam bentuk plain text.
         </div>
       </div>
     </div>
-  )
+  );
 }

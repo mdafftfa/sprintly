@@ -42,14 +42,42 @@ async function login({ email, password }) {
 }
 
 async function updateGiteaPat(userId, pat, username) {
+  // Lazy require untuk menghindari circular dependency (giteaService juga
+  // require authService untuk decrypt PAT saat bikin GiteaClient).
+  const { GiteaClient } = require("./giteaService");
+  const client = new GiteaClient(pat);
+
+  let giteaUser;
+  try {
+    giteaUser = await client.testConnection();
+  } catch (err) {
+    throw ApiError.badRequest(
+      "PAT tidak valid atau gagal terhubung ke Gitea. Periksa kembali token-nya.",
+    );
+  }
+
   const encrypted = encrypt(pat);
   return prisma.user.update({
     where: { id: userId },
     data: {
       giteaPat: encrypted,
-      giteaUsername: username || null,
+      giteaUsername: username || giteaUser?.login || null,
     },
     select: { id: true, email: true, name: true, giteaUsername: true },
+  });
+}
+
+async function updateAvatar(userId, avatarUrl) {
+  return prisma.user.update({
+    where: { id: userId },
+    data: { avatarUrl },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      avatarUrl: true,
+      giteaUsername: true,
+    },
   });
 }
 
@@ -70,6 +98,7 @@ module.exports = {
   register,
   login,
   updateGiteaPat,
+  updateAvatar,
   removeGiteaPat,
   getDecryptedPat,
 };

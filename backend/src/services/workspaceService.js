@@ -92,4 +92,105 @@ async function getWorkspaceOrThrow(workspaceId) {
   return ws;
 }
 
-module.exports = { listForUser, create, update, remove, getWorkspaceOrThrow };
+/**
+ * Ambil daftar member workspace beserta info user (untuk modal "Kelola Member").
+ */
+async function listMembers(workspaceId, userId) {
+  await permissionService.requireMembership(userId, workspaceId);
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    include: {
+      owner: { select: { id: true, name: true, email: true } },
+      members: {
+        include: { user: { select: { id: true, name: true, email: true } } },
+        orderBy: { joinedAt: "asc" },
+      },
+    },
+  });
+  if (!workspace) throw ApiError.notFound("Workspace not found");
+  return workspace;
+}
+
+/**
+ * Undang user yang SUDAH punya akun (dicari via email) untuk join workspace.
+ * Hanya owner/admin yang boleh invite. Tidak ada email invite link — user
+ * yang diundang harus sudah register duluan.
+ */
+async function inviteMember(workspaceId, userId, { email, role }) {
+  await permissionService.requireAdmin(userId, workspaceId);
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+  });
+  if (!workspace) throw ApiError.notFound("Workspace not found");
+
+  const targetUser = await prisma.user.findUnique({ where: { email } });
+  if (!targetUser) {
+    throw ApiError.notFound(
+      "User dengan email tersebut belum terdaftar. Minta dia register dulu, baru bisa diundang.",
+    );
+  }
+
+  if (targetUser.id === workspace.ownerId) {
+    throw ApiError.conflict("User ini sudah menjadi owner workspace");
+  }
+
+  const existing = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId, userId: targetUser.id } },
+  });
+  if (existing) {
+    throw ApiError.conflict("User ini sudah menjadi member workspace");
+  }
+
+  return prisma.workspaceMember.create({
+    data: {
+      workspaceId,
+      userId: targetUser.id,
+      role: role === "admin" ? "admin" : "member",
+    },
+    include: { user: { select: { id: true, name: true, email: true } } },
+  });
+}
+
+/**
+ * Keluarkan member dari workspace. Owner/admin bisa keluarkan orang lain;
+ * seorang member juga boleh keluarkan dirinya sendiri (leave workspace).
+ * Owner workspace tidak bisa dikeluarkan (harus transfer/hapus workspace dulu).
+ */
+async function removeMember(workspaceId, userId, targetUserId) {
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+  });
+  if (!workspace) throw ApiError.notFound("Workspace not found");
+
+  if (targetUserId === workspace.ownerId) {
+    throw ApiError.forbidden("Owner tidak bisa dikeluarkan dari workspace");
+  }
+
+  if (userId !== targetUserId) {
+    await permissionService.requireAdmin(userId, workspaceId);
+  } else {
+    await permissionService.requireMembership(userId, workspaceId);
+  }
+
+  const membership = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
+  });
+  if (!membership) throw ApiError.notFound("Membership not found");
+
+  await prisma.workspaceMember.delete({
+    where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
+  });
+}
+
+module.exports = {
+  listForUser,
+  create,
+  update,
+  remove,
+  getWorkspaceOrThrow,
+  listMembers,
+  inviteMember,
+  removeMember,
+};

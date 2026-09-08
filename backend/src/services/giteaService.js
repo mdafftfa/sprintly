@@ -1,10 +1,10 @@
 // src/services/giteaService.js
-const fetch = require('node-fetch');
-const env = require('../config/env');
-const prisma = require('../config/prisma');
-const permissionService = require('../services/permissionService');
-const authService = require('../services/authService');
-const ApiError = require('../utils/apiError');
+const fetch = require("node-fetch");
+const env = require("../config/env");
+const prisma = require("../config/prisma");
+const permissionService = require("../services/permissionService");
+const authService = require("../services/authService");
+const ApiError = require("../utils/apiError");
 
 /**
  * Gitea REST API client.
@@ -17,25 +17,27 @@ const ApiError = require('../utils/apiError');
  * - GET  /api/v1/repos/{owner}/{repo}/issues/{index}           [perlu verifikasi]
  * - POST /api/v1/repos/{owner}/{repo}/issues                   [perlu verifikasi]
  * - GET  /api/v1/repos/{owner}/{repo}/issues/{index}/comments  [perlu verifikasi]
+ * - GET  /api/v1/repos/{owner}/{repo}/hooks                    [perlu verifikasi]
+ * - POST /api/v1/repos/{owner}/{repo}/hooks                    [perlu verifikasi]
  */
 
 class GiteaClient {
   constructor(token) {
     this.token = token;
-    this.baseUrl = env.gitea.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = env.gitea.baseUrl.replace(/\/+$/, "");
   }
 
   async _request(path, options = {}) {
     const url = `${this.baseUrl}/api/v1${path}`;
     const headers = {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: `token ${this.token}`,
       ...(options.headers || {}),
     };
 
     const res = await fetch(url, { ...options, headers });
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
+      const body = await res.text().catch(() => "");
       throw new Error(`Gitea API ${res.status}: ${body.slice(0, 200)}`);
     }
     if (res.status === 204) return null;
@@ -43,7 +45,7 @@ class GiteaClient {
   }
 
   async testConnection() {
-    return this._request('/user');
+    return this._request("/user");
   }
 
   async getRepo(owner, repo) {
@@ -56,14 +58,14 @@ class GiteaClient {
 
   async createIssue(owner, repo, { title, body }) {
     return this._request(`/repos/${owner}/${repo}/issues`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ title, body }),
     });
   }
 
-  async listIssues(owner, repo, { state = 'open', page = 1, limit = 30 } = {}) {
+  async listIssues(owner, repo, { state = "open", page = 1, limit = 30 } = {}) {
     return this._request(
-      `/repos/${owner}/${repo}/issues?state=${state}&page=${page}&limit=${limit}`
+      `/repos/${owner}/${repo}/issues?state=${state}&page=${page}&limit=${limit}`,
     );
   }
 
@@ -71,29 +73,94 @@ class GiteaClient {
     return this._request(`/repos/${owner}/${repo}/branches`);
   }
 
-  async listCommits(owner, repo, { branch = 'main', limit = 10 } = {}) {
-    return this._request(`/repos/${owner}/${repo}/commits?sha=${branch}&limit=${limit}`);
+  async listCommits(owner, repo, { branch = "main", limit = 10 } = {}) {
+    return this._request(
+      `/repos/${owner}/${repo}/commits?sha=${branch}&limit=${limit}`,
+    );
   }
 
-  async listPullRequests(owner, repo, { state = 'open' } = {}) {
+  async listPullRequests(owner, repo, { state = "open" } = {}) {
     return this._request(`/repos/${owner}/${repo}/pulls?state=${state}`);
+  }
+
+  async listWebhooks(owner, repo) {
+    return this._request(`/repos/${owner}/${repo}/hooks`);
+  }
+
+  async createWebhook(owner, repo, { url, secret, events }) {
+    return this._request(`/repos/${owner}/${repo}/hooks`, {
+      method: "POST",
+      body: JSON.stringify({
+        type: "gitea",
+        config: {
+          url,
+          content_type: "json",
+          secret: secret || "",
+        },
+        events: events || ["issues", "issue_comment", "pull_request", "push"],
+        active: true,
+      }),
+    });
   }
 }
 
 async function getClientForUser(userId) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || !user.giteaPat) {
-    throw ApiError.unauthorized('Gitea account not connected');
+    throw ApiError.unauthorized("Gitea account not connected");
   }
   const pat = authService.getDecryptedPat(user);
   return { client: new GiteaClient(pat), giteaUsername: user.giteaUsername };
 }
 
 /**
+ * Pastikan repo (owner/repo) sudah punya webhook yang mengarah ke endpoint
+ * /api/gitea/webhook milik aplikasi ini. Kalau belum ada, daftarkan otomatis.
+ * Non-fatal: kalau PAT user tidak punya izin admin di repo tsb, cukup dicatat
+ * sebagai warning dan proses link/unlink card tetap lanjut.
+ */
+async function ensureWebhookRegistered(client, owner, repo) {
+  const webhookUrl = `${env.backendUrl.replace(/\/+$/, "")}/api/gitea/webhook`;
+
+  try {
+    const hooks = await client.listWebhooks(owner, repo);
+    const alreadyExists =
+      Array.isArray(hooks) && hooks.some((h) => h.config?.url === webhookUrl);
+
+    if (alreadyExists) {
+      return { registered: false, alreadyExisted: true, url: webhookUrl };
+    }
+
+    await client.createWebhook(owner, repo, {
+      url: webhookUrl,
+      secret: env.gitea.webhookSecret,
+    });
+
+    return { registered: true, alreadyExisted: false, url: webhookUrl };
+  } catch (err) {
+    console.warn(
+      `[gitea] Gagal auto-register webhook untuk ${owner}/${repo}: ${err.message}`,
+    );
+    return {
+      registered: false,
+      alreadyExisted: false,
+      url: webhookUrl,
+      error: err.message,
+    };
+  }
+}
+
+/**
  * Link a card to an existing Gitea issue. If issueId is omitted and createIfMissing
  * is true, a new issue will be created on Gitea.
+ * Sekalian mencoba mendaftarkan webhook untuk repo terkait (auto-integration),
+ * supaya perubahan issue di Gitea otomatis tersinkron ke card tanpa setup manual.
  */
-async function linkCardToIssue(cardId, userId, { owner, repo, issueId, title, body }) {
+async function linkCardToIssue(
+  cardId,
+  userId,
+  { owner, repo, issueId, title, body },
+) {
   const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
   await permissionService.requireMembership(userId, workspaceId);
   const { client } = await getClientForUser(userId);
@@ -102,9 +169,9 @@ async function linkCardToIssue(cardId, userId, { owner, repo, issueId, title, bo
   if (issueId) {
     issue = await client.getIssue(owner, repo, issueId);
   } else if (title) {
-    issue = await client.createIssue(owner, repo, { title, body: body || '' });
+    issue = await client.createIssue(owner, repo, { title, body: body || "" });
   } else {
-    throw ApiError.badRequest('Either issueId or title is required');
+    throw ApiError.badRequest("Either issueId or title is required");
   }
 
   const link = await prisma.giteaLink.create({
@@ -123,12 +190,14 @@ async function linkCardToIssue(cardId, userId, { owner, repo, issueId, title, bo
     data: {
       cardId,
       userId,
-      action: 'gitea_linked',
+      action: "gitea_linked",
       metadata: { issueId: issue.number, repo: `${owner}/${repo}` },
     },
   });
 
-  return link;
+  const webhook = await ensureWebhookRegistered(client, owner, repo);
+
+  return { link, webhook };
 }
 
 /**
@@ -144,7 +213,11 @@ async function syncCardGitea(cardId, userId) {
 
   for (const link of links) {
     try {
-      const issue = await client.getIssue(link.giteaRepoOwner, link.giteaRepoName, link.giteaIssueId);
+      const issue = await client.getIssue(
+        link.giteaRepoOwner,
+        link.giteaRepoName,
+        link.giteaIssueId,
+      );
       const updated = await prisma.giteaLink.update({
         where: { id: link.id },
         data: {
@@ -182,14 +255,29 @@ async function getCardGiteaDetails(cardId, userId) {
   for (const link of links) {
     const details = { link, branches: [], commits: [], pullRequests: [] };
     try {
-      details.branches = await client.listBranches(link.giteaRepoOwner, link.giteaRepoName);
-    } catch (e) { /* ignore */ }
+      details.branches = await client.listBranches(
+        link.giteaRepoOwner,
+        link.giteaRepoName,
+      );
+    } catch (e) {
+      /* ignore */
+    }
     try {
-      details.commits = await client.listCommits(link.giteaRepoOwner, link.giteaRepoName);
-    } catch (e) { /* ignore */ }
+      details.commits = await client.listCommits(
+        link.giteaRepoOwner,
+        link.giteaRepoName,
+      );
+    } catch (e) {
+      /* ignore */
+    }
     try {
-      details.pullRequests = await client.listPullRequests(link.giteaRepoOwner, link.giteaRepoName);
-    } catch (e) { /* ignore */ }
+      details.pullRequests = await client.listPullRequests(
+        link.giteaRepoOwner,
+        link.giteaRepoName,
+      );
+    } catch (e) {
+      /* ignore */
+    }
     enriched.push(details);
   }
 
@@ -203,17 +291,17 @@ async function getCardGiteaDetails(cardId, userId) {
 async function handleWebhook(payload, signature) {
   // Verify signature if configured
   if (env.gitea.webhookSecret && signature) {
-    const crypto = require('crypto');
+    const crypto = require("crypto");
     const expected = crypto
-      .createHmac('sha256', env.gitea.webhookSecret)
+      .createHmac("sha256", env.gitea.webhookSecret)
       .update(JSON.stringify(payload))
-      .digest('hex');
+      .digest("hex");
     if (signature !== expected && signature !== `sha256=${expected}`) {
-      throw ApiError.unauthorized('Invalid webhook signature');
+      throw ApiError.unauthorized("Invalid webhook signature");
     }
   }
 
-  const eventType = payload.action || payload.ref_type || 'unknown';
+  const eventType = payload.action || payload.ref_type || "unknown";
   let results = [];
 
   // Issues / PR events
@@ -245,7 +333,7 @@ async function handleWebhook(payload, signature) {
             data: {
               cardId: link.cardId,
               userId: link.card ? null : null, // system action
-              action: `gitea_${payload.action || 'update'}`,
+              action: `gitea_${payload.action || "update"}`,
               metadata: {
                 issueNumber: issue.number,
                 issueState: issue.state,
@@ -276,7 +364,7 @@ async function handleWebhook(payload, signature) {
         data: {
           cardId: link.cardId,
           userId: null,
-          action: 'gitea_push',
+          action: "gitea_push",
           metadata: {
             ref: payload.ref,
             commits: payload.commits.map((c) => ({
@@ -297,6 +385,7 @@ async function handleWebhook(payload, signature) {
 module.exports = {
   GiteaClient,
   getClientForUser,
+  ensureWebhookRegistered,
   linkCardToIssue,
   syncCardGitea,
   unlinkCard,
