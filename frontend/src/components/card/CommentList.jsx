@@ -1,0 +1,61 @@
+// src/components/card/CommentList.jsx
+import { useState } from 'react'
+import { Send } from 'lucide-react'
+import api from '../../services/api'
+import Avatar from '../ui/Avatar'
+import { formatDistanceToNow } from 'date-fns'
+import { id } from 'date-fns/locale'
+import toast from 'react-hot-toast'
+
+export default function CommentList({ cardId, comments = [], onReload }) {
+  const [content, setContent] = useState('')
+  const [posting, setPosting] = useState(false)
+
+  const postComment = async (e) => {
+    e.preventDefault()
+    if (!content.trim()) return
+    setPosting(true)
+    try {
+      await api.post(`/comments/card/${cardId}`, { content })
+      setContent('')
+      onReload?.()
+    } catch { toast.error('Gagal mengirim komentar') }
+    finally { setPosting(false) }
+  }
+
+  return (
+    <div>
+      <form onSubmit={postComment} className="mb-4 flex gap-2">
+        <textarea
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="Tulis komentar..."
+          className="input flex-1 resize-none"
+          rows={2}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) postComment(e) }}
+        />
+        <button type="submit" disabled={posting || !content.trim()} className="btn-primary self-end px-3">
+          <Send size={14} />
+        </button>
+      </form>
+
+      <div className="space-y-3">
+        {comments.length === 0 && <p className="text-center text-sm text-slate-400">Belum ada komentar</p>}
+        {comments.map((c) => (
+          <div key={c.id} className="flex gap-2">
+            <Avatar name={c.user?.name} size="sm" />
+            <div className="flex-1">
+              <div className="flex items-baseline gap-2">
+                <span className="text-sm font-medium text-slate-700">{c.user?.name}</span>
+                <span className="text-xs text-slate-400">
+                  {formatDistanceToNow(new Date(c.createdAt), { addSuffix: true, locale: id })}
+                </span>
+              </div>
+              <p className="mt-0.5 text-sm text-slate-600 whitespace-pre-wrap">{c.content}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

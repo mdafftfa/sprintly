@@ -1,0 +1,159 @@
+# AGSATU Task Manager
+
+Aplikasi task manager mirip Trello/ClickUp dengan integrasi Gitea internal perusahaan. Dibuat sebagai deliverable Kerja Praktik (KP) magang di AGSATU.
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 18 + Vite + Tailwind CSS + @dnd-kit |
+| Backend | Node.js + Express + Prisma ORM |
+| Database | PostgreSQL 14+ |
+| Auth | JWT + bcrypt |
+| Integrasi | Gitea REST API (https://gitea.agsatu.net) |
+
+## Struktur Proyek
+
+```
+proyek-kp/
+├── backend/          # Express REST API + Prisma
+│   ├── prisma/       # Schema & seed
+│   └── src/          # Routes, controllers, services, middlewares
+├── frontend/         # React + Vite + Tailwind
+│   └── src/          # Components, pages, contexts, services
+└── README.md         # File ini
+```
+
+## Quick Start (dari nol)
+
+### Prasyarat
+- Node.js 18+
+- PostgreSQL 14+ berjalan lokal
+- npm atau yarn
+
+### 1. Clone / Masuk ke folder proyek
+```bash
+cd proyek-kp
+```
+
+### 2. Setup Backend
+```bash
+cd backend
+npm install
+cp .env.example .env
+# Edit .env: isi DATABASE_URL, JWT_SECRET, PAT_ENCRYPTION_KEY
+npx prisma migrate dev --name init
+npm run db:seed
+npm run dev
+```
+Backend berjalan di `http://localhost:5000`.
+
+### 3. Setup Frontend
+```bash
+cd ../frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+Frontend berjalan di `http://localhost:5173`.
+
+### 4. Login
+Gunakan akun seed:
+- **Email:** `alice@agsatu.net` / **Password:** `password123` (Owner)
+- **Email:** `bob@agsatu.net` / **Password:** `password123` (Admin)
+- **Email:** `charlie@agsatu.net` / **Password:** `password123` (Member)
+
+## Environment Variables
+
+### Backend (`backend/.env`)
+
+| Variable | Deskripsi | Contoh |
+|----------|-----------|--------|
+| `PORT` | Port server | `5000` |
+| `NODE_ENV` | Environment | `development` |
+| `DATABASE_URL` | URL koneksi PostgreSQL | `postgresql://user:pass@localhost:5432/agsatu_taskmanager?schema=public` |
+| `JWT_SECRET` | Secret key untuk JWT | Random string 32+ chars |
+| `JWT_EXPIRES_IN` | Expired token | `7d` |
+| `GITEA_BASE_URL` | URL instance Gitea | `https://gitea.agsatu.net` |
+| `GITEA_WEBHOOK_SECRET` | Secret untuk verifikasi webhook | Random string |
+| `PAT_ENCRYPTION_KEY` | Key enkripsi PAT (32 bytes hex) | Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `FRONTEND_URL` | URL frontend untuk CORS | `http://localhost:5173` |
+
+### Frontend (`frontend/.env`)
+
+| Variable | Deskripsi | Contoh |
+|----------|-----------|--------|
+| `VITE_API_URL` | URL backend API | `http://localhost:5000/api` |
+
+## Fitur Checklist
+
+### Backend
+- [x] Struktur folder (routes, controllers, services, middlewares, validators)
+- [x] Koneksi PostgreSQL via Prisma ORM
+- [x] Skema database lengkap (users, workspaces, boards, lists, cards, labels, comments, gitea_links, activity_log)
+- [x] Auth: register, login, JWT, bcrypt
+- [x] Middleware auth + role-based permission (owner/admin/member)
+- [x] CRUD Workspace
+- [x] CRUD Board
+- [x] CRUD List/Kolom (dengan posisi)
+- [x] CRUD Card (dengan reorder/drag-drop position)
+- [x] CRUD Label
+- [x] CRUD Comment
+- [x] Card Assignment (assign/unassign user)
+- [x] Label Assignment ke Card
+- [x] Activity Log
+- [x] Integrasi Gitea: simpan PAT terenkripsi (AES-256-GCM)
+- [x] Integrasi Gitea: link card ke issue
+- [x] Integrasi Gitea: sync status issue
+- [x] Integrasi Gitea: unlink issue
+- [x] Integrasi Gitea: webhook handler (push, issues, PR events)
+- [x] Validasi request (express-validator)
+- [x] Error handling middleware
+- [x] Seed data
+
+### Frontend
+- [x] Halaman Login
+- [x] Halaman Register
+- [x] Auth Context + Protected Routes
+- [x] Dashboard Workspace & Board list
+- [x] Buat Workspace baru
+- [x] Buat Board baru
+- [x] Board view ala Trello (kolom + card)
+- [x] Drag-and-drop card antar kolom (@dnd-kit)
+- [x] Buat List baru
+- [x] Buat Card baru
+- [x] Modal detail card (deskripsi, assignee, label, due date, priority)
+- [x] Edit judul & deskripsi card
+- [x] Tambah/hapus label di card
+- [x) Tambah komentar
+- [x] Panel Gitea di card (link/sync/unlink issue)
+- [x] Halaman Settings (connect/disconnect Gitea)
+- [x] Responsive design
+- [x] Toast notifications
+
+## Asumsi & Catatan
+
+1. **ORM Choice:** Dipilih **Prisma** karena type-safety, migrasi otomatis, dan DX yang lebih baik dibanding Sequelize/pg raw.
+
+2. **Gitea API Endpoints** — Endpoint yang digunakan mengikuti standar Gitea REST API v1:
+   - `GET /api/v1/repos/{owner}/{repo}/issues/{index}`
+   - `POST /api/v1/repos/{owner}/{repo}/issues`
+   - `GET /api/v1/repos/{owner}/{repo}/commits`
+   - `GET /api/v1/repos/{owner}/{repo}/branches`
+   - `GET /api/v1/repos/{owner}/{repo}/pulls`
+   
+   **[perlu verifikasi ke dokumentasi Gitea]** — Pastikan instance Gitea di `gitea.agsatu.net` menggunakan API path yang sama (`/api/v1`). Jika berbeda, sesuaikan di `giteaService.js`.
+
+3. **PAT Encryption** — Menggunakan AES-256-GCM dengan key 32 bytes. Key harus di-generate dan disimpan aman di `.env`.
+
+4. **Webhook** — Endpoint `POST /api/gitea/webhook` harus di-expose ke internet (via ngrok/cloudflared) agar Gitea bisa mengirim event.
+
+5. **Drag-and-drop** — Menggunakan `@dnd-kit` (modern, accessible, aktif maintenance) dibanding `react-beautiful-dnd` (deprecated).
+
+## API Endpoints
+
+Lihat [backend/README.md](./backend/README.md) untuk daftar lengkap endpoint.
+
+## Lisensi
+
+Internal AGSATU — untuk keperluan Kerja Praktik.

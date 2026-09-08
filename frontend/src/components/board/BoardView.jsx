@@ -1,0 +1,119 @@
+// src/components/board/BoardView.jsx
+import { useDroppable } from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { useState } from "react";
+import api from "../../services/api";
+import toast from "react-hot-toast";
+import Column from "./Column";
+
+export default function BoardView({
+  board,
+  onCardClick,
+  onListAdded,
+  onCardAdded,
+}) {
+  return (
+    <div
+      className="flex h-full gap-4"
+      style={{ minHeight: "calc(100vh - 140px)" }}
+    >
+      <SortableContext
+        items={board.lists.map((l) => l.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        {board.lists.map((list) => (
+          <Column
+            key={list.id}
+            list={list}
+            labels={board.labels}
+            onCardClick={onCardClick}
+            onCardAdded={onCardAdded}
+          />
+        ))}
+      </SortableContext>
+
+      <AddList boardId={board.id} onListAdded={onListAdded} />
+    </div>
+  );
+}
+
+function AddList({ boardId, onListAdded }) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `add-list-${boardId}`,
+    data: { type: "list" },
+  });
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const addList = async (event) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+
+    setAdding(true);
+    try {
+      const { data } = await api.post("/lists", {
+        boardId,
+        title: title.trim(),
+      });
+      onListAdded(data.list);
+      setTitle("");
+      setShowForm(false);
+      toast.success("List ditambahkan");
+    } catch {
+      toast.error("Gagal menambah list");
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex w-72 shrink-0 flex-col justify-center rounded-lg border-2 border-dashed transition ${
+        isOver
+          ? "border-brand-400 bg-brand-50"
+          : "border-slate-300 bg-slate-50 text-slate-400"
+      }`}
+    >
+      {showForm ? (
+        <form onSubmit={addList} className="p-2">
+          <input
+            autoFocus
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Nama list..."
+            className="input"
+          />
+          <div className="mt-2 flex gap-1">
+            <button
+              type="submit"
+              disabled={adding}
+              className="btn-primary flex-1 text-xs"
+            >
+              {adding ? "..." : "Tambah"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="btn-ghost text-xs"
+            >
+              Batal
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          className="h-12 w-full text-sm"
+        >
+          + Tambah List
+        </button>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,305 @@
+// src/services/giteaService.js
+const fetch = require('node-fetch');
+const env = require('../config/env');
+const prisma = require('../config/prisma');
+const permissionService = require('../services/permissionService');
+const authService = require('../services/authService');
+const ApiError = require('../utils/apiError');
+
+/**
+ * Gitea REST API client.
+ *
+ * NOTE ON ENDPOINTS: The following endpoints are based on Gitea's standard
+ * REST API (compatible with GitHub-style APIs). If your Gitea instance
+ * uses a custom prefix or different paths, adjust GITEA_BASE_URL accordingly.
+ *
+ * - GET  /api/v1/repos/{owner}/{repo}                          [perlu verifikasi]
+ * - GET  /api/v1/repos/{owner}/{repo}/issues/{index}           [perlu verifikasi]
+ * - POST /api/v1/repos/{owner}/{repo}/issues                   [perlu verifikasi]
+ * - GET  /api/v1/repos/{owner}/{repo}/issues/{index}/comments  [perlu verifikasi]
+ */
+
+class GiteaClient {
+  constructor(token) {
+    this.token = token;
+    this.baseUrl = env.gitea.baseUrl.replace(/\/+$/, '');
+  }
+
+  async _request(path, options = {}) {
+    const url = `${this.baseUrl}/api/v1${path}`;
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `token ${this.token}`,
+      ...(options.headers || {}),
+    };
+
+    const res = await fetch(url, { ...options, headers });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Gitea API ${res.status}: ${body.slice(0, 200)}`);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  async testConnection() {
+    return this._request('/user');
+  }
+
+  async getRepo(owner, repo) {
+    return this._request(`/repos/${owner}/${repo}`);
+  }
+
+  async getIssue(owner, repo, index) {
+    return this._request(`/repos/${owner}/${repo}/issues/${index}`);
+  }
+
+  async createIssue(owner, repo, { title, body }) {
+    return this._request(`/repos/${owner}/${repo}/issues`, {
+      method: 'POST',
+      body: JSON.stringify({ title, body }),
+    });
+  }
+
+  async listIssues(owner, repo, { state = 'open', page = 1, limit = 30 } = {}) {
+    return this._request(
+      `/repos/${owner}/${repo}/issues?state=${state}&page=${page}&limit=${limit}`
+    );
+  }
+
+  async listBranches(owner, repo) {
+    return this._request(`/repos/${owner}/${repo}/branches`);
+  }
+
+  async listCommits(owner, repo, { branch = 'main', limit = 10 } = {}) {
+    return this._request(`/repos/${owner}/${repo}/commits?sha=${branch}&limit=${limit}`);
+  }
+
+  async listPullRequests(owner, repo, { state = 'open' } = {}) {
+    return this._request(`/repos/${owner}/${repo}/pulls?state=${state}`);
+  }
+}
+
+async function getClientForUser(userId) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || !user.giteaPat) {
+    throw ApiError.unauthorized('Gitea account not connected');
+  }
+  const pat = authService.getDecryptedPat(user);
+  return { client: new GiteaClient(pat), giteaUsername: user.giteaUsername };
+}
+
+/**
+ * Link a card to an existing Gitea issue. If issueId is omitted and createIfMissing
+ * is true, a new issue will be created on Gitea.
+ */
+async function linkCardToIssue(cardId, userId, { owner, repo, issueId, title, body }) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+  const { client } = await getClientForUser(userId);
+
+  let issue;
+  if (issueId) {
+    issue = await client.getIssue(owner, repo, issueId);
+  } else if (title) {
+    issue = await client.createIssue(owner, repo, { title, body: body || '' });
+  } else {
+    throw ApiError.badRequest('Either issueId or title is required');
+  }
+
+  const link = await prisma.giteaLink.create({
+    data: {
+      cardId,
+      giteaIssueId: issue.number,
+      giteaRepoOwner: owner,
+      giteaRepoName: repo,
+      giteaIssueTitle: issue.title,
+      giteaIssueState: issue.state,
+      lastSyncedAt: new Date(),
+    },
+  });
+
+  await prisma.activityLog.create({
+    data: {
+      cardId,
+      userId,
+      action: 'gitea_linked',
+      metadata: { issueId: issue.number, repo: `${owner}/${repo}` },
+    },
+  });
+
+  return link;
+}
+
+/**
+ * Sync all Gitea links for a card — refresh issue state from Gitea.
+ */
+async function syncCardGitea(cardId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+  const { client } = await getClientForUser(userId);
+
+  const links = await prisma.giteaLink.findMany({ where: { cardId } });
+  const results = [];
+
+  for (const link of links) {
+    try {
+      const issue = await client.getIssue(link.giteaRepoOwner, link.giteaRepoName, link.giteaIssueId);
+      const updated = await prisma.giteaLink.update({
+        where: { id: link.id },
+        data: {
+          giteaIssueTitle: issue.title,
+          giteaIssueState: issue.state,
+          lastSyncedAt: new Date(),
+        },
+      });
+      results.push(updated);
+    } catch (err) {
+      results.push({ ...link, syncError: err.message });
+    }
+  }
+
+  return results;
+}
+
+async function unlinkCard(cardId, userId, linkId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+  await prisma.giteaLink.delete({ where: { id: linkId } });
+}
+
+/**
+ * Fetch additional context for a Gitea link (branches, latest commits).
+ */
+async function getCardGiteaDetails(cardId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+  const { client } = await getClientForUser(userId);
+
+  const links = await prisma.giteaLink.findMany({ where: { cardId } });
+  const enriched = [];
+
+  for (const link of links) {
+    const details = { link, branches: [], commits: [], pullRequests: [] };
+    try {
+      details.branches = await client.listBranches(link.giteaRepoOwner, link.giteaRepoName);
+    } catch (e) { /* ignore */ }
+    try {
+      details.commits = await client.listCommits(link.giteaRepoOwner, link.giteaRepoName);
+    } catch (e) { /* ignore */ }
+    try {
+      details.pullRequests = await client.listPullRequests(link.giteaRepoOwner, link.giteaRepoName);
+    } catch (e) { /* ignore */ }
+    enriched.push(details);
+  }
+
+  return enriched;
+}
+
+/**
+ * Handle incoming Gitea webhook payload (push, pull_request, issues events).
+ * Verifies signature if GITEA_WEBHOOK_SECRET is set.
+ */
+async function handleWebhook(payload, signature) {
+  // Verify signature if configured
+  if (env.gitea.webhookSecret && signature) {
+    const crypto = require('crypto');
+    const expected = crypto
+      .createHmac('sha256', env.gitea.webhookSecret)
+      .update(JSON.stringify(payload))
+      .digest('hex');
+    if (signature !== expected && signature !== `sha256=${expected}`) {
+      throw ApiError.unauthorized('Invalid webhook signature');
+    }
+  }
+
+  const eventType = payload.action || payload.ref_type || 'unknown';
+  let results = [];
+
+  // Issues / PR events
+  if (payload.issue || payload.pull_request) {
+    const issue = payload.issue || payload.pull_issue;
+    if (issue) {
+      const repo = payload.repository;
+      if (repo) {
+        const links = await prisma.giteaLink.findMany({
+          where: {
+            giteaIssueId: issue.number,
+            giteaRepoOwner: repo.owner.login || repo.owner.name,
+            giteaRepoName: repo.name,
+          },
+          include: { card: true },
+        });
+
+        for (const link of links) {
+          await prisma.giteaLink.update({
+            where: { id: link.id },
+            data: {
+              giteaIssueState: issue.state,
+              giteaIssueTitle: issue.title,
+              lastSyncedAt: new Date(),
+            },
+          });
+
+          await prisma.activityLog.create({
+            data: {
+              cardId: link.cardId,
+              userId: link.card ? null : null, // system action
+              action: `gitea_${payload.action || 'update'}`,
+              metadata: {
+                issueNumber: issue.number,
+                issueState: issue.state,
+                sender: payload.sender?.login,
+              },
+            },
+          });
+
+          results.push(link.cardId);
+        }
+      }
+    }
+  }
+
+  // Push events — update related cards with commit info
+  if (payload.commits && payload.repository) {
+    const repo = payload.repository;
+    // Find any cards that mention this repo (heuristic: cards with gitea links)
+    const links = await prisma.giteaLink.findMany({
+      where: {
+        giteaRepoOwner: repo.owner.login || repo.owner.name,
+        giteaRepoName: repo.name,
+      },
+    });
+
+    for (const link of links) {
+      await prisma.activityLog.create({
+        data: {
+          cardId: link.cardId,
+          userId: null,
+          action: 'gitea_push',
+          metadata: {
+            ref: payload.ref,
+            commits: payload.commits.map((c) => ({
+              message: c.message,
+              author: c.author?.name,
+              id: c.id?.slice(0, 7),
+            })),
+          },
+        },
+      });
+      results.push(link.cardId);
+    }
+  }
+
+  return { processed: results.length, cardIds: results };
+}
+
+module.exports = {
+  GiteaClient,
+  getClientForUser,
+  linkCardToIssue,
+  syncCardGitea,
+  unlinkCard,
+  getCardGiteaDetails,
+  handleWebhook,
+};

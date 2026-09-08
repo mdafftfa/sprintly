@@ -1,0 +1,189 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  passwordHash  String         @map("password_hash")
+  avatarUrl     String?        @map("avatar_url")
+  // Gitea PAT encrypted at rest (AES-256-GCM)
+  giteaPat      String?        @map("gitea_pat")
+  giteaUsername String?        @map("gitea_username")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  ownedWorkspaces Workspace[]      @relation("WorkspaceOwner")
+  workspaceMembers WorkspaceMember[]
+  cardAssignments  CardAssignment[]
+  comments         Comment[]
+  activities       ActivityLog[]
+
+  @@map("users")
+}
+
+model Workspace {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  ownerId     String   @map("owner_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  owner   User             @relation("WorkspaceOwner", fields: [ownerId], references: [id])
+  members WorkspaceMember[]
+  boards  Board[]
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id           String   @id @default(cuid())
+  workspaceId  String   @map("workspace_id")
+  userId       String   @map("user_id")
+  role         String   @default("member") // owner, admin, member
+  joinedAt     DateTime @default(now()) @map("joined_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@map("workspace_members")
+}
+
+model Board {
+  id          String   @id @default(cuid())
+  title       String
+  workspaceId String   @map("workspace_id")
+  color       String   @default("#3b82f6")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  lists     List[]
+  labels    Label[]
+
+  @@map("boards")
+}
+
+model List {
+  id        String   @id @default(cuid())
+  title     String
+  boardId   String   @map("board_id")
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  board Board   @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards Card[]
+
+  @@map("lists")
+}
+
+model Card {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  listId      String    @map("list_id")
+  position    Int       @default(0)
+  dueDate     DateTime? @map("due_date")
+  priority    String    @default("normal") // low, normal, high, urgent
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  list          List              @relation(fields: [listId], references: [id], onDelete: Cascade)
+  labels        CardLabel[]
+  assignees     CardAssignment[]
+  comments      Comment[]
+  giteaLinks    GiteaLink[]
+  activities    ActivityLog[]
+
+  @@map("cards")
+}
+
+model Label {
+  id        String     @id @default(cuid())
+  name      String
+  color     String
+  boardId   String     @map("board_id")
+  cards     CardLabel[]
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@map("labels")
+}
+
+model CardLabel {
+  cardId  String @map("card_id")
+  labelId String @map("label_id")
+
+  card  Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, labelId])
+  @@map("card_labels")
+}
+
+model CardAssignment {
+  cardId String @map("card_id")
+  userId String @map("user_id")
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, userId])
+  @@map("card_assignees")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  cardId    String   @map("card_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("comments")
+}
+
+model GiteaLink {
+  id              String    @id @default(cuid())
+  cardId          String    @map("card_id")
+  giteaIssueId    Int       @map("gitea_issue_id")
+  giteaRepoOwner  String    @map("gitea_repo_owner")
+  giteaRepoName   String    @map("gitea_repo_name")
+  giteaIssueTitle String?   @map("gitea_issue_title")
+  giteaIssueState String?   @map("gitea_issue_state")
+  lastSyncedAt    DateTime? @map("last_synced_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, giteaIssueId, giteaRepoOwner, giteaRepoName])
+  @@map("gitea_links")
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  cardId    String?  @map("card_id")
+  userId    String   @map("user_id")
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  card Card? @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  user User  @relation(fields: [userId], references: [id])
+
+  @@map("activity_log")
+}
