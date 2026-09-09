@@ -1,7 +1,7 @@
 // src/services/cardService.js
-const prisma = require('../config/prisma');
-const permissionService = require('../services/permissionService');
-const ApiError = require('../utils/apiError');
+const prisma = require("../config/prisma");
+const permissionService = require("../services/permissionService");
+const ApiError = require("../utils/apiError");
 
 async function create(listId, userId, data) {
   const workspaceId = await permissionService.getWorkspaceIdFromList(listId);
@@ -16,7 +16,7 @@ async function create(listId, userId, data) {
     data: {
       title: data.title,
       description: data.description,
-      priority: data.priority || 'normal',
+      priority: data.priority || "normal",
       dueDate: data.dueDate ? new Date(data.dueDate) : null,
       listId,
       position: (maxPos._max.position ?? -1) + 1,
@@ -25,7 +25,12 @@ async function create(listId, userId, data) {
 
   // Create activity log
   await prisma.activityLog.create({
-    data: { cardId: card.id, userId, action: 'card_created', metadata: { title: card.title } },
+    data: {
+      cardId: card.id,
+      userId,
+      action: "card_created",
+      metadata: { title: card.title },
+    },
   });
 
   return card;
@@ -40,16 +45,22 @@ async function getById(cardId, userId) {
     include: {
       list: { select: { id: true, title: true, boardId: true } },
       labels: { include: { label: true } },
-      assignees: { include: { user: { select: { id: true, name: true, avatarUrl: true } } } },
+      assignees: {
+        include: {
+          user: { select: { id: true, name: true, avatarUrl: true } },
+        },
+      },
       comments: {
-        orderBy: { createdAt: 'asc' },
-        include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+        orderBy: { createdAt: "asc" },
+        include: {
+          user: { select: { id: true, name: true, avatarUrl: true } },
+        },
       },
       giteaLinks: true,
     },
   });
 
-  if (!card) throw ApiError.notFound('Card not found');
+  if (!card) throw ApiError.notFound("Card not found");
   return card;
 }
 
@@ -64,14 +75,16 @@ async function update(cardId, userId, data) {
       ...(title !== undefined && { title }),
       ...(description !== undefined && { description }),
       ...(priority !== undefined && { priority }),
-      ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
+      ...(dueDate !== undefined && {
+        dueDate: dueDate ? new Date(dueDate) : null,
+      }),
       ...(position !== undefined && { position }),
       ...(listId !== undefined && { listId }),
     },
   });
 
   await prisma.activityLog.create({
-    data: { cardId, userId, action: 'card_updated', metadata: data },
+    data: { cardId, userId, action: "card_updated", metadata: data },
   });
 
   return card;
@@ -115,4 +128,29 @@ async function removeAssignee(cardId, userId, assigneeUserId) {
   });
 }
 
-module.exports = { create, getById, update, remove, addLabel, removeLabel, addAssignee, removeAssignee };
+/**
+ * Ambil riwayat aktivitas sebuah card (dibuat, diedit, komentar, event dari
+ * webhook Gitea, dll), terbaru duluan — buat ditampilkan sebagai timeline.
+ */
+async function listActivity(cardId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+
+  return prisma.activityLog.findMany({
+    where: { cardId },
+    orderBy: { createdAt: "desc" },
+    include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+  });
+}
+
+module.exports = {
+  create,
+  getById,
+  update,
+  remove,
+  addLabel,
+  removeLabel,
+  addAssignee,
+  removeAssignee,
+  listActivity,
+};
