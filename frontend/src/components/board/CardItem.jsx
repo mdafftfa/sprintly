@@ -1,29 +1,36 @@
 // src/components/board/CardItem.jsx
-import { useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { Calendar, MessageSquare, Paperclip, AlertCircle } from 'lucide-react'
-import Avatar from '../ui/Avatar'
-import { format } from 'date-fns'
-import { id } from 'date-fns/locale'
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Calendar, MessageSquare, Paperclip, AlertCircle } from "lucide-react";
+import Avatar from "../ui/Avatar";
+import { format } from "date-fns";
+import { id } from "date-fns/locale";
 
 export default function CardItem({ card, onClick }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: card.id,
-    data: { type: 'card' },
-  })
+    data: { type: "card" },
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-  }
+  };
 
   const priorityColors = {
-    low: 'border-l-slate-300',
-    normal: 'border-l-blue-400',
-    high: 'border-l-orange-400',
-    urgent: 'border-l-red-500',
-  }
+    low: "border-l-slate-300",
+    normal: "border-l-blue-400",
+    high: "border-l-orange-400",
+    urgent: "border-l-red-500",
+  };
 
   return (
     <div
@@ -32,13 +39,17 @@ export default function CardItem({ card, onClick }) {
       {...attributes}
       {...listeners}
       onClick={onClick}
-      className={`cursor-pointer rounded-md border-l-4 bg-white p-2.5 shadow-sm transition hover:shadow-md ${priorityColors[card.priority] || 'border-l-blue-400'}`}
+      className={`cursor-pointer rounded-md border-l-4 bg-white p-2.5 shadow-sm transition hover:shadow-md ${priorityColors[card.priority] || "border-l-blue-400"}`}
     >
       {/* Labels */}
       {card.labels?.length > 0 && (
         <div className="mb-1.5 flex flex-wrap gap-1">
           {card.labels.map((cl) => (
-            <span key={cl.labelId} className="h-1.5 w-8 rounded-full" style={{ backgroundColor: cl.label?.color || '#cbd5e1' }} />
+            <span
+              key={cl.labelId}
+              className="h-1.5 w-8 rounded-full"
+              style={{ backgroundColor: cl.label?.color || "#cbd5e1" }}
+            />
           ))}
         </div>
       )}
@@ -50,14 +61,18 @@ export default function CardItem({ card, onClick }) {
         {card.dueDate && (
           <span className="flex items-center gap-0.5">
             <Calendar size={11} />
-            {format(new Date(card.dueDate), 'd MMM', { locale: id })}
+            {format(new Date(card.dueDate), "d MMM", { locale: id })}
           </span>
         )}
         {card._count?.comments > 0 && (
-          <span className="flex items-center gap-0.5"><MessageSquare size={11} /> {card._count.comments}</span>
+          <span className="flex items-center gap-0.5">
+            <MessageSquare size={11} /> {card._count.comments}
+          </span>
         )}
         {card._count?.giteaLinks > 0 && (
-          <span className="flex items-center gap-0.5"><Paperclip size={11} /> Gitea</span>
+          <span className="flex items-center gap-0.5">
+            <Paperclip size={11} /> Gitea
+          </span>
         )}
       </div>
 
@@ -65,10 +80,15 @@ export default function CardItem({ card, onClick }) {
       {card.assignees?.length > 0 && (
         <div className="mt-2 flex -space-x-1">
           {card.assignees.slice(0, 4).map((a) => (
-            <Avatar key={a.userId} name={a.user?.name} size="sm" />
+            <Avatar
+              key={a.userId}
+              name={a.user?.name}
+              src={a.user?.avatarUrl}
+              size="sm"
+            />
           ))}
         </div>
       )}
     </div>
-  )
+  );
 }
