@@ -1,5 +1,5 @@
 // src/pages/BoardPage.jsx
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import {
   DndContext,
@@ -11,11 +11,14 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { Search, X } from "lucide-react";
 import api from "../services/api";
 import BoardView from "../components/board/BoardView";
+import GiteaActivityFeed from "../components/board/GiteaActivityFeed";
 import CardModal from "../components/card/CardModal";
 import Spinner from "../components/ui/Spinner";
 import toast from "react-hot-toast";
+import { useDebounce } from "../hooks/useDebounce";
 
 export default function BoardPage() {
   const { boardId } = useParams();
@@ -24,6 +27,13 @@ export default function BoardPage() {
   const [activeId, setActiveId] = useState(null);
   const [activeCard, setActiveCard] = useState(null);
   const [selectedCard, setSelectedCard] = useState(null);
+
+  // --- Search & filter ---
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
+  const [priorityFilter, setPriorityFilter] = useState("");
+  const [labelFilter, setLabelFilter] = useState("");
+  const [assigneeFilter, setAssigneeFilter] = useState("");
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -46,6 +56,65 @@ export default function BoardPage() {
   useEffect(() => {
     fetchBoard();
   }, [fetchBoard]);
+
+  // Kumpulan assignee unik yang muncul di board ini — buat opsi dropdown filter
+  const assigneeOptions = useMemo(() => {
+    if (!board) return [];
+    const map = new Map();
+    board.lists.forEach((list) => {
+      list.cards.forEach((card) => {
+        card.assignees?.forEach((a) => {
+          if (a.user) map.set(a.userId, a.user);
+        });
+      });
+    });
+    return Array.from(map.values());
+  }, [board]);
+
+  const isFilterActive = !!(
+    debouncedSearch.trim() ||
+    priorityFilter ||
+    labelFilter ||
+    assigneeFilter
+  );
+
+  // Set berisi id card yang cocok filter. null = tidak ada filter aktif
+  // (artinya "tampilkan semua", biar Column tidak perlu ngecek Set kosong).
+  const visibleCardIds = useMemo(() => {
+    if (!board || !isFilterActive) return null;
+    const term = debouncedSearch.trim().toLowerCase();
+    const ids = new Set();
+    board.lists.forEach((list) => {
+      list.cards.forEach((card) => {
+        const matchTitle = !term || card.title.toLowerCase().includes(term);
+        const matchPriority =
+          !priorityFilter || card.priority === priorityFilter;
+        const matchLabel =
+          !labelFilter || card.labels?.some((cl) => cl.labelId === labelFilter);
+        const matchAssignee =
+          !assigneeFilter ||
+          card.assignees?.some((a) => a.userId === assigneeFilter);
+        if (matchTitle && matchPriority && matchLabel && matchAssignee) {
+          ids.add(card.id);
+        }
+      });
+    });
+    return ids;
+  }, [
+    board,
+    debouncedSearch,
+    priorityFilter,
+    labelFilter,
+    assigneeFilter,
+    isFilterActive,
+  ]);
+
+  const resetFilters = () => {
+    setSearch("");
+    setPriorityFilter("");
+    setLabelFilter("");
+    setAssigneeFilter("");
+  };
 
   const handleDragStart = (event) => {
     const { active } = event;
@@ -172,6 +241,82 @@ export default function BoardPage() {
         <h1 className="text-lg font-semibold text-slate-900">{board.title}</h1>
       </div>
 
+      <GiteaActivityFeed boardId={board.id} />
+
+      {/* Toolbar search & filter */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-6 py-2.5">
+        <div className="relative">
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari judul card..."
+            className="input w-56 pl-8 text-sm"
+          />
+        </div>
+
+        <select
+          value={priorityFilter}
+          onChange={(e) => setPriorityFilter(e.target.value)}
+          className="input w-32 text-sm"
+        >
+          <option value="">Semua Priority</option>
+          <option value="low">Low</option>
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+
+        {board.labels?.length > 0 && (
+          <select
+            value={labelFilter}
+            onChange={(e) => setLabelFilter(e.target.value)}
+            className="input w-36 text-sm"
+          >
+            <option value="">Semua Label</option>
+            {board.labels.map((label) => (
+              <option key={label.id} value={label.id}>
+                {label.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {assigneeOptions.length > 0 && (
+          <select
+            value={assigneeFilter}
+            onChange={(e) => setAssigneeFilter(e.target.value)}
+            className="input w-40 text-sm"
+          >
+            <option value="">Semua Assignee</option>
+            {assigneeOptions.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {isFilterActive && (
+          <button
+            onClick={resetFilters}
+            className="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-100"
+          >
+            <X size={12} /> Reset filter
+          </button>
+        )}
+
+        {isFilterActive && (
+          <span className="text-xs text-slate-400">
+            {visibleCardIds?.size ?? 0} card cocok — drag dinonaktifkan
+            sementara filter aktif
+          </span>
+        )}
+      </div>
+
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -184,6 +329,8 @@ export default function BoardPage() {
             onCardClick={setSelectedCard}
             onListAdded={handleListAdded}
             onCardAdded={handleCardAdded}
+            visibleCardIds={visibleCardIds}
+            dragDisabled={isFilterActive}
           />
         </div>
         <DragOverlay>

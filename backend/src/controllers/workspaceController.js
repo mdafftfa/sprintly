@@ -41,6 +41,15 @@ exports.listMembers = asyncHandler(async (req, res) => {
   res.json({ workspace });
 });
 
+exports.searchInvitableUsers = asyncHandler(async (req, res) => {
+  const users = await workspaceService.searchInvitableUsers(
+    req.params.id,
+    req.user.id,
+    req.query.q,
+  );
+  res.json({ users });
+});
+
 exports.inviteMember = asyncHandler(async (req, res) => {
   const member = await workspaceService.inviteMember(
     req.params.id,
@@ -56,5 +65,23 @@ exports.removeMember = asyncHandler(async (req, res) => {
     req.user.id,
     req.params.userId,
   );
+  res.status(204).send();
+});
+
+exports.listMyInvites = asyncHandler(async (req, res) => {
+  const invites = await workspaceService.listMyPendingInvites(req.user.id);
+  res.json({ invites });
+});
+
+exports.acceptInvite = asyncHandler(async (req, res) => {
+  const membership = await workspaceService.acceptInvite(
+    req.params.membershipId,
+    req.user.id,
+  );
+  res.json({ membership });
+});
+
+exports.declineInvite = asyncHandler(async (req, res) => {
+  await workspaceService.declineInvite(req.params.membershipId, req.user.id);
   res.status(204).send();
 });

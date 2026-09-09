@@ -95,6 +95,41 @@ async function getWorkspaceOrThrow(workspaceId) {
 /**
  * Ambil daftar member workspace beserta info user (untuk modal "Kelola Member").
  */
+/**
+ * Cari user terdaftar yang belum jadi member/invited di workspace ini, buat
+ * autocomplete di form invite. Match ke name ATAU email, case-insensitive.
+ */
+async function searchInvitableUsers(workspaceId, userId, query) {
+  await permissionService.requireAdmin(userId, workspaceId);
+
+  const q = (query || "").trim();
+  if (q.length < 2) return []; // hindari query kosong/1 huruf yang hasilnya kebanyakan
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    include: { members: { select: { userId: true } } },
+  });
+  if (!workspace) throw ApiError.notFound("Workspace not found");
+
+  const excludeIds = [
+    workspace.ownerId,
+    ...workspace.members.map((m) => m.userId),
+  ];
+
+  return prisma.user.findMany({
+    where: {
+      id: { notIn: excludeIds },
+      OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+      ],
+    },
+    select: { id: true, name: true, email: true, avatarUrl: true },
+    take: 8,
+    orderBy: { name: "asc" },
+  });
+}
+
 async function listMembers(workspaceId, userId) {
   await permissionService.requireMembership(userId, workspaceId);
 
@@ -152,7 +187,11 @@ async function inviteMember(workspaceId, userId, { email, role }) {
     where: { workspaceId_userId: { workspaceId, userId: targetUser.id } },
   });
   if (existing) {
-    throw ApiError.conflict("User ini sudah menjadi member workspace");
+    throw ApiError.conflict(
+      existing.status === "pending"
+        ? "User ini sudah diundang dan masih menunggu konfirmasi"
+        : "User ini sudah menjadi member workspace",
+    );
   }
 
   return prisma.workspaceMember.create({
@@ -160,11 +199,63 @@ async function inviteMember(workspaceId, userId, { email, role }) {
       workspaceId,
       userId: targetUser.id,
       role: role === "admin" ? "admin" : "member",
+      status: "pending",
     },
     include: {
       user: { select: { id: true, name: true, email: true, avatarUrl: true } },
     },
   });
+}
+
+/**
+ * Daftar undangan workspace yang masih pending buat user yang sedang login —
+ * ditampilkan sebagai notifikasi/list undangan masuk.
+ */
+async function listMyPendingInvites(userId) {
+  return prisma.workspaceMember.findMany({
+    where: { userId, status: "pending" },
+    include: {
+      workspace: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          owner: { select: { name: true } },
+        },
+      },
+    },
+    orderBy: { joinedAt: "desc" },
+  });
+}
+
+async function acceptInvite(membershipId, userId) {
+  const membership = await prisma.workspaceMember.findUnique({
+    where: { id: membershipId },
+  });
+  if (!membership || membership.userId !== userId) {
+    throw ApiError.notFound("Undangan tidak ditemukan");
+  }
+  if (membership.status !== "pending") {
+    throw ApiError.conflict("Undangan ini sudah diproses sebelumnya");
+  }
+  return prisma.workspaceMember.update({
+    where: { id: membershipId },
+    data: { status: "accepted" },
+    include: { workspace: { select: { id: true, name: true } } },
+  });
+}
+
+async function declineInvite(membershipId, userId) {
+  const membership = await prisma.workspaceMember.findUnique({
+    where: { id: membershipId },
+  });
+  if (!membership || membership.userId !== userId) {
+    throw ApiError.notFound("Undangan tidak ditemukan");
+  }
+  if (membership.status !== "pending") {
+    throw ApiError.conflict("Undangan ini sudah diproses sebelumnya");
+  }
+  await prisma.workspaceMember.delete({ where: { id: membershipId } });
 }
 
 /**
@@ -205,6 +296,10 @@ module.exports = {
   remove,
   getWorkspaceOrThrow,
   listMembers,
+  searchInvitableUsers,
   inviteMember,
   removeMember,
+  listMyPendingInvites,
+  acceptInvite,
+  declineInvite,
 };

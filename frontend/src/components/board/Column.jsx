@@ -5,12 +5,19 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus, MoreHorizontal } from "lucide-react";
+import { Plus } from "lucide-react";
 import CardItem from "./CardItem";
 import api from "../../services/api";
 import toast from "react-hot-toast";
 
-export default function Column({ list, labels, onCardClick, onCardAdded }) {
+export default function Column({
+  list,
+  labels,
+  onCardClick,
+  onCardAdded,
+  visibleCardIds,
+  dragDisabled,
+}) {
   const { setNodeRef, isOver } = useDroppable({
     id: list.id,
     data: { type: "list" },
@@ -39,30 +46,52 @@ export default function Column({ list, labels, onCardClick, onCardAdded }) {
     }
   };
 
+  // visibleCardIds null = tidak ada filter aktif, semua card ditampilkan.
+  const isFiltering = visibleCardIds !== null && visibleCardIds !== undefined;
+  const visibleCount = isFiltering
+    ? list.cards.filter((c) => visibleCardIds.has(c.id)).length
+    : list.cards.length;
+
   return (
     <div className="flex w-72 shrink-0 flex-col rounded-lg bg-slate-100">
       <div className="flex items-center justify-between px-3 py-2">
         <h3 className="text-sm font-semibold text-slate-700">{list.title}</h3>
-        <span className="text-xs text-slate-400">{list.cards.length}</span>
+        <span className="text-xs text-slate-400">
+          {isFiltering
+            ? `${visibleCount}/${list.cards.length}`
+            : list.cards.length}
+        </span>
       </div>
 
       <div
         ref={setNodeRef}
         className={`flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 transition ${isOver ? "bg-brand-50/50" : ""}`}
       >
+        {/* items tetap array LENGKAP (bukan cuma yang kelihatan) supaya index
+            drag-and-drop selalu konsisten dengan data asli di board.lists */}
         <SortableContext
           items={list.cards.map((c) => c.id)}
           strategy={verticalListSortingStrategy}
         >
-          {list.cards.map((card) => (
-            <CardItem
-              key={card.id}
-              card={card}
-              labels={labels}
-              onClick={() => onCardClick(card)}
-            />
-          ))}
+          {list.cards.map((card) => {
+            if (isFiltering && !visibleCardIds.has(card.id)) return null;
+            return (
+              <CardItem
+                key={card.id}
+                card={card}
+                labels={labels}
+                onClick={() => onCardClick(card)}
+                dragDisabled={dragDisabled}
+              />
+            );
+          })}
         </SortableContext>
+
+        {isFiltering && visibleCount === 0 && (
+          <p className="py-4 text-center text-xs text-slate-400">
+            Tidak ada card yang cocok filter
+          </p>
+        )}
       </div>
 
       <div className="p-2">

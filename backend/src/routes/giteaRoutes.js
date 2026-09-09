@@ -20,3 +20,4 @@ router.delete("/cards/:cardId/link/:linkId", ctrl.unlink);
 router.get("/cards/:cardId", ctrl.details);
 
 module.exports = router;
+router.get("/boards/:boardId/push-events", ctrl.listBoardPushEvents);

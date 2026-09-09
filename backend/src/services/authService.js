@@ -32,6 +32,12 @@ async function login({ email, password }) {
     throw ApiError.unauthorized("Invalid email or password");
   }
 
+  if (!user.passwordHash) {
+    throw ApiError.unauthorized(
+      'Akun ini terdaftar via Gitea dan belum punya password. Silakan login dengan tombol "Masuk dengan Gitea".',
+    );
+  }
+
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
     throw ApiError.unauthorized("Invalid email or password");

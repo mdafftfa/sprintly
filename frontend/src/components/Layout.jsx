@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { LayoutDashboard, Settings, LogOut } from "lucide-react";
 import Avatar from "./ui/Avatar";
+import PendingInvites from "./PendingInvites";
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -51,6 +52,7 @@ export default function Layout() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <PendingInvites />
           <div className="flex items-center gap-2">
             <Avatar name={user?.name} src={user?.avatarUrl} size="md" />
             <span className="text-sm font-medium text-slate-700">

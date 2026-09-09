@@ -14,11 +14,18 @@ router.use(authenticate);
 
 router.get("/", ctrl.list);
 router.post("/", createSchema, validate, ctrl.create);
+
+// Undangan milik user yang sedang login (bukan spesifik satu workspace)
+router.get("/invites/mine", ctrl.listMyInvites);
+router.post("/invites/:membershipId/accept", ctrl.acceptInvite);
+router.post("/invites/:membershipId/decline", ctrl.declineInvite);
+
 router.get("/:id", ctrl.get);
 router.patch("/:id", updateSchema, validate, ctrl.update);
 router.delete("/:id", ctrl.remove);
 
 router.get("/:id/members", ctrl.listMembers);
+router.get("/:id/members/search", ctrl.searchInvitableUsers);
 router.post("/:id/members", inviteMemberSchema, validate, ctrl.inviteMember);
 router.delete("/:id/members/:userId", ctrl.removeMember);
 
