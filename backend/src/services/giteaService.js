@@ -69,6 +69,11 @@ class GiteaClient {
     );
   }
 
+  async listRepos({ page = 1, limit = 50 } = {}) {
+    // Repo yang bisa diakses PAT user ini (punya sendiri + yang di-share/org)
+    return this._request(`/user/repos?page=${page}&limit=${limit}`);
+  }
+
   async listBranches(owner, repo) {
     return this._request(`/repos/${owner}/${repo}/branches`);
   }
@@ -148,6 +153,34 @@ async function ensureWebhookRegistered(client, owner, repo) {
       error: err.message,
     };
   }
+}
+
+/**
+ * Daftar repo yang bisa diakses PAT user ini — buat dropdown "Pilih Repo"
+ * di frontend, biar user nggak perlu ketik owner/repo manual.
+ */
+async function listUserRepos(userId) {
+  const { client } = await getClientForUser(userId);
+  const repos = await client.listRepos({ limit: 50 });
+  return repos.map((r) => ({
+    fullName: r.full_name,
+    owner: r.owner?.login,
+    name: r.name,
+    private: r.private,
+    description: r.description,
+  }));
+}
+
+/**
+ * Daftar issue di sebuah repo — buat dropdown "Pilih Issue" setelah repo
+ * dipilih. PR ikut kebawa oleh endpoint issues Gitea, jadi difilter keluar.
+ */
+async function listRepoIssues(userId, owner, repo, state = "open") {
+  const { client } = await getClientForUser(userId);
+  const issues = await client.listIssues(owner, repo, { state, limit: 50 });
+  return issues
+    .filter((i) => !i.pull_request)
+    .map((i) => ({ number: i.number, title: i.title, state: i.state }));
 }
 
 /**
@@ -386,6 +419,8 @@ module.exports = {
   GiteaClient,
   getClientForUser,
   ensureWebhookRegistered,
+  listUserRepos,
+  listRepoIssues,
   linkCardToIssue,
   syncCardGitea,
   unlinkCard,
