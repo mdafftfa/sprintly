@@ -464,7 +464,11 @@ export default function DashboardPage() {
             <div className="mb-4 space-y-2">
               {ownerInfo && (
                 <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-2.5">
-                  <Avatar name={ownerInfo.name} size="sm" />
+                  <Avatar
+                    name={ownerInfo.name}
+                    src={ownerInfo.avatarUrl}
+                    size="sm"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-700">
                       {ownerInfo.name}
@@ -481,7 +485,7 @@ export default function DashboardPage() {
                   key={m.userId}
                   className="flex items-center gap-3 rounded-lg border border-slate-200 p-2.5"
                 >
-                  <Avatar name={m.user.name} size="sm" />
+                  <Avatar name={m.user.name} src={m.user.avatarUrl} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-700">
                       {m.user.name}
