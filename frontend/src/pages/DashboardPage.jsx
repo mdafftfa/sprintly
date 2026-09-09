@@ -21,6 +21,7 @@ import Spinner from "../components/ui/Spinner";
 import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
 import toast from "react-hot-toast";
+import { useWorkspaceMembers } from "../hooks/useWorkspaceMembers";
 
 const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
 
@@ -47,9 +48,12 @@ export default function DashboardPage() {
   // --- Kelola / invite member ---
   const [showMembersModal, setShowMembersModal] = useState(false);
   const [membersWorkspace, setMembersWorkspace] = useState(null);
-  const [membersLoading, setMembersLoading] = useState(false);
-  const [members, setMembers] = useState([]);
-  const [ownerInfo, setOwnerInfo] = useState(null);
+  const {
+    owner: ownerInfo,
+    members,
+    loading: membersLoading,
+    reload: reloadMembers,
+  } = useWorkspaceMembers(membersWorkspace?.id);
   const [inviteForm, setInviteForm] = useState({ email: "", role: "member" });
   const [inviting, setInviting] = useState(false);
   const [removingUserId, setRemovingUserId] = useState(null);
@@ -153,24 +157,12 @@ export default function DashboardPage() {
   };
 
   // --- Members handlers ---
-  const openMembersModal = async (ws) => {
+  const openMembersModal = (ws) => {
     setMembersWorkspace(ws);
     setShowMembersModal(true);
     setInviteForm({ email: "", role: "member" });
-    await loadMembers(ws.id);
-  };
-
-  const loadMembers = async (workspaceId) => {
-    setMembersLoading(true);
-    try {
-      const { data } = await api.get(`/workspaces/${workspaceId}/members`);
-      setOwnerInfo(data.workspace.owner);
-      setMembers(data.workspace.members || []);
-    } catch (err) {
-      toast.error("Gagal memuat daftar member");
-    } finally {
-      setMembersLoading(false);
-    }
+    // Fetch member-nya otomatis ditangani oleh useWorkspaceMembers begitu
+    // membersWorkspace?.id berubah — nggak perlu manggil fetch manual di sini.
   };
 
   const inviteMember = async (e) => {
@@ -181,7 +173,7 @@ export default function DashboardPage() {
       await api.post(`/workspaces/${membersWorkspace.id}/members`, inviteForm);
       toast.success("Member berhasil ditambahkan!");
       setInviteForm({ email: "", role: "member" });
-      await loadMembers(membersWorkspace.id);
+      await reloadMembers();
       fetchWorkspaces();
     } catch (err) {
       toast.error(err.response?.data?.error || "Gagal menambahkan member");
@@ -199,7 +191,7 @@ export default function DashboardPage() {
         `/workspaces/${membersWorkspace.id}/members/${targetUserId}`,
       );
       toast.success("Member dikeluarkan");
-      await loadMembers(membersWorkspace.id);
+      await reloadMembers();
       fetchWorkspaces();
     } catch (err) {
       toast.error(err.response?.data?.error || "Gagal mengeluarkan member");
