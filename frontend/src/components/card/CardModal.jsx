@@ -18,6 +18,7 @@ import GiteaPanel from "./GiteaPanel";
 import CommentList from "./CommentList";
 import ActivityTimeline from "./ActivityTimeline";
 import toast from "react-hot-toast";
+import { useWorkspaceMembers } from "../../hooks/useWorkspaceMembers";
 
 const PRIORITY_DOT = {
   low: "bg-slate-400",
@@ -33,8 +34,8 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
   const [title, setTitle] = useState(card?.title || "");
   const [description, setDescription] = useState(card?.description || "");
   const [activeTab, setActiveTab] = useState("comments");
-  const [members, setMembers] = useState([]);
   const [savingField, setSavingField] = useState(null);
+  const { allUsers: members } = useWorkspaceMembers(board?.workspaceId);
 
   useEffect(() => {
     if (!card) return;
@@ -48,26 +49,6 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
     };
     fetchDetail();
   }, [card]);
-
-  // Ambil daftar member workspace, buat opsi "tambah assignee"
-  useEffect(() => {
-    if (!board?.workspaceId) return;
-    const fetchMembers = async () => {
-      try {
-        const { data } = await api.get(
-          `/workspaces/${board.workspaceId}/members`,
-        );
-        const list = [
-          data.workspace.owner,
-          ...data.workspace.members.map((m) => m.user),
-        ].filter(Boolean);
-        setMembers(list);
-      } catch {
-        // Non-fatal — kalau gagal, dropdown "tambah assignee" cuma tidak muncul
-      }
-    };
-    fetchMembers();
-  }, [board?.workspaceId]);
 
   if (!card || !detail) return null;
 
