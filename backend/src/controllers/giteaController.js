@@ -60,3 +60,11 @@ exports.listRepoIssues = asyncHandler(async (req, res) => {
   );
   res.json({ issues });
 });
+
+exports.listBoardPushEvents = asyncHandler(async (req, res) => {
+  const events = await giteaService.listPushEventsForBoard(
+    req.params.boardId,
+    req.user.id,
+  );
+  res.json({ events });
+});

@@ -22,6 +22,7 @@ import Avatar from "../components/ui/Avatar";
 import Badge from "../components/ui/Badge";
 import toast from "react-hot-toast";
 import { useWorkspaceMembers } from "../hooks/useWorkspaceMembers";
+import { useDebounce } from "../hooks/useDebounce";
 
 const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
 
@@ -57,6 +58,13 @@ export default function DashboardPage() {
   const [inviteForm, setInviteForm] = useState({ email: "", role: "member" });
   const [inviting, setInviting] = useState(false);
   const [removingUserId, setRemovingUserId] = useState(null);
+
+  // --- Autocomplete pencarian user buat invite ---
+  const [inviteQuery, setInviteQuery] = useState("");
+  const debouncedInviteQuery = useDebounce(inviteQuery, 300);
+  const [inviteResults, setInviteResults] = useState([]);
+  const [searchingInvite, setSearchingInvite] = useState(false);
+  const [showInviteDropdown, setShowInviteDropdown] = useState(false);
 
   // --- Hapus workspace ---
   const [deletingWorkspaceId, setDeletingWorkspaceId] = useState(null);
@@ -161,8 +169,45 @@ export default function DashboardPage() {
     setMembersWorkspace(ws);
     setShowMembersModal(true);
     setInviteForm({ email: "", role: "member" });
+    setInviteQuery("");
+    setInviteResults([]);
+    setShowInviteDropdown(false);
     // Fetch member-nya otomatis ditangani oleh useWorkspaceMembers begitu
     // membersWorkspace?.id berubah — nggak perlu manggil fetch manual di sini.
+  };
+
+  // Autocomplete: cari user terdaftar yang cocok tiap kali query (sudah di-debounce) berubah
+  useEffect(() => {
+    if (
+      !membersWorkspace ||
+      !debouncedInviteQuery.trim() ||
+      debouncedInviteQuery.trim().length < 2
+    ) {
+      setInviteResults([]);
+      return;
+    }
+    let active = true;
+    setSearchingInvite(true);
+    api
+      .get(`/workspaces/${membersWorkspace.id}/members/search`, {
+        params: { q: debouncedInviteQuery.trim() },
+      })
+      .then(({ data }) => {
+        if (active) setInviteResults(data.users);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSearchingInvite(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [debouncedInviteQuery, membersWorkspace]);
+
+  const selectInviteCandidate = (candidate) => {
+    setInviteForm({ ...inviteForm, email: candidate.email });
+    setInviteQuery(`${candidate.name} (${candidate.email})`);
+    setShowInviteDropdown(false);
   };
 
   const inviteMember = async (e) => {
@@ -171,8 +216,9 @@ export default function DashboardPage() {
     setInviting(true);
     try {
       await api.post(`/workspaces/${membersWorkspace.id}/members`, inviteForm);
-      toast.success("Member berhasil ditambahkan!");
+      toast.success("Undangan terkirim! Menunggu member menerima.");
       setInviteForm({ email: "", role: "member" });
+      setInviteQuery("");
       await reloadMembers();
       fetchWorkspaces();
     } catch (err) {
@@ -489,6 +535,9 @@ export default function DashboardPage() {
                   <Badge color={ROLE_BADGE_COLOR[m.role] || "slate"}>
                     {m.role}
                   </Badge>
+                  {m.status === "pending" && (
+                    <Badge color="yellow">menunggu</Badge>
+                  )}
                   {(membersWorkspace?.role === "owner" ||
                     membersWorkspace?.role === "admin" ||
                     m.userId === user?.id) && (
@@ -499,7 +548,9 @@ export default function DashboardPage() {
                       title={
                         m.userId === user?.id
                           ? "Keluar dari workspace"
-                          : "Keluarkan member"
+                          : m.status === "pending"
+                            ? "Batalkan undangan"
+                            : "Keluarkan member"
                       }
                     >
                       {removingUserId === m.userId ? (
@@ -528,16 +579,58 @@ export default function DashboardPage() {
                   Undang member baru (harus sudah punya akun)
                 </p>
                 <div className="flex gap-2">
-                  <input
-                    type="email"
-                    required
-                    placeholder="email@agsatu.net"
-                    value={inviteForm.email}
-                    onChange={(e) =>
-                      setInviteForm({ ...inviteForm, email: e.target.value })
-                    }
-                    className="input flex-1"
-                  />
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Cari nama atau email..."
+                      value={inviteQuery}
+                      onChange={(e) => {
+                        setInviteQuery(e.target.value);
+                        setInviteForm({ ...inviteForm, email: "" });
+                        setShowInviteDropdown(true);
+                      }}
+                      onFocus={() => setShowInviteDropdown(true)}
+                      className="input w-full"
+                    />
+                    {showInviteDropdown && inviteQuery.trim().length >= 2 && (
+                      <div className="absolute z-10 mt-1 w-full rounded-md border border-slate-200 bg-white shadow-lg">
+                        {searchingInvite ? (
+                          <div className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400">
+                            <Loader2 size={12} className="animate-spin" />{" "}
+                            Mencari...
+                          </div>
+                        ) : inviteResults.length === 0 ? (
+                          <p className="px-3 py-2 text-xs text-slate-400">
+                            Tidak ada user yang cocok
+                          </p>
+                        ) : (
+                          inviteResults.map((candidate) => (
+                            <button
+                              type="button"
+                              key={candidate.id}
+                              onClick={() => selectInviteCandidate(candidate)}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50"
+                            >
+                              <Avatar
+                                name={candidate.name}
+                                src={candidate.avatarUrl}
+                                size="sm"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium text-slate-700">
+                                  {candidate.name}
+                                </p>
+                                <p className="truncate text-xs text-slate-400">
+                                  {candidate.email}
+                                </p>
+                              </div>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <select
                     value={inviteForm.role}
                     onChange={(e) =>
@@ -548,10 +641,17 @@ export default function DashboardPage() {
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
                   </select>
-                  <Button type="submit" loading={inviting}>
+                  <Button
+                    type="submit"
+                    loading={inviting}
+                    disabled={!inviteForm.email}
+                  >
                     <UserPlus size={14} /> Undang
                   </Button>
                 </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Pilih user dari hasil pencarian dulu sebelum kirim undangan.
+                </p>
               </form>
             )}
           </div>

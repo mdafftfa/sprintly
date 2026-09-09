@@ -40,9 +40,13 @@ export function useWorkspaceMembers(workspaceId) {
     reload();
   }, [reload]);
 
-  // Bentuk flat (owner + semua member jadi satu array User) — praktis buat
-  // dropdown assignee yang nggak peduli siapa owner siapa member.
-  const allUsers = [owner, ...members.map((m) => m.user)].filter(Boolean);
+  // Bentuk flat (owner + member yang SUDAH accepted) — dipakai buat dropdown
+  // assignee. Member berstatus "pending" (belum di-accept undangannya)
+  // sengaja tidak ikut, karena belum resmi jadi bagian workspace.
+  const allUsers = [
+    owner,
+    ...members.filter((m) => m.status === "accepted").map((m) => m.user),
+  ].filter(Boolean);
 
   return { owner, members, allUsers, loading, error, reload };
 }

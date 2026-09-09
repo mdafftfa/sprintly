@@ -6,7 +6,7 @@ import Avatar from "../ui/Avatar";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
 
-export default function CardItem({ card, onClick }) {
+export default function CardItem({ card, onClick, dragDisabled }) {
   const {
     attributes,
     listeners,
@@ -17,6 +17,7 @@ export default function CardItem({ card, onClick }) {
   } = useSortable({
     id: card.id,
     data: { type: "card" },
+    disabled: dragDisabled,
   });
 
   const style = {
@@ -36,10 +37,10 @@ export default function CardItem({ card, onClick }) {
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
+      {...(dragDisabled ? {} : attributes)}
+      {...(dragDisabled ? {} : listeners)}
       onClick={onClick}
-      className={`cursor-pointer rounded-md border-l-4 bg-white p-2.5 shadow-sm transition hover:shadow-md ${priorityColors[card.priority] || "border-l-blue-400"}`}
+      className={`rounded-md border-l-4 bg-white p-2.5 shadow-sm transition hover:shadow-md ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${priorityColors[card.priority] || "border-l-blue-400"}`}
     >
       {/* Labels */}
       {card.labels?.length > 0 && (

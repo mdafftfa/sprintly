@@ -1,5 +1,6 @@
 // src/controllers/authController.js
 const authService = require("../services/authService");
+const giteaOAuthService = require("../services/giteaOAuthService");
 const { signToken } = require("../utils/jwt");
 const asyncHandler = require("../utils/asyncHandler");
 const ApiError = require("../utils/apiError");
@@ -7,6 +8,7 @@ const {
   saveAvatarBuffer,
   deleteAvatarByUrl,
 } = require("../utils/avatarStorage");
+const env = require("../config/env");
 
 exports.register = asyncHandler(async (req, res) => {
   const user = await authService.register(req.body);
@@ -58,4 +60,41 @@ exports.removeAvatar = asyncHandler(async (req, res) => {
   deleteAvatarByUrl(oldAvatarUrl);
 
   res.json({ user });
+});
+
+// --- Login/Register via Gitea OAuth ---
+
+exports.giteaAuthorize = asyncHandler(async (req, res) => {
+  const url = giteaOAuthService.buildAuthorizeUrl();
+  res.redirect(url);
+});
+
+exports.giteaCallback = asyncHandler(async (req, res) => {
+  const { code, state, error: oauthError } = req.query;
+  const frontendUrl = env.frontendUrl.replace(/\/+$/, "");
+
+  if (oauthError) {
+    return res.redirect(
+      `${frontendUrl}/auth/gitea/callback?error=${encodeURIComponent(oauthError)}`,
+    );
+  }
+  if (!code || !state) {
+    return res.redirect(
+      `${frontendUrl}/auth/gitea/callback?error=missing_code`,
+    );
+  }
+
+  try {
+    const user = await giteaOAuthService.loginOrRegisterViaGitea(code, state);
+    const { passwordHash, giteaPat, ...safeUser } = user;
+    const token = signToken(safeUser);
+    res.redirect(
+      `${frontendUrl}/auth/gitea/callback?token=${encodeURIComponent(token)}`,
+    );
+  } catch (err) {
+    console.error("[gitea-oauth] callback error:", err.message);
+    res.redirect(
+      `${frontendUrl}/auth/gitea/callback?error=${encodeURIComponent(err.message || "oauth_failed")}`,
+    );
+  }
 });

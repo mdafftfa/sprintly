@@ -13,11 +13,13 @@ model User {
   id            String         @id @default(cuid())
   email         String         @unique
   name          String
-  passwordHash  String         @map("password_hash")
+  passwordHash  String?        @map("password_hash")
   avatarUrl     String?        @map("avatar_url")
-  // Gitea PAT encrypted at rest (AES-256-GCM)
+  // Gitea PAT encrypted at rest (AES-256-GCM) — dipakai fitur link card/issue
   giteaPat      String?        @map("gitea_pat")
   giteaUsername String?        @map("gitea_username")
+  // Gitea OAuth — dipakai fitur login/register via akun Gitea (beda dari PAT di atas)
+  giteaOAuthId  String?        @unique @map("gitea_oauth_id")
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
 
@@ -50,6 +52,9 @@ model WorkspaceMember {
   workspaceId  String   @map("workspace_id")
   userId       String   @map("user_id")
   role         String   @default("member") // owner, admin, member
+  // pending = baru diundang, belum di-accept; accepted = sudah aktif jadi member.
+  // Default "accepted" supaya baris lama (termasuk owner yg dibuat otomatis) tidak kena migrasi status.
+  status       String   @default("accepted")
   joinedAt     DateTime @default(now()) @map("joined_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -186,5 +191,22 @@ model ActivityLog {
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@map("activity_log")
+}
+
+// Catatan mentah tiap push event dari webhook Gitea, dipakai buat "push tracker"
+// di level board/dashboard (beda dari ActivityLog yang per-card). Disimpan
+// walaupun repo-nya belum ditautkan ke card manapun, biar histori push tidak
+// hilang begitu suatu saat repo itu di-link ke card.
+model GiteaPushEvent {
+  id         String   @id @default(cuid())
+  repoOwner  String   @map("repo_owner")
+  repoName   String   @map("repo_name")
+  branch     String
+  pusherName String?  @map("pusher_name")
+  commits    Json
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([repoOwner, repoName])
+  @@map("gitea_push_events")
 }
 

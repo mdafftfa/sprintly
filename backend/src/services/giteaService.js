@@ -381,15 +381,31 @@ async function handleWebhook(payload, signature) {
     }
   }
 
-  // Push events — update related cards with commit info
+  // Push events — simpan ke GiteaPushEvent (selalu, terlepas repo ini sudah
+  // di-link ke card manapun atau belum), PLUS update ActivityLog per-card
+  // untuk card yang kebetulan sudah linked ke repo ini (perilaku lama, tetap dipertahankan).
   if (payload.commits && payload.repository) {
     const repo = payload.repository;
-    // Find any cards that mention this repo (heuristic: cards with gitea links)
-    const links = await prisma.giteaLink.findMany({
-      where: {
-        giteaRepoOwner: repo.owner.login || repo.owner.name,
-        giteaRepoName: repo.name,
+    const repoOwner = repo.owner.login || repo.owner.name;
+    const repoName = repo.name;
+
+    await prisma.giteaPushEvent.create({
+      data: {
+        repoOwner,
+        repoName,
+        branch: (payload.ref || "").replace("refs/heads/", "") || "unknown",
+        pusherName: payload.pusher?.login || payload.sender?.login || null,
+        commits: payload.commits.map((c) => ({
+          message: c.message,
+          author: c.author?.name,
+          id: c.id?.slice(0, 7),
+          url: c.url,
+        })),
       },
+    });
+
+    const links = await prisma.giteaLink.findMany({
+      where: { giteaRepoOwner: repoOwner, giteaRepoName: repoName },
     });
 
     for (const link of links) {
@@ -415,6 +431,35 @@ async function handleWebhook(payload, signature) {
   return { processed: results.length, cardIds: results };
 }
 
+/**
+ * Ambil histori push event buat repo-repo yang ditautkan ke card manapun di
+ * sebuah board — dipakai buat "push tracker" di halaman board.
+ */
+async function listPushEventsForBoard(boardId, userId) {
+  const board = await prisma.board.findUnique({ where: { id: boardId } });
+  if (!board) throw ApiError.notFound("Board not found");
+  await permissionService.requireMembership(userId, board.workspaceId);
+
+  const links = await prisma.giteaLink.findMany({
+    where: { card: { list: { boardId } } },
+    select: { giteaRepoOwner: true, giteaRepoName: true },
+    distinct: ["giteaRepoOwner", "giteaRepoName"],
+  });
+
+  if (links.length === 0) return [];
+
+  return prisma.giteaPushEvent.findMany({
+    where: {
+      OR: links.map((l) => ({
+        repoOwner: l.giteaRepoOwner,
+        repoName: l.giteaRepoName,
+      })),
+    },
+    orderBy: { createdAt: "desc" },
+    take: 30,
+  });
+}
+
 module.exports = {
   GiteaClient,
   getClientForUser,
@@ -426,4 +471,5 @@ module.exports = {
   unlinkCard,
   getCardGiteaDetails,
   handleWebhook,
+  listPushEventsForBoard,
 };

@@ -14,6 +14,8 @@ export default function BoardView({
   onCardClick,
   onListAdded,
   onCardAdded,
+  visibleCardIds,
+  dragDisabled,
 }) {
   return (
     <div
@@ -31,6 +33,8 @@ export default function BoardView({
             labels={board.labels}
             onCardClick={onCardClick}
             onCardAdded={onCardAdded}
+            visibleCardIds={visibleCardIds}
+            dragDisabled={dragDisabled}
           />
         ))}
       </SortableContext>

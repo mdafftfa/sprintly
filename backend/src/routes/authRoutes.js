@@ -25,4 +25,8 @@ router.post(
 );
 router.delete("/avatar", authenticate, ctrl.removeAvatar);
 
+// Login/Register via Gitea OAuth — publik, belum ada token di titik ini
+router.get("/gitea/authorize", ctrl.giteaAuthorize);
+router.get("/gitea/callback", ctrl.giteaCallback);
+
 module.exports = router;

@@ -13,6 +13,13 @@ const env = {
   gitea: {
     baseUrl: process.env.GITEA_BASE_URL || "https://gitea.agsatu.net",
     webhookSecret: process.env.GITEA_WEBHOOK_SECRET,
+    oauth: {
+      clientId: process.env.GITEA_OAUTH_CLIENT_ID,
+      clientSecret: process.env.GITEA_OAUTH_CLIENT_SECRET,
+      // URL callback backend ini yang didaftarkan sebagai "Redirect URI" di
+      // pengaturan OAuth2 App pada Gitea. Wajib persis sama (termasuk trailing slash).
+      redirectUri: process.env.GITEA_OAUTH_REDIRECT_URI,
+    },
   },
   // URL publik backend ini, dipakai sebagai target saat auto-register webhook
   // ke Gitea (harus bisa diakses dari server Gitea, bukan cuma localhost).
