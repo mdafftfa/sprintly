@@ -2,7 +2,7 @@
 
 REST API dengan Express + Prisma + PostgreSQL.
 
-## Setup
+ ## Setup
 
 ```bash
 npm install

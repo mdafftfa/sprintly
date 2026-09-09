@@ -101,14 +101,26 @@ async function listMembers(workspaceId, userId) {
   const workspace = await prisma.workspace.findUnique({
     where: { id: workspaceId },
     include: {
-      owner: { select: { id: true, name: true, email: true } },
+      owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
       members: {
-        include: { user: { select: { id: true, name: true, email: true } } },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, avatarUrl: true },
+          },
+        },
         orderBy: { joinedAt: "asc" },
       },
     },
   });
   if (!workspace) throw ApiError.notFound("Workspace not found");
+
+  // Owner selalu punya baris WorkspaceMember juga (dibuat otomatis saat
+  // workspace dibuat), tapi sudah ditampilkan terpisah lewat field `owner`.
+  // Buang dari daftar `members` supaya tidak muncul dobel di UI.
+  workspace.members = workspace.members.filter(
+    (m) => m.userId !== workspace.ownerId,
+  );
+
   return workspace;
 }
 
@@ -149,7 +161,9 @@ async function inviteMember(workspaceId, userId, { email, role }) {
       userId: targetUser.id,
       role: role === "admin" ? "admin" : "member",
     },
-    include: { user: { select: { id: true, name: true, email: true } } },
+    include: {
+      user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+    },
   });
 }
 

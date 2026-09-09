@@ -1,79 +1,176 @@
 // src/components/card/CardModal.jsx
-import { useState, useEffect } from 'react'
-import { X, Calendar, Tag, Users, MessageSquare, GitBranch, Trash2, Edit3, Save } from 'lucide-react'
-import api from '../../services/api'
-import Avatar from '../ui/Avatar'
-import Badge from '../ui/Badge'
-import GiteaPanel from './GiteaPanel'
-import CommentList from './CommentList'
-import toast from 'react-hot-toast'
-import { format } from 'date-fns'
-import { id } from 'date-fns/locale'
+import { useState, useEffect } from "react";
+import {
+  X,
+  Calendar,
+  Tag,
+  Users,
+  MessageSquare,
+  GitBranch,
+  Trash2,
+  Edit3,
+  Save,
+} from "lucide-react";
+import api from "../../services/api";
+import Avatar from "../ui/Avatar";
+import GiteaPanel from "./GiteaPanel";
+import CommentList from "./CommentList";
+import toast from "react-hot-toast";
+
+const PRIORITY_DOT = {
+  low: "bg-slate-400",
+  normal: "bg-blue-400",
+  high: "bg-orange-500",
+  urgent: "bg-red-500",
+};
 
 export default function CardModal({ card, board, onClose, onUpdated }) {
-  const [detail, setDetail] = useState(card)
-  const [editingTitle, setEditingTitle] = useState(false)
-  const [editingDesc, setEditingDesc] = useState(false)
-  const [title, setTitle] = useState(card?.title || '')
-  const [description, setDescription] = useState(card?.description || '')
-  const [activeTab, setActiveTab] = useState('comments')
+  const [detail, setDetail] = useState(card);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [editingDesc, setEditingDesc] = useState(false);
+  const [title, setTitle] = useState(card?.title || "");
+  const [description, setDescription] = useState(card?.description || "");
+  const [activeTab, setActiveTab] = useState("comments");
+  const [members, setMembers] = useState([]);
+  const [savingField, setSavingField] = useState(null);
 
   useEffect(() => {
-    if (!card) return
+    if (!card) return;
     const fetchDetail = async () => {
       try {
-        const { data } = await api.get(`/cards/${card.id}`)
-        setDetail(data.card)
-        setTitle(data.card.title)
-        setDescription(data.card.description || '')
+        const { data } = await api.get(`/cards/${card.id}`);
+        setDetail(data.card);
+        setTitle(data.card.title);
+        setDescription(data.card.description || "");
       } catch {}
-    }
-    fetchDetail()
-  }, [card])
+    };
+    fetchDetail();
+  }, [card]);
 
-  if (!card || !detail) return null
+  // Ambil daftar member workspace, buat opsi "tambah assignee"
+  useEffect(() => {
+    if (!board?.workspaceId) return;
+    const fetchMembers = async () => {
+      try {
+        const { data } = await api.get(
+          `/workspaces/${board.workspaceId}/members`,
+        );
+        const list = [
+          data.workspace.owner,
+          ...data.workspace.members.map((m) => m.user),
+        ].filter(Boolean);
+        setMembers(list);
+      } catch {
+        // Non-fatal — kalau gagal, dropdown "tambah assignee" cuma tidak muncul
+      }
+    };
+    fetchMembers();
+  }, [board?.workspaceId]);
+
+  if (!card || !detail) return null;
 
   const updateTitle = async () => {
-    if (!title.trim()) return
+    if (!title.trim()) return;
     try {
-      await api.patch(`/cards/${card.id}`, { title })
-      setEditingTitle(false)
-      onUpdated?.()
-      toast.success('Judul diperbarui')
-    } catch { toast.error('Gagal') }
-  }
+      await api.patch(`/cards/${card.id}`, { title });
+      setEditingTitle(false);
+      onUpdated?.();
+      toast.success("Judul diperbarui");
+    } catch {
+      toast.error("Gagal");
+    }
+  };
 
   const updateDescription = async () => {
     try {
-      await api.patch(`/cards/${card.id}`, { description })
-      setEditingDesc(false)
-      onUpdated?.()
-    } catch { toast.error('Gagal') }
-  }
+      await api.patch(`/cards/${card.id}`, { description });
+      setEditingDesc(false);
+      onUpdated?.();
+    } catch {
+      toast.error("Gagal");
+    }
+  };
 
   const deleteCard = async () => {
-    if (!confirm('Hapus card ini?')) return
+    if (!confirm("Hapus card ini?")) return;
     try {
-      await api.delete(`/cards/${card.id}`)
-      toast.success('Card dihapus')
-      onClose()
-      onUpdated?.()
-    } catch { toast.error('Gagal menghapus') }
-  }
+      await api.delete(`/cards/${card.id}`);
+      toast.success("Card dihapus");
+      onClose();
+      onUpdated?.();
+    } catch {
+      toast.error("Gagal menghapus");
+    }
+  };
+
+  const updateDueDate = async (value) => {
+    setSavingField("dueDate");
+    try {
+      const { data } = await api.patch(`/cards/${card.id}`, {
+        dueDate: value || null,
+      });
+      setDetail((d) => ({ ...d, dueDate: data.card.dueDate }));
+      onUpdated?.();
+    } catch {
+      toast.error("Gagal memperbarui due date");
+    } finally {
+      setSavingField(null);
+    }
+  };
+
+  const updatePriority = async (value) => {
+    setSavingField("priority");
+    try {
+      const { data } = await api.patch(`/cards/${card.id}`, {
+        priority: value,
+      });
+      setDetail((d) => ({ ...d, priority: data.card.priority }));
+      onUpdated?.();
+    } catch {
+      toast.error("Gagal memperbarui priority");
+    } finally {
+      setSavingField(null);
+    }
+  };
+
+  const addAssignee = async (userId) => {
+    if (!userId) return;
+    try {
+      await api.post(`/cards/${card.id}/assignees`, { userId });
+      const { data } = await api.get(`/cards/${card.id}`);
+      setDetail(data.card);
+      onUpdated?.();
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal menambahkan assignee");
+    }
+  };
+
+  const removeAssignee = async (userId) => {
+    try {
+      await api.delete(`/cards/${card.id}/assignees/${userId}`);
+      const { data } = await api.get(`/cards/${card.id}`);
+      setDetail(data.card);
+      onUpdated?.();
+    } catch {
+      toast.error("Gagal menghapus assignee");
+    }
+  };
 
   const toggleLabel = async (labelId, isAttached) => {
     try {
       if (isAttached) {
         // Find cardLabel to remove
-        await api.delete(`/cards/${card.id}/labels/${labelId}`)
+        await api.delete(`/cards/${card.id}/labels/${labelId}`);
       } else {
-        await api.post(`/cards/${card.id}/labels`, { labelId })
+        await api.post(`/cards/${card.id}/labels`, { labelId });
       }
-      onUpdated?.()
-      const { data } = await api.get(`/cards/${card.id}`)
-      setDetail(data.card)
-    } catch { toast.error('Gagal mengubah label') }
-  }
+      onUpdated?.();
+      const { data } = await api.get(`/cards/${card.id}`);
+      setDetail(data.card);
+    } catch {
+      toast.error("Gagal mengubah label");
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-[8vh]">
@@ -83,18 +180,45 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
           <div className="flex-1">
             {editingTitle ? (
               <div className="flex items-center gap-2">
-                <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} className="input text-lg font-semibold" onKeyDown={(e) => e.key === 'Enter' && updateTitle()} />
-                <button onClick={updateTitle} className="btn-primary p-1.5"><Save size={16} /></button>
-                <button onClick={() => setEditingTitle(false)} className="btn-ghost p-1.5"><X size={16} /></button>
+                <input
+                  autoFocus
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="input text-lg font-semibold"
+                  onKeyDown={(e) => e.key === "Enter" && updateTitle()}
+                />
+                <button onClick={updateTitle} className="btn-primary p-1.5">
+                  <Save size={16} />
+                </button>
+                <button
+                  onClick={() => setEditingTitle(false)}
+                  className="btn-ghost p-1.5"
+                >
+                  <X size={16} />
+                </button>
               </div>
             ) : (
-              <h2 className="text-xl font-semibold text-slate-900" onDoubleClick={() => setEditingTitle(true)}>{detail.title}</h2>
+              <h2
+                className="text-xl font-semibold text-slate-900"
+                onDoubleClick={() => setEditingTitle(true)}
+              >
+                {detail.title}
+              </h2>
             )}
-            <p className="mt-1 text-xs text-slate-400">di list <strong>{detail.list?.title}</strong></p>
+            <p className="mt-1 text-xs text-slate-400">
+              di list <strong>{detail.list?.title}</strong>
+            </p>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={deleteCard} className="btn-ghost p-2 text-red-500 hover:bg-red-50"><Trash2 size={16} /></button>
-            <button onClick={onClose} className="btn-ghost p-2"><X size={18} /></button>
+            <button
+              onClick={deleteCard}
+              className="btn-ghost p-2 text-red-500 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+            </button>
+            <button onClick={onClose} className="btn-ghost p-2">
+              <X size={18} />
+            </button>
           </div>
         </div>
 
@@ -104,10 +228,19 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
             {/* Labels */}
             {detail.labels?.length > 0 && (
               <div className="mb-4">
-                <p className="label"><Tag size={12} className="mr-1 inline" /> Label</p>
+                <p className="label">
+                  <Tag size={12} className="mr-1 inline" /> Label
+                </p>
                 <div className="flex flex-wrap gap-1">
                   {detail.labels.map((cl) => (
-                    <span key={cl.labelId} className="badge" style={{ backgroundColor: cl.label?.color + '20', color: cl.label?.color }}>
+                    <span
+                      key={cl.labelId}
+                      className="badge"
+                      style={{
+                        backgroundColor: cl.label?.color + "20",
+                        color: cl.label?.color,
+                      }}
+                    >
                       {cl.label?.name}
                     </span>
                   ))}
@@ -120,7 +253,12 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
               <div className="mb-1 flex items-center justify-between">
                 <p className="label">Deskripsi</p>
                 {!editingDesc && (
-                  <button onClick={() => setEditingDesc(true)} className="btn-ghost p-1 text-xs text-slate-400"><Edit3 size={12} /></button>
+                  <button
+                    onClick={() => setEditingDesc(true)}
+                    className="btn-ghost p-1 text-xs text-slate-400"
+                  >
+                    <Edit3 size={12} />
+                  </button>
                 )}
               </div>
               {editingDesc ? (
@@ -132,13 +270,33 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                     placeholder="Tambahkan deskripsi..."
                   />
                   <div className="mt-2 flex gap-2">
-                    <button onClick={updateDescription} className="btn-primary text-xs"><Save size={12} /> Simpan</button>
-                    <button onClick={() => { setDescription(detail.description || ''); setEditingDesc(false) }} className="btn-ghost text-xs">Batal</button>
+                    <button
+                      onClick={updateDescription}
+                      className="btn-primary text-xs"
+                    >
+                      <Save size={12} /> Simpan
+                    </button>
+                    <button
+                      onClick={() => {
+                        setDescription(detail.description || "");
+                        setEditingDesc(false);
+                      }}
+                      className="btn-ghost text-xs"
+                    >
+                      Batal
+                    </button>
                   </div>
                 </div>
               ) : (
-                <div className="min-h-[60px] rounded-lg bg-slate-50 p-3 text-sm text-slate-600" onDoubleClick={() => setEditingDesc(true)}>
-                  {detail.description || <span className="text-slate-400 italic">Klik untuk menambah deskripsi...</span>}
+                <div
+                  className="min-h-[60px] rounded-lg bg-slate-50 p-3 text-sm text-slate-600"
+                  onDoubleClick={() => setEditingDesc(true)}
+                >
+                  {detail.description || (
+                    <span className="text-slate-400 italic">
+                      Klik untuk menambah deskripsi...
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -147,66 +305,154 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
             <div className="mb-3 border-b border-slate-200">
               <div className="flex gap-4">
                 <button
-                  onClick={() => setActiveTab('comments')}
-                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === 'comments' ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                  onClick={() => setActiveTab("comments")}
+                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === "comments" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
                 >
                   <MessageSquare size={14} className="mr-1 inline" /> Komentar
                 </button>
                 <button
-                  onClick={() => setActiveTab('gitea')}
-                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === 'gitea' ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                  onClick={() => setActiveTab("gitea")}
+                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === "gitea" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
                 >
                   <GitBranch size={14} className="mr-1 inline" /> Gitea
                 </button>
               </div>
             </div>
 
-            {activeTab === 'comments' && <CommentList cardId={card.id} comments={detail.comments} onReload={async () => { const { data } = await api.get(`/cards/${card.id}`); setDetail(data.card) }} />}
-            {activeTab === 'gitea' && <GiteaPanel cardId={card.id} links={detail.giteaLinks} onReload={async () => { const { data } = await api.get(`/cards/${card.id}`); setDetail(data.card) }} />}
+            {activeTab === "comments" && (
+              <CommentList
+                cardId={card.id}
+                comments={detail.comments}
+                onReload={async () => {
+                  const { data } = await api.get(`/cards/${card.id}`);
+                  setDetail(data.card);
+                }}
+              />
+            )}
+            {activeTab === "gitea" && (
+              <GiteaPanel
+                cardId={card.id}
+                links={detail.giteaLinks}
+                onReload={async () => {
+                  const { data } = await api.get(`/cards/${card.id}`);
+                  setDetail(data.card);
+                }}
+              />
+            )}
           </div>
 
           {/* Sidebar */}
           <div className="w-full border-t border-slate-200 p-6 md:w-64 md:border-l md:border-t-0">
             <div className="space-y-4">
               <div>
-                <p className="label"><Calendar size={12} className="mr-1 inline" /> Due Date</p>
-                <p className="text-sm text-slate-600">{detail.dueDate ? format(new Date(detail.dueDate), 'd MMM yyyy', { locale: id }) : '-'}</p>
+                <p className="label">
+                  <Calendar size={12} className="mr-1 inline" /> Due Date
+                </p>
+                <input
+                  type="date"
+                  value={detail.dueDate ? detail.dueDate.slice(0, 10) : ""}
+                  onChange={(e) => updateDueDate(e.target.value)}
+                  disabled={savingField === "dueDate"}
+                  className="input text-sm"
+                />
               </div>
               <div>
-                <p className="label"><Tag size={12} className="mr-1 inline" /> Priority</p>
-                <Badge color={detail.priority === 'urgent' ? 'red' : detail.priority === 'high' ? 'orange' : 'slate'}>{detail.priority}</Badge>
+                <p className="label">
+                  <Tag size={12} className="mr-1 inline" /> Priority
+                </p>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${PRIORITY_DOT[detail.priority] || PRIORITY_DOT.normal}`}
+                  />
+                  <select
+                    value={detail.priority}
+                    onChange={(e) => updatePriority(e.target.value)}
+                    disabled={savingField === "priority"}
+                    className="input text-sm"
+                  >
+                    <option value="low">Low</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
+                </div>
               </div>
               <div>
-                <p className="label"><Users size={12} className="mr-1 inline" /> Assignees</p>
-                {detail.assignees?.length > 0 ? (
-                  <div className="flex flex-wrap gap-1">
-                    {detail.assignees.map((a) => (
-                      <div key={a.userId} className="flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2 text-xs">
-                        <Avatar name={a.user?.name} size="sm" />
+                <p className="label">
+                  <Users size={12} className="mr-1 inline" /> Assignees
+                </p>
+                <div className="mb-2 flex flex-wrap gap-1">
+                  {detail.assignees?.length > 0 ? (
+                    detail.assignees.map((a) => (
+                      <div
+                        key={a.userId}
+                        className="flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-xs"
+                      >
+                        <Avatar
+                          name={a.user?.name}
+                          src={a.user?.avatarUrl}
+                          size="sm"
+                        />
                         <span className="text-slate-600">{a.user?.name}</span>
+                        <button
+                          onClick={() => removeAssignee(a.userId)}
+                          className="text-slate-400 hover:text-red-500"
+                          title="Hapus assignee"
+                        >
+                          <X size={10} />
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-400">Belum ada</p>
-                )}
+                    ))
+                  ) : (
+                    <p className="text-sm text-slate-400">Belum ada</p>
+                  )}
+                </div>
+                {(() => {
+                  const availableMembers = members.filter(
+                    (m) => !detail.assignees?.some((a) => a.userId === m.id),
+                  );
+                  if (availableMembers.length === 0) return null;
+                  return (
+                    <select
+                      value=""
+                      onChange={(e) => addAssignee(e.target.value)}
+                      className="input text-xs"
+                    >
+                      <option value="" disabled>
+                        + Tambah assignee
+                      </option>
+                      {availableMembers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  );
+                })()}
               </div>
               {board?.labels?.length > 0 && (
                 <div>
-                  <p className="label"><Tag size={12} className="mr-1 inline" /> Label Tersedia</p>
+                  <p className="label">
+                    <Tag size={12} className="mr-1 inline" /> Label Tersedia
+                  </p>
                   <div className="flex flex-wrap gap-1">
                     {board.labels.map((label) => {
-                      const isAttached = detail.labels?.some((cl) => cl.labelId === label.id)
+                      const isAttached = detail.labels?.some(
+                        (cl) => cl.labelId === label.id,
+                      );
                       return (
                         <button
                           key={label.id}
                           onClick={() => toggleLabel(label.id, isAttached)}
-                          className={`rounded px-2 py-0.5 text-xs transition ${isAttached ? 'ring-2 ring-offset-1 ring-slate-400' : 'opacity-60 hover:opacity-100'}`}
-                          style={{ backgroundColor: label.color + '20', color: label.color }}
+                          className={`rounded px-2 py-0.5 text-xs transition ${isAttached ? "ring-2 ring-offset-1 ring-slate-400" : "opacity-60 hover:opacity-100"}`}
+                          style={{
+                            backgroundColor: label.color + "20",
+                            color: label.color,
+                          }}
                         >
                           {label.name}
                         </button>
-                      )
+                      );
                     })}
                   </div>
                 </div>
@@ -216,5 +462,5 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
         </div>
       </div>
     </div>
-  )
+  );
 }
