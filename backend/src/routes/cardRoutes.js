@@ -21,5 +21,6 @@ router.post("/:id/labels", addLabelSchema, validate, ctrl.addLabel);
 router.delete("/:id/labels/:labelId", ctrl.removeLabel);
 router.post("/:id/assignees", addAssigneeSchema, validate, ctrl.addAssignee);
 router.delete("/:id/assignees/:userId", ctrl.removeAssignee);
+router.get("/:id/activity", ctrl.listActivity);
 
 module.exports = router;

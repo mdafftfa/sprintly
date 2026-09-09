@@ -177,13 +177,14 @@ model GiteaLink {
 model ActivityLog {
   id        String   @id @default(cuid())
   cardId    String?  @map("card_id")
-  userId    String   @map("user_id")
+  userId    String?  @map("user_id")
   action    String
   metadata  Json?
   createdAt DateTime @default(now()) @map("created_at")
 
   card Card? @relation(fields: [cardId], references: [id], onDelete: SetNull)
-  user User  @relation(fields: [userId], references: [id])
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@map("activity_log")
 }
+

@@ -1,6 +1,6 @@
 // src/controllers/cardController.js
-const cardService = require('../services/cardService');
-const asyncHandler = require('../utils/asyncHandler');
+const cardService = require("../services/cardService");
+const asyncHandler = require("../utils/asyncHandler");
 
 exports.create = asyncHandler(async (req, res) => {
   const { listId } = req.body;
@@ -25,7 +25,11 @@ exports.remove = asyncHandler(async (req, res) => {
 
 exports.addLabel = asyncHandler(async (req, res) => {
   const { labelId } = req.body;
-  const result = await cardService.addLabel(req.params.id, req.user.id, labelId);
+  const result = await cardService.addLabel(
+    req.params.id,
+    req.user.id,
+    labelId,
+  );
   res.status(201).json({ result });
 });
 
@@ -36,11 +40,24 @@ exports.removeLabel = asyncHandler(async (req, res) => {
 
 exports.addAssignee = asyncHandler(async (req, res) => {
   const { userId } = req.body;
-  const result = await cardService.addAssignee(req.params.id, req.user.id, userId);
+  const result = await cardService.addAssignee(
+    req.params.id,
+    req.user.id,
+    userId,
+  );
   res.status(201).json({ result });
 });
 
 exports.removeAssignee = asyncHandler(async (req, res) => {
-  await cardService.removeAssignee(req.params.id, req.user.id, req.params.userId);
+  await cardService.removeAssignee(
+    req.params.id,
+    req.user.id,
+    req.params.userId,
+  );
   res.status(204).send();
+});
+
+exports.listActivity = asyncHandler(async (req, res) => {
+  const logs = await cardService.listActivity(req.params.id, req.user.id);
+  res.json({ logs });
 });

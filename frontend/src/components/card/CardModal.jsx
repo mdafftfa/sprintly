@@ -7,6 +7,7 @@ import {
   Users,
   MessageSquare,
   GitBranch,
+  History,
   Trash2,
   Edit3,
   Save,
@@ -15,6 +16,7 @@ import api from "../../services/api";
 import Avatar from "../ui/Avatar";
 import GiteaPanel from "./GiteaPanel";
 import CommentList from "./CommentList";
+import ActivityTimeline from "./ActivityTimeline";
 import toast from "react-hot-toast";
 
 const PRIORITY_DOT = {
@@ -316,6 +318,12 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                 >
                   <GitBranch size={14} className="mr-1 inline" /> Gitea
                 </button>
+                <button
+                  onClick={() => setActiveTab("activity")}
+                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === "activity" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+                >
+                  <History size={14} className="mr-1 inline" /> Aktivitas
+                </button>
               </div>
             </div>
 
@@ -339,6 +347,7 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                 }}
               />
             )}
+            {activeTab === "activity" && <ActivityTimeline cardId={card.id} />}
           </div>
 
           {/* Sidebar */}
