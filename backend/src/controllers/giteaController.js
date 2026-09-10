@@ -40,7 +40,11 @@ exports.details = asyncHandler(async (req, res) => {
 exports.webhook = asyncHandler(async (req, res) => {
   const signature =
     req.headers["x-gitea-signature"] || req.headers["x-hub-signature-256"];
-  const result = await giteaService.handleWebhook(req.body, signature);
+  const result = await giteaService.handleWebhook(
+    req.body,
+    signature,
+    req.rawBody,
+  );
   res.json(result);
 });
 

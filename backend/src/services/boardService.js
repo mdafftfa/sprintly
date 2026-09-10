@@ -1,7 +1,7 @@
 // src/services/boardService.js
-const prisma = require('../config/prisma');
-const permissionService = require('../services/permissionService');
-const ApiError = require('../utils/apiError');
+const prisma = require("../config/prisma");
+const permissionService = require("../services/permissionService");
+const ApiError = require("../utils/apiError");
 
 async function listByWorkspace(workspaceId, userId) {
   await permissionService.requireMembership(userId, workspaceId);
@@ -10,7 +10,7 @@ async function listByWorkspace(workspaceId, userId) {
     include: {
       _count: { select: { lists: true } },
     },
-    orderBy: { createdAt: 'asc' },
+    orderBy: { createdAt: "asc" },
   });
 }
 
@@ -30,13 +30,18 @@ async function getById(boardId, userId) {
     include: {
       labels: true,
       lists: {
-        orderBy: { position: 'asc' },
+        orderBy: { position: "asc" },
         include: {
           cards: {
-            orderBy: { position: 'asc' },
+            orderBy: { position: "asc" },
             include: {
               labels: { include: { label: true } },
-              assignees: { include: { user: { select: { id: true, name: true, avatarUrl: true } } } },
+              assignees: {
+                include: {
+                  user: { select: { id: true, name: true, avatarUrl: true } },
+                },
+              },
+              checklistItems: { select: { isDone: true } },
               _count: { select: { comments: true, giteaLinks: true } },
             },
           },

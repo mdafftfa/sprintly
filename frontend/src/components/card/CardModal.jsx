@@ -17,6 +17,7 @@ import Avatar from "../ui/Avatar";
 import GiteaPanel from "./GiteaPanel";
 import CommentList from "./CommentList";
 import ActivityTimeline from "./ActivityTimeline";
+import ChecklistPanel from "./ChecklistPanel";
 import toast from "react-hot-toast";
 import { useWorkspaceMembers } from "../../hooks/useWorkspaceMembers";
 
@@ -283,6 +284,15 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                 </div>
               )}
             </div>
+
+            <ChecklistPanel
+              cardId={card.id}
+              items={detail.checklistItems}
+              onReload={async () => {
+                const { data } = await api.get(`/cards/${card.id}`);
+                setDetail(data.card);
+              }}
+            />
 
             {/* Tabs */}
             <div className="mb-3 border-b border-slate-200">

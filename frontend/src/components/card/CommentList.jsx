@@ -1,15 +1,18 @@
 // src/components/card/CommentList.jsx
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { Send, Trash2 } from "lucide-react";
 import api from "../../services/api";
 import Avatar from "../ui/Avatar";
 import { formatDistanceToNow } from "date-fns";
 import { id } from "date-fns/locale";
 import toast from "react-hot-toast";
+import { useAuth } from "../../contexts/AuthContext";
 
 export default function CommentList({ cardId, comments = [], onReload }) {
+  const { user } = useAuth();
   const [content, setContent] = useState("");
   const [posting, setPosting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const postComment = async (e) => {
     e.preventDefault();
@@ -23,6 +26,19 @@ export default function CommentList({ cardId, comments = [], onReload }) {
       toast.error("Gagal mengirim komentar");
     } finally {
       setPosting(false);
+    }
+  };
+
+  const deleteComment = async (commentId) => {
+    if (!confirm("Hapus komentar ini?")) return;
+    setDeletingId(commentId);
+    try {
+      await api.delete(`/comments/${commentId}`);
+      onReload?.();
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal menghapus komentar");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -68,6 +84,16 @@ export default function CommentList({ cardId, comments = [], onReload }) {
                     locale: id,
                   })}
                 </span>
+                {c.user?.id === user?.id && (
+                  <button
+                    onClick={() => deleteComment(c.id)}
+                    disabled={deletingId === c.id}
+                    className="ml-auto text-slate-300 hover:text-red-500"
+                    title="Hapus komentar"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
               </div>
               <p className="mt-0.5 text-sm text-slate-600 whitespace-pre-wrap">
                 {c.content}

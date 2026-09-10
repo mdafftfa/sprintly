@@ -1,7 +1,7 @@
 // src/components/board/CardItem.jsx
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Calendar, MessageSquare, Paperclip, AlertCircle } from "lucide-react";
+import { Calendar, MessageSquare, Paperclip, CheckSquare } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
@@ -73,6 +73,13 @@ export default function CardItem({ card, onClick, dragDisabled }) {
         {card._count?.giteaLinks > 0 && (
           <span className="flex items-center gap-0.5">
             <Paperclip size={11} /> Gitea
+          </span>
+        )}
+        {card.checklistItems?.length > 0 && (
+          <span className="flex items-center gap-0.5">
+            <CheckSquare size={11} />
+            {card.checklistItems.filter((i) => i.isDone).length}/
+            {card.checklistItems.length}
           </span>
         )}
       </div>

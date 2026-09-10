@@ -22,5 +22,8 @@ router.delete("/:id/labels/:labelId", ctrl.removeLabel);
 router.post("/:id/assignees", addAssigneeSchema, validate, ctrl.addAssignee);
 router.delete("/:id/assignees/:userId", ctrl.removeAssignee);
 router.get("/:id/activity", ctrl.listActivity);
+router.post("/:id/checklist", ctrl.addChecklistItem);
+router.patch("/:id/checklist/:itemId", ctrl.updateChecklistItem);
+router.delete("/:id/checklist/:itemId", ctrl.removeChecklistItem);
 
 module.exports = router;
