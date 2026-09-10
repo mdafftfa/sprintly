@@ -57,6 +57,7 @@ async function getById(cardId, userId) {
         },
       },
       giteaLinks: true,
+      checklistItems: { orderBy: { position: "asc" } },
     },
   });
 
@@ -143,6 +144,53 @@ async function listActivity(cardId, userId) {
   });
 }
 
+async function addChecklistItem(cardId, userId, content) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+
+  const maxPos = await prisma.checklistItem.aggregate({
+    where: { cardId },
+    _max: { position: true },
+  });
+
+  return prisma.checklistItem.create({
+    data: {
+      cardId,
+      content,
+      position: (maxPos._max.position ?? -1) + 1,
+    },
+  });
+}
+
+async function updateChecklistItem(cardId, userId, itemId, data) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+
+  const item = await prisma.checklistItem.findUnique({ where: { id: itemId } });
+  if (!item || item.cardId !== cardId)
+    throw ApiError.notFound("Checklist item not found");
+
+  const { content, isDone } = data;
+  return prisma.checklistItem.update({
+    where: { id: itemId },
+    data: {
+      ...(content !== undefined && { content }),
+      ...(isDone !== undefined && { isDone }),
+    },
+  });
+}
+
+async function removeChecklistItem(cardId, userId, itemId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+
+  const item = await prisma.checklistItem.findUnique({ where: { id: itemId } });
+  if (!item || item.cardId !== cardId)
+    throw ApiError.notFound("Checklist item not found");
+
+  await prisma.checklistItem.delete({ where: { id: itemId } });
+}
+
 module.exports = {
   create,
   getById,
@@ -153,4 +201,7 @@ module.exports = {
   addAssignee,
   removeAssignee,
   listActivity,
+  addChecklistItem,
+  updateChecklistItem,
+  removeChecklistItem,
 };

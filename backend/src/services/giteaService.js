@@ -321,13 +321,17 @@ async function getCardGiteaDetails(cardId, userId) {
  * Handle incoming Gitea webhook payload (push, pull_request, issues events).
  * Verifies signature if GITEA_WEBHOOK_SECRET is set.
  */
-async function handleWebhook(payload, signature) {
+async function handleWebhook(payload, signature, rawBody) {
   // Verify signature if configured
   if (env.gitea.webhookSecret && signature) {
     const crypto = require("crypto");
+    // HMAC HARUS dihitung dari body mentah (byte asli yang dikirim Gitea),
+    // bukan JSON.stringify(payload) — hasil stringify ulang bisa beda format
+    // (urutan key, spasi) dari body asli sehingga hash-nya nggak akan pernah cocok.
+    const bodyForHash = rawBody || Buffer.from(JSON.stringify(payload));
     const expected = crypto
       .createHmac("sha256", env.gitea.webhookSecret)
-      .update(JSON.stringify(payload))
+      .update(bodyForHash)
       .digest("hex");
     if (signature !== expected && signature !== `sha256=${expected}`) {
       throw ApiError.unauthorized("Invalid webhook signature");

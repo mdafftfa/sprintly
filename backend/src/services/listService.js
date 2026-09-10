@@ -1,7 +1,7 @@
 // src/services/listService.js
-const prisma = require('../config/prisma');
-const permissionService = require('../services/permissionService');
-const ApiError = require('../utils/apiError');
+const prisma = require("../config/prisma");
+const permissionService = require("../services/permissionService");
+const ApiError = require("../utils/apiError");
 
 async function create(boardId, userId, { title }) {
   const workspaceId = await permissionService.getWorkspaceIdFromBoard(boardId);
@@ -36,7 +36,10 @@ async function update(listId, userId, data) {
 
 async function remove(listId, userId) {
   const workspaceId = await permissionService.getWorkspaceIdFromList(listId);
-  await permissionService.requireMembership(userId, workspaceId);
+  // Hapus list = ikut menghapus SEMUA card di dalamnya (cascade). Ini aksi
+  // destruktif setara hapus board, jadi standarnya disamakan: wajib admin/owner,
+  // bukan sembarang member (sebelumnya cuma requireMembership — celah).
+  await permissionService.requireAdmin(userId, workspaceId);
   await prisma.list.delete({ where: { id: listId } });
 }
 

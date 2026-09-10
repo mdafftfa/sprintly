@@ -113,6 +113,7 @@ model Card {
   comments      Comment[]
   giteaLinks    GiteaLink[]
   activities    ActivityLog[]
+  checklistItems ChecklistItem[]
 
   @@map("cards")
 }
@@ -211,5 +212,18 @@ model GiteaPushEvent {
 
   @@index([repoOwner, repoName])
   @@map("gitea_push_events")
+}
+
+model ChecklistItem {
+  id        String   @id @default(cuid())
+  cardId    String   @map("card_id")
+  content   String
+  isDone    Boolean  @default(false) @map("is_done")
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@map("checklist_items")
 }
 

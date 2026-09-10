@@ -18,7 +18,17 @@ const giteaRoutes = require("./routes/giteaRoutes");
 const app = express();
 
 app.use(cors({ origin: env.frontendUrl, credentials: true }));
-app.use(express.json({ limit: "5mb" }));
+app.use(
+  express.json({
+    limit: "5mb",
+    // Simpan body mentah (sebelum di-parse) khusus buat verifikasi signature
+    // webhook Gitea — HMAC harus dihitung dari byte asli, bukan hasil
+    // JSON.stringify() ulang yang formatnya bisa beda dari yang dikirim Gitea.
+    verify: (req, res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 if (env.nodeEnv === "development") {
   app.use(morgan("dev"));
 }

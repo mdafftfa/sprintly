@@ -5,10 +5,14 @@ import { formatDistanceToNow } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import api from "../../services/api";
 
+const RECENT_THRESHOLD_MS = 60 * 60 * 1000; // 1 jam — dianggap "baru"
+const AUTO_EXPAND_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24 jam — auto-expand kalau ada push sedekat ini
+
 export default function GiteaActivityFeed({ boardId }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [collapsed, setCollapsed] = useState(true);
+  const [userToggled, setUserToggled] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -16,7 +20,16 @@ export default function GiteaActivityFeed({ boardId }) {
     api
       .get(`/gitea/boards/${boardId}/push-events`)
       .then(({ data }) => {
-        if (active) setEvents(data.events);
+        if (!active) return;
+        setEvents(data.events);
+        // Auto-expand kalau ada push yang cukup baru DAN user belum pernah
+        // klik collapse/expand secara manual (biar nggak maksa balik kebuka
+        // tiap kali padahal user sengaja nutupnya).
+        const hasRecentPush =
+          data.events.length > 0 &&
+          Date.now() - new Date(data.events[0].createdAt).getTime() <
+            AUTO_EXPAND_THRESHOLD_MS;
+        if (hasRecentPush && !userToggled) setCollapsed(false);
       })
       .catch(() => {})
       .finally(() => {
@@ -25,19 +38,38 @@ export default function GiteaActivityFeed({ boardId }) {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardId]);
 
   if (!loading && events.length === 0) return null;
 
+  const latestIsRecent =
+    events.length > 0 &&
+    Date.now() - new Date(events[0].createdAt).getTime() < RECENT_THRESHOLD_MS;
+
   return (
-    <div className="border-b border-slate-200 bg-white">
+    <div
+      className={`border-b transition-colors ${latestIsRecent ? "border-green-200 bg-green-50/60" : "border-slate-200 bg-white"}`}
+    >
       <button
-        onClick={() => setCollapsed((c) => !c)}
+        onClick={() => {
+          setCollapsed((c) => !c);
+          setUserToggled(true);
+        }}
         className="flex w-full items-center justify-between px-6 py-2 text-left"
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-slate-600">
-          <GitCommit size={14} />
+        <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
+          <span
+            className={`flex h-5 w-5 items-center justify-center rounded-full ${latestIsRecent ? "bg-green-500 text-white" : "bg-slate-200 text-slate-500"}`}
+          >
+            <GitCommit size={12} />
+          </span>
           Push Terbaru dari Gitea {events.length > 0 && `(${events.length})`}
+          {latestIsRecent && (
+            <span className="rounded-full bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+              Baru
+            </span>
+          )}
         </span>
         {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
       </button>
@@ -50,41 +82,58 @@ export default function GiteaActivityFeed({ boardId }) {
             </div>
           ) : (
             <div className="space-y-2">
-              {events.map((ev) => (
-                <div key={ev.id} className="rounded-md bg-slate-50 p-2 text-xs">
-                  <div className="flex items-center justify-between text-slate-500">
-                    <span className="font-medium text-slate-700">
-                      {ev.repoOwner}/{ev.repoName}
-                      <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-600">
-                        {ev.branch}
+              {events.map((ev) => {
+                const isRecent =
+                  Date.now() - new Date(ev.createdAt).getTime() <
+                  RECENT_THRESHOLD_MS;
+                return (
+                  <div
+                    key={ev.id}
+                    className={`rounded-md p-2 text-xs ${isRecent ? "bg-green-100/70 ring-1 ring-green-200" : "bg-slate-50"}`}
+                  >
+                    <div className="flex items-center justify-between text-slate-500">
+                      <span className="font-medium text-slate-700">
+                        {ev.repoOwner}/{ev.repoName}
+                        <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-600">
+                          {ev.branch}
+                        </span>
+                        {isRecent && (
+                          <span className="ml-1 rounded bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                            Baru
+                          </span>
+                        )}
                       </span>
-                    </span>
-                    <span>
-                      {formatDistanceToNow(new Date(ev.createdAt), {
-                        addSuffix: true,
-                        locale: idLocale,
-                      })}
-                    </span>
-                  </div>
-                  <ul className="mt-1 space-y-0.5 text-slate-600">
-                    {(ev.commits || []).slice(0, 3).map((c, i) => (
-                      <li key={i} className="truncate">
-                        <span className="font-mono text-slate-400">{c.id}</span>{" "}
-                        {c.message} —{" "}
-                        <span className="text-slate-400">{c.author}</span>
-                      </li>
-                    ))}
-                    {(ev.commits || []).length > 3 && (
-                      <li className="text-slate-400">
-                        +{ev.commits.length - 3} commit lagi
-                      </li>
+                      <span>
+                        {formatDistanceToNow(new Date(ev.createdAt), {
+                          addSuffix: true,
+                          locale: idLocale,
+                        })}
+                      </span>
+                    </div>
+                    <ul className="mt-1 space-y-0.5 text-slate-600">
+                      {(ev.commits || []).slice(0, 3).map((c, i) => (
+                        <li key={i} className="truncate">
+                          <span className="font-mono text-slate-400">
+                            {c.id}
+                          </span>{" "}
+                          {c.message} —{" "}
+                          <span className="text-slate-400">{c.author}</span>
+                        </li>
+                      ))}
+                      {(ev.commits || []).length > 3 && (
+                        <li className="text-slate-400">
+                          +{ev.commits.length - 3} commit lagi
+                        </li>
+                      )}
+                    </ul>
+                    {ev.pusherName && (
+                      <p className="mt-1 text-slate-400">
+                        oleh {ev.pusherName}
+                      </p>
                     )}
-                  </ul>
-                  {ev.pusherName && (
-                    <p className="mt-1 text-slate-400">oleh {ev.pusherName}</p>
-                  )}
-                </div>
-              ))}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

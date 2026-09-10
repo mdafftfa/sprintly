@@ -61,3 +61,31 @@ exports.listActivity = asyncHandler(async (req, res) => {
   const logs = await cardService.listActivity(req.params.id, req.user.id);
   res.json({ logs });
 });
+
+exports.addChecklistItem = asyncHandler(async (req, res) => {
+  const item = await cardService.addChecklistItem(
+    req.params.id,
+    req.user.id,
+    req.body.content,
+  );
+  res.status(201).json({ item });
+});
+
+exports.updateChecklistItem = asyncHandler(async (req, res) => {
+  const item = await cardService.updateChecklistItem(
+    req.params.id,
+    req.user.id,
+    req.params.itemId,
+    req.body,
+  );
+  res.json({ item });
+});
+
+exports.removeChecklistItem = asyncHandler(async (req, res) => {
+  await cardService.removeChecklistItem(
+    req.params.id,
+    req.user.id,
+    req.params.itemId,
+  );
+  res.status(204).send();
+});
