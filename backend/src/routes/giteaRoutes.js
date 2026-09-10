@@ -14,10 +14,11 @@ router.post("/webhook", ctrl.webhook);
 router.use(authenticate);
 router.get("/repos", ctrl.listRepos);
 router.get("/repos/:owner/:repo/issues", ctrl.listRepoIssues);
+router.get("/cards/:cardId/repo-issues", ctrl.listCardIssues);
 router.post("/cards/:cardId/link", linkSchema, validate, ctrl.link);
 router.post("/cards/:cardId/sync", ctrl.sync);
 router.delete("/cards/:cardId/link/:linkId", ctrl.unlink);
 router.get("/cards/:cardId", ctrl.details);
+router.get("/boards/:boardId/push-events", ctrl.listBoardPushEvents);
 
 module.exports = router;
-router.get("/boards/:boardId/push-events", ctrl.listBoardPushEvents);

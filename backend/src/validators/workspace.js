@@ -36,4 +36,17 @@ const inviteMemberSchema = [
     .withMessage("role must be admin or member"),
 ];
 
-module.exports = { createSchema, updateSchema, inviteMemberSchema };
+const giteaRepoSchema = [
+  param("id")
+    .matches(/^c[a-z0-9]{24}$/)
+    .withMessage("id must be a valid workspace id"),
+  body("owner").trim().notEmpty().withMessage("owner is required"),
+  body("repo").trim().notEmpty().withMessage("repo is required"),
+];
+
+module.exports = {
+  createSchema,
+  updateSchema,
+  inviteMemberSchema,
+  giteaRepoSchema,
+};

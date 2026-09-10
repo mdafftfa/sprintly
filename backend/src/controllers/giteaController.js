@@ -3,11 +3,11 @@ const giteaService = require("../services/giteaService");
 const asyncHandler = require("../utils/asyncHandler");
 
 exports.link = asyncHandler(async (req, res) => {
-  const { owner, repo, issueId, title, body } = req.body;
+  const { issueId, title, body } = req.body;
   const { link, webhook } = await giteaService.linkCardToIssue(
     req.params.cardId,
     req.user.id,
-    { owner, repo, issueId, title, body },
+    { issueId, title, body },
   );
   res.status(201).json({ link, webhook });
 });
@@ -63,6 +63,16 @@ exports.listRepoIssues = asyncHandler(async (req, res) => {
     state || "open",
   );
   res.json({ issues });
+});
+
+exports.listCardIssues = asyncHandler(async (req, res) => {
+  const { state } = req.query;
+  const result = await giteaService.listIssuesForCard(
+    req.params.cardId,
+    req.user.id,
+    state || "open",
+  );
+  res.json(result);
 });
 
 exports.listBoardPushEvents = asyncHandler(async (req, res) => {

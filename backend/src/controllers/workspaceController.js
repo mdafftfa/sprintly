@@ -28,6 +28,24 @@ exports.update = asyncHandler(async (req, res) => {
   res.json({ workspace });
 });
 
+exports.connectGiteaRepo = asyncHandler(async (req, res) => {
+  const { owner, repo } = req.body;
+  const result = await workspaceService.connectGiteaRepo(
+    req.params.id,
+    req.user.id,
+    { owner, repo },
+  );
+  res.json(result);
+});
+
+exports.disconnectGiteaRepo = asyncHandler(async (req, res) => {
+  const workspace = await workspaceService.disconnectGiteaRepo(
+    req.params.id,
+    req.user.id,
+  );
+  res.json({ workspace });
+});
+
 exports.remove = asyncHandler(async (req, res) => {
   await workspaceService.remove(req.params.id, req.user.id);
   res.status(204).send();

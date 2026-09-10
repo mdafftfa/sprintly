@@ -9,6 +9,8 @@ import {
   Pencil,
   Trash2,
   UserPlus,
+  GitBranch,
+  Link2,
   X,
   Loader2,
 } from "lucide-react";
@@ -68,6 +70,16 @@ export default function DashboardPage() {
 
   // --- Hapus workspace ---
   const [deletingWorkspaceId, setDeletingWorkspaceId] = useState(null);
+
+  // --- Hubungkan/putuskan repo Gitea (1 workspace = 1 repo) ---
+  const [showGiteaRepoModal, setShowGiteaRepoModal] = useState(false);
+  const [giteaRepoWorkspace, setGiteaRepoWorkspace] = useState(null);
+  const [availableRepos, setAvailableRepos] = useState([]);
+  const [reposLoading, setReposLoading] = useState(false);
+  const [reposError, setReposError] = useState(null);
+  const [selectedRepoFullName, setSelectedRepoFullName] = useState("");
+  const [connectingRepo, setConnectingRepo] = useState(false);
+  const [disconnectingRepo, setDisconnectingRepo] = useState(false);
 
   const fetchWorkspaces = async () => {
     try {
@@ -161,6 +173,84 @@ export default function DashboardPage() {
       toast.error(err.response?.data?.error || "Gagal menghapus workspace");
     } finally {
       setDeletingWorkspaceId(null);
+    }
+  };
+
+  // --- Gitea repo handlers ---
+  const openGiteaRepoModal = async (ws) => {
+    setGiteaRepoWorkspace(ws);
+    setShowGiteaRepoModal(true);
+    setSelectedRepoFullName(
+      ws.giteaRepoOwner ? `${ws.giteaRepoOwner}/${ws.giteaRepoName}` : "",
+    );
+
+    const canManage = ws.role === "owner" || ws.role === "admin";
+    if (!canManage || ws.giteaRepoOwner) return; // sudah connected atau bukan admin, nggak perlu fetch daftar repo
+
+    setReposLoading(true);
+    setReposError(null);
+    try {
+      const { data } = await api.get("/gitea/repos");
+      setAvailableRepos(data.repos);
+    } catch (err) {
+      setReposError(
+        err.response?.data?.error ||
+          "Gagal memuat daftar repo. Pastikan PAT Gitea sudah terhubung di Settings.",
+      );
+    } finally {
+      setReposLoading(false);
+    }
+  };
+
+  const connectGiteaRepo = async (e) => {
+    e.preventDefault();
+    if (!giteaRepoWorkspace || !selectedRepoFullName) return;
+    const [owner, repo] = selectedRepoFullName.split("/");
+    setConnectingRepo(true);
+    try {
+      const { data } = await api.patch(
+        `/workspaces/${giteaRepoWorkspace.id}/gitea-repo`,
+        {
+          owner,
+          repo,
+        },
+      );
+      toast.success(`Workspace terhubung ke ${owner}/${repo}!`);
+      if (data.webhook?.registered) {
+        toast.success("Webhook otomatis terpasang di repo tersebut");
+      } else if (data.webhook?.error) {
+        toast(
+          "Terhubung, tapi webhook gagal didaftarkan otomatis (cek izin PAT)",
+          { icon: "⚠️" },
+        );
+      }
+      setShowGiteaRepoModal(false);
+      fetchWorkspaces();
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal menghubungkan repo");
+    } finally {
+      setConnectingRepo(false);
+    }
+  };
+
+  const disconnectGiteaRepo = async () => {
+    if (!giteaRepoWorkspace) return;
+    if (
+      !confirm(
+        "Putuskan koneksi repo Gitea dari workspace ini? Card yang sudah linked ke issue tidak akan terpengaruh.",
+      )
+    )
+      return;
+    setDisconnectingRepo(true);
+    try {
+      await api.delete(`/workspaces/${giteaRepoWorkspace.id}/gitea-repo`);
+      toast.success("Repo Gitea diputuskan dari workspace");
+      setShowGiteaRepoModal(false);
+      fetchWorkspaces();
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal memutuskan repo");
+    } finally {
+      setDisconnectingRepo(false);
     }
   };
 
@@ -321,6 +411,15 @@ export default function DashboardPage() {
                       <span className="badge bg-brand-50 text-brand-700">
                         {ws.role}
                       </span>
+                      <button
+                        onClick={() => openGiteaRepoModal(ws)}
+                        className="flex items-center gap-1 hover:text-brand-600 hover:underline"
+                      >
+                        <GitBranch size={12} />
+                        {ws.giteaRepoOwner
+                          ? `${ws.giteaRepoOwner}/${ws.giteaRepoName}`
+                          : "Belum terhubung ke Gitea"}
+                      </button>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -655,6 +754,84 @@ export default function DashboardPage() {
               </form>
             )}
           </div>
+        )}
+      </Modal>
+
+      {/* Modal: Repo Gitea Workspace */}
+      <Modal
+        open={showGiteaRepoModal}
+        onClose={() => setShowGiteaRepoModal(false)}
+        title={`Repo Gitea — ${giteaRepoWorkspace?.name || ""}`}
+      >
+        {giteaRepoWorkspace?.giteaRepoOwner ? (
+          <div>
+            <div className="mb-4 flex items-center gap-3 rounded-lg border border-slate-200 p-3">
+              <GitBranch size={18} className="text-slate-400" />
+              <div className="flex-1">
+                <p className="text-sm font-medium text-slate-700">
+                  {giteaRepoWorkspace.giteaRepoOwner}/
+                  {giteaRepoWorkspace.giteaRepoName}
+                </p>
+                <p className="text-xs text-slate-400">
+                  Semua card di workspace ini link ke issue di repo ini.
+                </p>
+              </div>
+            </div>
+            {(giteaRepoWorkspace.role === "owner" ||
+              giteaRepoWorkspace.role === "admin") && (
+              <Button
+                variant="danger"
+                onClick={disconnectGiteaRepo}
+                loading={disconnectingRepo}
+                className="w-full"
+              >
+                Putuskan Koneksi
+              </Button>
+            )}
+          </div>
+        ) : giteaRepoWorkspace?.role !== "owner" &&
+          giteaRepoWorkspace?.role !== "admin" ? (
+          <p className="py-6 text-center text-sm text-slate-400">
+            Workspace ini belum terhubung ke repo Gitea manapun. Minta
+            admin/owner workspace untuk menghubungkannya.
+          </p>
+        ) : (
+          <form onSubmit={connectGiteaRepo}>
+            <p className="mb-3 text-sm text-slate-500">
+              Pilih satu repo Gitea untuk dihubungkan ke workspace ini. Semua
+              card nantinya akan link ke issue dari repo ini saja.
+            </p>
+            {reposLoading ? (
+              <div className="flex items-center gap-2 py-4 text-sm text-slate-400">
+                <Loader2 size={14} className="animate-spin" /> Memuat daftar
+                repo dari Gitea...
+              </div>
+            ) : reposError ? (
+              <p className="py-4 text-sm text-amber-600">{reposError}</p>
+            ) : (
+              <select
+                value={selectedRepoFullName}
+                onChange={(e) => setSelectedRepoFullName(e.target.value)}
+                className="input mb-4"
+              >
+                <option value="">-- Pilih repo --</option>
+                {availableRepos.map((r) => (
+                  <option key={r.fullName} value={r.fullName}>
+                    {r.fullName}
+                    {r.private ? " (private)" : ""}
+                  </option>
+                ))}
+              </select>
+            )}
+            <Button
+              type="submit"
+              loading={connectingRepo}
+              disabled={!selectedRepoFullName}
+              className="w-full"
+            >
+              <Link2 size={14} /> Hubungkan Repo
+            </Button>
+          </form>
         )}
       </Modal>
     </div>

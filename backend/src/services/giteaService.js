@@ -184,17 +184,35 @@ async function listRepoIssues(userId, owner, repo, state = "open") {
 }
 
 /**
- * Link a card to an existing Gitea issue. If issueId is omitted and createIfMissing
- * is true, a new issue will be created on Gitea.
- * Sekalian mencoba mendaftarkan webhook untuk repo terkait (auto-integration),
- * supaya perubahan issue di Gitea otomatis tersinkron ke card tanpa setup manual.
+ * Ambil repo Gitea yang terhubung ke workspace pemilik card ini. Sejak
+ * refactor "1 workspace = 1 repo", owner/repo TIDAK LAGI diminta dari input
+ * user saat link card — selalu ikut apa yang sudah diset di level workspace.
  */
-async function linkCardToIssue(
-  cardId,
-  userId,
-  { owner, repo, issueId, title, body },
-) {
+async function getWorkspaceGiteaRepo(cardId) {
   const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+  });
+  if (!workspace) throw ApiError.notFound("Workspace not found");
+  if (!workspace.giteaRepoOwner || !workspace.giteaRepoName) {
+    throw ApiError.badRequest(
+      "Workspace ini belum terhubung ke repo Gitea manapun. Minta admin/owner workspace menghubungkannya dulu dari Dashboard.",
+    );
+  }
+  return {
+    workspaceId,
+    owner: workspace.giteaRepoOwner,
+    repo: workspace.giteaRepoName,
+  };
+}
+
+/**
+ * Link a card ke issue Gitea di repo yang sudah terhubung ke workspace-nya.
+ * Kalau issueId diisi, link ke issue yang sudah ada; kalau title diisi (tanpa
+ * issueId), bikin issue baru dulu di Gitea baru di-link.
+ */
+async function linkCardToIssue(cardId, userId, { issueId, title, body }) {
+  const { workspaceId, owner, repo } = await getWorkspaceGiteaRepo(cardId);
   await permissionService.requireMembership(userId, workspaceId);
   const { client } = await getClientForUser(userId);
 
@@ -228,9 +246,23 @@ async function linkCardToIssue(
     },
   });
 
+  // Safety net: idempotent, jadi aman dipanggil ulang meskipun webhook
+  // biasanya sudah didaftarkan saat workspace di-connect ke repo ini.
   const webhook = await ensureWebhookRegistered(client, owner, repo);
 
   return { link, webhook };
+}
+
+/**
+ * List issue dari repo yang terhubung ke workspace pemilik card ini — dipakai
+ * buat dropdown "Pilih Issue" di GiteaPanel (repo-nya sendiri sudah nggak
+ * perlu dipilih lagi, ikut punya workspace).
+ */
+async function listIssuesForCard(cardId, userId, state = "open") {
+  const { workspaceId, owner, repo } = await getWorkspaceGiteaRepo(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+  const issues = await listRepoIssues(userId, owner, repo, state);
+  return { owner, repo, issues };
 }
 
 /**
@@ -436,28 +468,25 @@ async function handleWebhook(payload, signature, rawBody) {
 }
 
 /**
- * Ambil histori push event buat repo-repo yang ditautkan ke card manapun di
- * sebuah board — dipakai buat "push tracker" di halaman board.
+ * Ambil histori push event buat repo yang terhubung ke workspace pemilik
+ * board ini — dipakai buat "push tracker" di halaman board. Sejak refactor
+ * "1 workspace = 1 repo", ini jalan begitu workspace-nya connect ke repo,
+ * TANPA perlu ada card yang di-link ke issue dulu.
  */
 async function listPushEventsForBoard(boardId, userId) {
   const board = await prisma.board.findUnique({ where: { id: boardId } });
   if (!board) throw ApiError.notFound("Board not found");
   await permissionService.requireMembership(userId, board.workspaceId);
 
-  const links = await prisma.giteaLink.findMany({
-    where: { card: { list: { boardId } } },
-    select: { giteaRepoOwner: true, giteaRepoName: true },
-    distinct: ["giteaRepoOwner", "giteaRepoName"],
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: board.workspaceId },
   });
-
-  if (links.length === 0) return [];
+  if (!workspace?.giteaRepoOwner || !workspace?.giteaRepoName) return [];
 
   return prisma.giteaPushEvent.findMany({
     where: {
-      OR: links.map((l) => ({
-        repoOwner: l.giteaRepoOwner,
-        repoName: l.giteaRepoName,
-      })),
+      repoOwner: workspace.giteaRepoOwner,
+      repoName: workspace.giteaRepoName,
     },
     orderBy: { createdAt: "desc" },
     take: 30,
@@ -470,6 +499,8 @@ module.exports = {
   ensureWebhookRegistered,
   listUserRepos,
   listRepoIssues,
+  getWorkspaceGiteaRepo,
+  listIssuesForCard,
   linkCardToIssue,
   syncCardGitea,
   unlinkCard,

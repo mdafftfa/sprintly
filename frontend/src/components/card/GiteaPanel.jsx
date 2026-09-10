@@ -17,10 +17,8 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
   const [showLink, setShowLink] = useState(false);
   const [mode, setMode] = useState("existing"); // 'existing' | 'new'
 
-  const [repos, setRepos] = useState([]);
-  const [reposLoading, setReposLoading] = useState(false);
-  const [selectedRepo, setSelectedRepo] = useState(""); // format "owner/repo"
-
+  const [repoInfo, setRepoInfo] = useState(null); // { owner, repo } dari workspace
+  const [notConnected, setNotConnected] = useState(false);
   const [issues, setIssues] = useState([]);
   const [issuesLoading, setIssuesLoading] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState("");
@@ -29,51 +27,37 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
-  // Ambil daftar repo begitu form dibuka (butuh PAT Gitea sudah terhubung di Settings)
+  // Ambil repo yang terhubung ke workspace card ini + daftar issue-nya,
+  // begitu form dibuka. Repo-nya sendiri sudah fix (1 workspace = 1 repo),
+  // jadi user cuma perlu pilih issue, bukan pilih repo lagi.
   useEffect(() => {
     if (!showLink) return;
-    const fetchRepos = async () => {
-      setReposLoading(true);
-      try {
-        const { data } = await api.get("/gitea/repos");
-        setRepos(data.repos);
-      } catch (err) {
-        toast.error(
-          err.response?.data?.error ||
-            "Gagal memuat daftar repo. Cek koneksi Gitea di Settings.",
-        );
-      } finally {
-        setReposLoading(false);
-      }
-    };
-    fetchRepos();
-  }, [showLink]);
-
-  // Ambil daftar issue tiap kali repo yang dipilih berubah
-  useEffect(() => {
-    setSelectedIssue("");
-    setIssues([]);
-    if (!selectedRepo || mode !== "existing") return;
-
-    const [owner, repo] = selectedRepo.split("/");
+    setNotConnected(false);
     const fetchIssues = async () => {
       setIssuesLoading(true);
       try {
-        const { data } = await api.get(`/gitea/repos/${owner}/${repo}/issues`, {
+        const { data } = await api.get(`/gitea/cards/${cardId}/repo-issues`, {
           params: { state: "open" },
         });
+        setRepoInfo({ owner: data.owner, repo: data.repo });
         setIssues(data.issues);
-      } catch {
-        toast.error("Gagal memuat issue dari repo ini");
+      } catch (err) {
+        if (err.response?.status === 400) {
+          setNotConnected(true);
+        } else {
+          toast.error(
+            err.response?.data?.error ||
+              "Gagal memuat issue dari repo workspace",
+          );
+        }
       } finally {
         setIssuesLoading(false);
       }
     };
     fetchIssues();
-  }, [selectedRepo, mode]);
+  }, [showLink, cardId]);
 
   const resetForm = () => {
-    setSelectedRepo("");
     setSelectedIssue("");
     setNewIssueTitle("");
     setMode("existing");
@@ -81,12 +65,7 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
 
   const linkToIssue = async (e) => {
     e.preventDefault();
-    if (!selectedRepo) {
-      toast.error("Pilih repo dulu");
-      return;
-    }
-    const [owner, repo] = selectedRepo.split("/");
-    const payload = { owner, repo };
+    const payload = {};
 
     if (mode === "existing") {
       if (!selectedIssue) {
@@ -112,11 +91,6 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
       );
       if (data?.webhook?.registered) {
         toast.success("Webhook otomatis terpasang di repo Gitea");
-      } else if (data?.webhook?.error) {
-        toast(
-          "Link berhasil, tapi webhook gagal didaftarkan otomatis (cek izin PAT)",
-          { icon: "⚠️" },
-        );
       }
       setShowLink(false);
       resetForm();
@@ -186,46 +160,21 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
       </div>
 
       {showLink && (
-        <form
-          onSubmit={linkToIssue}
-          className="mb-4 rounded-lg bg-slate-50 p-3"
-        >
-          <p className="mb-2 text-xs font-medium text-slate-600">
-            Link ke Gitea
-          </p>
-
-          {/* Pilih repo */}
-          <label className="label">Repository</label>
-          {reposLoading ? (
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <Loader2 size={12} className="animate-spin" /> Memuat repo dari
-              Gitea...
-            </div>
-          ) : repos.length === 0 ? (
+        <div className="mb-4 rounded-lg bg-slate-50 p-3">
+          {notConnected ? (
             <p className="text-xs text-amber-600">
-              Tidak ada repo ditemukan. Pastikan akun Gitea sudah terhubung di
-              Settings.
+              Workspace ini belum terhubung ke repo Gitea manapun. Minta
+              admin/owner workspace menghubungkannya dulu dari halaman
+              Dashboard.
             </p>
           ) : (
-            <select
-              value={selectedRepo}
-              onChange={(e) => setSelectedRepo(e.target.value)}
-              className="input text-sm"
-            >
-              <option value="">-- Pilih repo --</option>
-              {repos.map((r) => (
-                <option key={r.fullName} value={r.fullName}>
-                  {r.fullName}
-                  {r.private ? " (private)" : ""}
-                </option>
-              ))}
-            </select>
-          )}
+            <form onSubmit={linkToIssue}>
+              <p className="mb-2 text-xs font-medium text-slate-600">
+                Link ke repo{" "}
+                {repoInfo ? `${repoInfo.owner}/${repoInfo.repo}` : "..."}
+              </p>
 
-          {selectedRepo && (
-            <>
-              {/* Toggle mode: issue yang sudah ada vs buat baru */}
-              <div className="mt-3 flex gap-4 text-xs">
+              <div className="flex gap-4 text-xs">
                 <label className="flex items-center gap-1.5">
                   <input
                     type="radio"
@@ -246,7 +195,6 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
 
               {mode === "existing" ? (
                 <div className="mt-2">
-                  <label className="label">Issue</label>
                   {issuesLoading ? (
                     <div className="flex items-center gap-2 text-xs text-slate-400">
                       <Loader2 size={12} className="animate-spin" /> Memuat
@@ -279,22 +227,13 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
                   className="input mt-2 text-sm"
                 />
               )}
-            </>
-          )}
 
-          <Button
-            type="submit"
-            loading={loading}
-            className="mt-3 text-xs"
-            disabled={!selectedRepo}
-          >
-            {mode === "new" ? "Buat & Link Issue" : "Link Issue"}
-          </Button>
-          <p className="mt-2 text-[11px] text-slate-400">
-            Saat pertama kali link ke repo ini, webhook Gitea akan otomatis
-            didaftarkan (butuh PAT dengan akses admin ke repo).
-          </p>
-        </form>
+              <Button type="submit" loading={loading} className="mt-3 text-xs">
+                {mode === "new" ? "Buat & Link Issue" : "Link Issue"}
+              </Button>
+            </form>
+          )}
+        </div>
       )}
 
       {links.length === 0 ? (

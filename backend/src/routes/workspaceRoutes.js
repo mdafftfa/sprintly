@@ -6,6 +6,7 @@ const {
   createSchema,
   updateSchema,
   inviteMemberSchema,
+  giteaRepoSchema,
 } = require("../validators/workspace");
 const { validate } = require("../middlewares/validate");
 
@@ -28,5 +29,14 @@ router.get("/:id/members", ctrl.listMembers);
 router.get("/:id/members/search", ctrl.searchInvitableUsers);
 router.post("/:id/members", inviteMemberSchema, validate, ctrl.inviteMember);
 router.delete("/:id/members/:userId", ctrl.removeMember);
+
+// Satu workspace = satu repo Gitea
+router.patch(
+  "/:id/gitea-repo",
+  giteaRepoSchema,
+  validate,
+  ctrl.connectGiteaRepo,
+);
+router.delete("/:id/gitea-repo", ctrl.disconnectGiteaRepo);
 
 module.exports = router;
