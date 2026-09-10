@@ -20,6 +20,9 @@ model User {
   giteaUsername String?        @map("gitea_username")
   // Gitea OAuth — dipakai fitur login/register via akun Gitea (beda dari PAT di atas)
   giteaOAuthId  String?        @unique @map("gitea_oauth_id")
+  // Reset password: simpan HASH (sha256) dari token, bukan token mentahnya
+  passwordResetToken   String?   @unique @map("password_reset_token")
+  passwordResetExpires DateTime? @map("password_reset_expires")
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
 

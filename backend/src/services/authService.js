@@ -1,10 +1,14 @@
 // src/services/authService.js
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const prisma = require("../config/prisma");
 const ApiError = require("../utils/apiError");
 const { encrypt, decrypt } = require("../utils/crypto");
+const { sendMail } = require("../utils/mailer");
+const env = require("../config/env");
 
 const SALT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 jam
 
 async function register({ email, name, password }) {
   const existing = await prisma.user.findUnique({ where: { email } });
@@ -100,6 +104,66 @@ function getDecryptedPat(userRecord) {
   return decrypt(userRecord.giteaPat);
 }
 
+/**
+ * Minta reset password. SELALU sukses tanpa membedakan email terdaftar atau
+ * tidak (mencegah orang lain mengetes email siapa saja yang punya akun).
+ */
+async function requestPasswordReset(email) {
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  // Akun sengaja tidak diberi tahu kalau emailnya tidak ketemu — endpoint
+  // ini selalu "berhasil" dari sudut pandang pemanggil.
+  if (!user) return;
+
+  // Akun hasil OAuth Gitea tanpa password: reset password tetap diperbolehkan
+  // (jadi cara dia "menambahkan" password kalau nanti mau login manual juga).
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordResetToken: tokenHash,
+      passwordResetExpires: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+    },
+  });
+
+  const resetUrl = `${env.frontendUrl.replace(/\/+$/, "")}/reset-password?token=${rawToken}`;
+  await sendMail({
+    to: user.email,
+    subject: "Reset Password — AGSATU Task Manager",
+    text: `Halo ${user.name},\n\nAda permintaan reset password untuk akun ini. Klik link berikut untuk membuat password baru (berlaku 1 jam):\n${resetUrl}\n\nKalau kamu tidak meminta ini, abaikan saja email ini.`,
+    html: `<p>Halo ${user.name},</p><p>Ada permintaan reset password untuk akun ini. Klik link berikut untuk membuat password baru (berlaku 1 jam):</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>Kalau kamu tidak meminta ini, abaikan saja email ini.</p>`,
+  });
+}
+
+async function resetPassword(rawToken, newPassword) {
+  const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+
+  const user = await prisma.user.findUnique({
+    where: { passwordResetToken: tokenHash },
+  });
+  if (
+    !user ||
+    !user.passwordResetExpires ||
+    user.passwordResetExpires < new Date()
+  ) {
+    throw ApiError.badRequest(
+      "Link reset password tidak valid atau sudah kedaluwarsa. Minta link baru.",
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash,
+      passwordResetToken: null,
+      passwordResetExpires: null,
+    },
+  });
+}
+
 module.exports = {
   register,
   login,
@@ -107,4 +171,6 @@ module.exports = {
   updateAvatar,
   removeGiteaPat,
   getDecryptedPat,
+  requestPasswordReset,
+  resetPassword,
 };

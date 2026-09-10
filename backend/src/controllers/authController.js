@@ -62,6 +62,21 @@ exports.removeAvatar = asyncHandler(async (req, res) => {
   res.json({ user });
 });
 
+exports.forgotPassword = asyncHandler(async (req, res) => {
+  await authService.requestPasswordReset(req.body.email);
+  // Pesan generik selalu sama, terlepas email-nya kedaftar atau tidak
+  res.json({
+    message:
+      "Kalau email tersebut terdaftar, link reset password sudah dikirim.",
+  });
+});
+
+exports.resetPassword = asyncHandler(async (req, res) => {
+  const { token, password } = req.body;
+  await authService.resetPassword(token, password);
+  res.json({ message: "Password berhasil diubah, silakan login." });
+});
+
 // --- Login/Register via Gitea OAuth ---
 
 exports.giteaAuthorize = asyncHandler(async (req, res) => {

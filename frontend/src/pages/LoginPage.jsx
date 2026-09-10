@@ -70,6 +70,14 @@ export default function LoginPage() {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             error={errors.password}
           />
+          <div className="-mt-2 mb-2 text-right">
+            <Link
+              to="/forgot-password"
+              className="text-xs font-medium text-brand-600 hover:underline"
+            >
+              Lupa password?
+            </Link>
+          </div>
           <Button type="submit" loading={loading} className="mt-2 w-full">
             Masuk
           </Button>
