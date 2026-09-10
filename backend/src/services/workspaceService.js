@@ -93,6 +93,50 @@ async function getWorkspaceOrThrow(workspaceId) {
 }
 
 /**
+ * Hubungkan workspace ke satu repo Gitea (satu workspace = satu repo).
+ * Webhook langsung didaftarkan saat ini juga (bukan nunggu card pertama
+ * di-link), pakai PAT admin yang lagi request.
+ */
+async function connectGiteaRepo(workspaceId, userId, { owner, repo }) {
+  await permissionService.requireAdmin(userId, workspaceId);
+
+  // Lazy require biar nggak circular dependency (giteaService juga bisa
+  // butuh workspaceService suatu saat).
+  const giteaService = require("./giteaService");
+  const { client } = await giteaService.getClientForUser(userId);
+
+  // Validasi repo beneran ada & bisa diakses PAT user ini sebelum disimpan.
+  try {
+    await client.getRepo(owner, repo);
+  } catch (err) {
+    throw ApiError.badRequest(
+      `Repo ${owner}/${repo} tidak ditemukan atau tidak bisa diakses dengan PAT kamu.`,
+    );
+  }
+
+  const workspace = await prisma.workspace.update({
+    where: { id: workspaceId },
+    data: { giteaRepoOwner: owner, giteaRepoName: repo },
+  });
+
+  const webhook = await giteaService.ensureWebhookRegistered(
+    client,
+    owner,
+    repo,
+  );
+
+  return { workspace, webhook };
+}
+
+async function disconnectGiteaRepo(workspaceId, userId) {
+  await permissionService.requireAdmin(userId, workspaceId);
+  return prisma.workspace.update({
+    where: { id: workspaceId },
+    data: { giteaRepoOwner: null, giteaRepoName: null },
+  });
+}
+
+/**
  * Ambil daftar member workspace beserta info user (untuk modal "Kelola Member").
  */
 /**
@@ -295,6 +339,8 @@ module.exports = {
   update,
   remove,
   getWorkspaceOrThrow,
+  connectGiteaRepo,
+  disconnectGiteaRepo,
   listMembers,
   searchInvitableUsers,
   inviteMember,

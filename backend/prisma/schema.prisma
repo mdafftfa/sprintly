@@ -40,6 +40,10 @@ model Workspace {
   name        String
   description String?
   ownerId     String   @map("owner_id")
+  // Satu workspace = satu repo Gitea (bukan per-card lagi). Nullable karena
+  // workspace boleh belum terhubung ke repo manapun.
+  giteaRepoOwner String? @map("gitea_repo_owner")
+  giteaRepoName  String? @map("gitea_repo_name")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
