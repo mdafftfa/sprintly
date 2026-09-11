@@ -28,6 +28,10 @@ import { useDebounce } from "../hooks/useDebounce";
 
 const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
 
+// "1 board" / "3 boards" — teks Inggris tetap dipakai supaya konsisten.
+const plural = (count, singular, pluralForm) =>
+  Number(count) === 1 ? singular : pluralForm;
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const [workspaces, setWorkspaces] = useState([]);
@@ -336,18 +340,28 @@ export default function DashboardPage() {
     }
   };
 
-  if (loading) return <Spinner size="lg" />;
+  if (loading)
+    return (
+      <div className="flex h-full items-center justify-center p-6">
+        <Spinner size="lg" />
+      </div>
+    );
 
   return (
-    <div className="p-6">
-      <div className="mb-6 flex items-center justify-between">
+    <div className="p-4 sm:p-6">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
+            Dashboard
+          </h1>
           <p className="text-sm text-slate-500">
             Kelola workspace dan board kamu
           </p>
         </div>
-        <Button onClick={() => setShowWorkspaceModal(true)}>
+        <Button
+          onClick={() => setShowWorkspaceModal(true)}
+          className="w-full sm:w-auto"
+        >
           <Plus size={16} /> Workspace Baru
         </Button>
       </div>
@@ -365,9 +379,9 @@ export default function DashboardPage() {
             const canManage = ws.role === "owner" || ws.role === "admin";
             return (
               <div key={ws.id} className="card">
-                <div className="mb-4 flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
+                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-lg font-semibold text-slate-900">
                         {ws.name}
                       </h2>
@@ -398,31 +412,35 @@ export default function DashboardPage() {
                     {ws.description && (
                       <p className="text-sm text-slate-500">{ws.description}</p>
                     )}
-                    <div className="mt-1 flex items-center gap-3 text-xs text-slate-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                       <button
                         onClick={() => openMembersModal(ws)}
-                        className="flex items-center gap-1 hover:text-brand-600 hover:underline"
+                        className="flex items-center gap-1 py-2 hover:text-brand-600 hover:underline"
                       >
-                        <Users size={12} /> {ws._count?.members || 0} members
+                        <Users size={12} /> {ws._count?.members || 0}{" "}
+                        {plural(ws._count?.members, "member", "members")}
                       </button>
                       <span className="flex items-center gap-1">
-                        <LayoutGrid size={12} /> {ws._count?.boards || 0} boards
+                        <LayoutGrid size={12} /> {ws._count?.boards || 0}{" "}
+                        {plural(ws._count?.boards, "board", "boards")}
                       </span>
                       <span className="badge bg-brand-50 text-brand-700">
                         {ws.role}
                       </span>
                       <button
                         onClick={() => openGiteaRepoModal(ws)}
-                        className="flex items-center gap-1 hover:text-brand-600 hover:underline"
+                        className="flex min-w-0 items-center gap-1 py-2 hover:text-brand-600 hover:underline"
                       >
-                        <GitBranch size={12} />
-                        {ws.giteaRepoOwner
-                          ? `${ws.giteaRepoOwner}/${ws.giteaRepoName}`
-                          : "Belum terhubung ke Gitea"}
+                        <GitBranch size={12} className="shrink-0" />
+                        <span className="truncate">
+                          {ws.giteaRepoOwner
+                            ? `${ws.giteaRepoOwner}/${ws.giteaRepoName}`
+                            : "Belum terhubung ke Gitea"}
+                        </span>
                       </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {canManage && (
                       <Button
                         variant="secondary"
@@ -459,8 +477,9 @@ export default function DashboardPage() {
                           <p className="truncate font-medium text-slate-800 group-hover:text-brand-700">
                             {board.title}
                           </p>
-                          <p className="text-xs text-slate-400">
-                            {board._count?.lists || 0} lists
+                          <p className="text-xs text-slate-500">
+                            {board._count?.lists || 0}{" "}
+                            {plural(board._count?.lists, "list", "lists")}
                           </p>
                         </div>
                       </Link>
@@ -500,7 +519,7 @@ export default function DashboardPage() {
             }
             placeholder="Deskripsi singkat..."
           />
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               variant="secondary"
               type="button"
@@ -539,7 +558,7 @@ export default function DashboardPage() {
               className="h-10 w-20 cursor-pointer rounded border border-slate-300"
             />
           </div>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               variant="secondary"
               type="button"
@@ -573,7 +592,7 @@ export default function DashboardPage() {
             }
             placeholder="Deskripsi singkat..."
           />
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               variant="secondary"
               type="button"
@@ -677,7 +696,7 @@ export default function DashboardPage() {
                 <p className="mb-2 text-xs font-medium text-slate-600">
                   Undang member baru (harus sudah punya akun)
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <div className="relative flex-1">
                     <input
                       type="text"
@@ -735,7 +754,7 @@ export default function DashboardPage() {
                     onChange={(e) =>
                       setInviteForm({ ...inviteForm, role: e.target.value })
                     }
-                    className="input w-32"
+                    className="input w-full sm:w-32"
                   >
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
@@ -766,9 +785,9 @@ export default function DashboardPage() {
         {giteaRepoWorkspace?.giteaRepoOwner ? (
           <div>
             <div className="mb-4 flex items-center gap-3 rounded-lg border border-slate-200 p-3">
-              <GitBranch size={18} className="text-slate-400" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-slate-700">
+              <GitBranch size={18} className="shrink-0 text-slate-400" />
+              <div className="min-w-0 flex-1">
+                <p className="break-all text-sm font-medium text-slate-700">
                   {giteaRepoWorkspace.giteaRepoOwner}/
                   {giteaRepoWorkspace.giteaRepoName}
                 </p>

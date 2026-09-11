@@ -28,7 +28,7 @@ export default function ImageCropModal({ open, imageSrc, onClose, onCropped }) {
 
   return (
     <Modal open={open} onClose={onClose} title="Sesuaikan Foto Profil">
-      <div className="relative h-72 w-full overflow-hidden rounded-lg bg-slate-900">
+      <div className="relative h-64 w-full overflow-hidden rounded-lg bg-slate-900 sm:h-72">
         {imageSrc && (
           <Cropper
             image={imageSrc}
@@ -57,7 +57,7 @@ export default function ImageCropModal({ open, imageSrc, onClose, onCropped }) {
         />
       </div>
 
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" type="button" onClick={onClose}>
           Batal
         </Button>

@@ -6,15 +6,17 @@ import {
   DragOverlay,
   closestCorners,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Search, X } from "lucide-react";
+import { Search, X, Download } from "lucide-react";
 import api from "../services/api";
 import BoardView from "../components/board/BoardView";
 import GiteaActivityFeed from "../components/board/GiteaActivityFeed";
+import ImportIssuesModal from "../components/board/ImportIssuesModal";
 import CardModal from "../components/card/CardModal";
 import Spinner from "../components/ui/Spinner";
 import toast from "react-hot-toast";
@@ -34,9 +36,15 @@ export default function BoardPage() {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [labelFilter, setLabelFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
+  const [showImportModal, setShowImportModal] = useState(false);
 
+  // Mouse: drag mulai setelah geser 5px. Touch: tahan 250ms dulu supaya
+  // scroll vertikal di dalam kolom tetap bisa dilakukan di HP.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
@@ -227,25 +235,38 @@ export default function BoardPage() {
     }));
   };
 
-  if (loading) return <Spinner size="lg" />;
+  const handleIssuesImported = () => {
+    // Card hasil import butuh data lengkap (giteaLinks, dll) yang nggak
+    // dikirim balik dari endpoint import, jadi paling gampang refetch board.
+    fetchBoard();
+  };
+
+  if (loading)
+    return (
+      <div className="flex h-full items-center justify-center p-6">
+        <Spinner size="lg" />
+      </div>
+    );
   if (!board)
     return <div className="p-8 text-center">Board tidak ditemukan</div>;
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-6 py-3">
+      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
         <div
-          className="h-4 w-1 rounded"
+          className="h-4 w-1 shrink-0 rounded"
           style={{ backgroundColor: board.color }}
         />
-        <h1 className="text-lg font-semibold text-slate-900">{board.title}</h1>
+        <h1 className="min-w-0 truncate text-base font-semibold text-slate-900 sm:text-lg">
+          {board.title}
+        </h1>
       </div>
 
       <GiteaActivityFeed boardId={board.id} />
 
       {/* Toolbar search & filter */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-6 py-2.5">
-        <div className="relative">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-6">
+        <div className="relative w-full sm:w-auto">
           <Search
             size={14}
             className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -254,14 +275,14 @@ export default function BoardPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari judul card..."
-            className="input w-56 pl-8 text-sm"
+            className="input w-full pl-8 text-sm sm:w-56"
           />
         </div>
 
         <select
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="input w-32 text-sm"
+          className="input w-[calc(50%-0.25rem)] text-sm sm:w-32"
         >
           <option value="">Semua Priority</option>
           <option value="low">Low</option>
@@ -274,7 +295,7 @@ export default function BoardPage() {
           <select
             value={labelFilter}
             onChange={(e) => setLabelFilter(e.target.value)}
-            className="input w-36 text-sm"
+            className="input w-[calc(50%-0.25rem)] text-sm sm:w-36"
           >
             <option value="">Semua Label</option>
             {board.labels.map((label) => (
@@ -289,7 +310,7 @@ export default function BoardPage() {
           <select
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="input w-40 text-sm"
+            className="input w-[calc(50%-0.25rem)] text-sm sm:w-40"
           >
             <option value="">Semua Assignee</option>
             {assigneeOptions.map((u) => (
@@ -310,11 +331,18 @@ export default function BoardPage() {
         )}
 
         {isFilterActive && (
-          <span className="text-xs text-slate-400">
+          <span className="w-full text-xs text-slate-400 sm:w-auto">
             {visibleCardIds?.size ?? 0} card cocok — drag dinonaktifkan
             sementara filter aktif
           </span>
         )}
+
+        <button
+          onClick={() => setShowImportModal(true)}
+          className="flex w-full items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:ml-auto sm:w-auto"
+        >
+          <Download size={12} /> Import dari Gitea
+        </button>
       </div>
 
       <DndContext
@@ -323,15 +351,19 @@ export default function BoardPage() {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="flex-1 overflow-x-auto p-6">
-          <BoardView
-            board={board}
-            onCardClick={setSelectedCard}
-            onListAdded={handleListAdded}
-            onCardAdded={handleCardAdded}
-            visibleCardIds={visibleCardIds}
-            dragDisabled={isFilterActive}
-          />
+        <div className="relative flex-1 overflow-hidden">
+          <div className="h-full overflow-x-auto overflow-y-hidden p-3 pb-4 sm:p-6">
+            <BoardView
+              board={board}
+              onCardClick={setSelectedCard}
+              onListAdded={handleListAdded}
+              onCardAdded={handleCardAdded}
+              visibleCardIds={visibleCardIds}
+              dragDisabled={isFilterActive}
+            />
+          </div>
+          {/* Petunjuk bahwa kolom bisa digeser ke samping (khusus layar kecil). */}
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-slate-900/15 to-transparent sm:hidden" />
         </div>
         <DragOverlay>
           {activeCard ? (
@@ -349,6 +381,14 @@ export default function BoardPage() {
         board={board}
         onClose={() => setSelectedCard(null)}
         onUpdated={refreshCard}
+      />
+
+      <ImportIssuesModal
+        open={showImportModal}
+        boardId={board.id}
+        lists={board.lists}
+        onClose={() => setShowImportModal(false)}
+        onImported={handleIssuesImported}
       />
     </div>
   );

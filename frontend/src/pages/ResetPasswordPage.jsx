@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
           </p>
           <Link
             to="/forgot-password"
-            className="text-sm font-medium text-brand-600 hover:underline"
+            className="inline-block py-1 text-sm font-medium text-brand-600 hover:underline"
           >
             Minta link baru
           </Link>

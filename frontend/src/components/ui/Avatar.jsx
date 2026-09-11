@@ -19,14 +19,14 @@ export default function Avatar({ name, src, size = "md" }) {
       <img
         src={src}
         alt={name || "avatar"}
-        className={`${sizes[size]} rounded-full object-cover`}
+        className={`${sizes[size]} shrink-0 rounded-full object-cover`}
       />
     );
   }
 
   return (
     <div
-      className={`flex ${sizes[size]} items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-700`}
+      className={`flex ${sizes[size]} shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-700`}
     >
       {initials}
     </div>

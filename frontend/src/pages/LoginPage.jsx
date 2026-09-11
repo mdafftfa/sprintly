@@ -73,7 +73,7 @@ export default function LoginPage() {
           <div className="-mt-2 mb-2 text-right">
             <Link
               to="/forgot-password"
-              className="text-xs font-medium text-brand-600 hover:underline"
+              className="inline-block py-1 text-xs font-medium text-brand-600 hover:underline"
             >
               Lupa password?
             </Link>
@@ -102,7 +102,7 @@ export default function LoginPage() {
           Belum punya akun?{" "}
           <Link
             to="/register"
-            className="font-medium text-brand-600 hover:underline"
+            className="inline-block py-1 font-medium text-brand-600 hover:underline"
           >
             Daftar
           </Link>

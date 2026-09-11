@@ -55,7 +55,9 @@ export default function CardItem({ card, onClick, dragDisabled }) {
         </div>
       )}
 
-      <p className="text-sm font-medium text-slate-800">{card.title}</p>
+      <p className="break-words text-sm font-medium text-slate-800">
+        {card.title}
+      </p>
 
       {/* Meta */}
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">

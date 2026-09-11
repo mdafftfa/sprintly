@@ -82,3 +82,20 @@ exports.listBoardPushEvents = asyncHandler(async (req, res) => {
   );
   res.json({ events });
 });
+
+exports.listImportableIssues = asyncHandler(async (req, res) => {
+  const result = await giteaService.listImportableIssues(
+    req.params.boardId,
+    req.user.id,
+  );
+  res.json(result);
+});
+
+exports.importIssues = asyncHandler(async (req, res) => {
+  const cards = await giteaService.importIssuesAsCards(
+    req.params.boardId,
+    req.user.id,
+    req.body,
+  );
+  res.status(201).json({ cards });
+});

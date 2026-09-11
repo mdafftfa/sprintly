@@ -70,7 +70,7 @@ export default function ForgotPasswordPage() {
         <p className="mt-4 text-center text-sm text-slate-600">
           <Link
             to="/login"
-            className="font-medium text-brand-600 hover:underline"
+            className="inline-block py-1 font-medium text-brand-600 hover:underline"
           >
             Kembali ke Login
           </Link>

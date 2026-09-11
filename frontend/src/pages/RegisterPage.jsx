@@ -122,7 +122,7 @@ export default function RegisterPage() {
           Sudah punya akun?{" "}
           <Link
             to="/login"
-            className="font-medium text-brand-600 hover:underline"
+            className="inline-block py-1 font-medium text-brand-600 hover:underline"
           >
             Masuk
           </Link>

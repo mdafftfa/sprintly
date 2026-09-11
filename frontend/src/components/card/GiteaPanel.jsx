@@ -174,7 +174,7 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
                 {repoInfo ? `${repoInfo.owner}/${repoInfo.repo}` : "..."}
               </p>
 
-              <div className="flex gap-4 text-xs">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
                 <label className="flex items-center gap-1.5">
                   <input
                     type="radio"
@@ -247,7 +247,7 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
               key={link.id}
               className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5"
             >
-              <GitBranch size={14} className="text-slate-400" />
+              <GitBranch size={14} className="shrink-0 text-slate-400" />
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium text-slate-700">
                   {link.giteaRepoOwner}/{link.giteaRepoName}#{link.giteaIssueId}

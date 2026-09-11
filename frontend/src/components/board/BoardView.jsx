@@ -18,10 +18,7 @@ export default function BoardView({
   dragDisabled,
 }) {
   return (
-    <div
-      className="flex h-full gap-4"
-      style={{ minHeight: "calc(100vh - 140px)" }}
-    >
+    <div className="board-surface flex h-full gap-3 sm:gap-4">
       <SortableContext
         items={board.lists.map((l) => l.id)}
         strategy={verticalListSortingStrategy}
@@ -77,7 +74,7 @@ function AddList({ boardId, onListAdded }) {
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-72 shrink-0 flex-col justify-center rounded-lg border-2 border-dashed transition ${
+      className={`flex w-[80vw] max-w-[19rem] shrink-0 flex-col justify-center rounded-lg border-2 border-dashed transition sm:w-72 sm:max-w-none ${
         isOver
           ? "border-brand-400 bg-brand-50"
           : "border-slate-300 bg-slate-50 text-slate-400"

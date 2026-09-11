@@ -493,6 +493,134 @@ async function listPushEventsForBoard(boardId, userId) {
   });
 }
 
+/**
+ * List open issue di repo workspace yang BELUM di-import/link ke card
+ * manapun di board ini — buat modal "Import dari Gitea".
+ */
+async function listImportableIssues(boardId, userId) {
+  const board = await prisma.board.findUnique({ where: { id: boardId } });
+  if (!board) throw ApiError.notFound("Board not found");
+  await permissionService.requireMembership(userId, board.workspaceId);
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: board.workspaceId },
+  });
+  if (!workspace?.giteaRepoOwner || !workspace?.giteaRepoName) {
+    throw ApiError.badRequest(
+      "Workspace ini belum terhubung ke repo Gitea manapun.",
+    );
+  }
+
+  const { client } = await getClientForUser(userId);
+  const issues = await client.listIssues(
+    workspace.giteaRepoOwner,
+    workspace.giteaRepoName,
+    {
+      state: "open",
+      limit: 50,
+    },
+  );
+
+  const existingLinks = await prisma.giteaLink.findMany({
+    where: {
+      card: { list: { boardId } },
+      giteaRepoOwner: workspace.giteaRepoOwner,
+      giteaRepoName: workspace.giteaRepoName,
+    },
+    select: { giteaIssueId: true },
+  });
+  const linkedIssueIds = new Set(existingLinks.map((l) => l.giteaIssueId));
+
+  return {
+    owner: workspace.giteaRepoOwner,
+    repo: workspace.giteaRepoName,
+    issues: issues
+      .filter((i) => !i.pull_request && !linkedIssueIds.has(i.number))
+      .map((i) => ({ number: i.number, title: i.title, state: i.state })),
+  };
+}
+
+/**
+ * Import beberapa issue sekaligus jadi card baru di sebuah list, lengkap
+ * dengan GiteaLink-nya (biar langsung tersinkron & kena webhook juga).
+ */
+async function importIssuesAsCards(boardId, userId, { listId, issueNumbers }) {
+  const board = await prisma.board.findUnique({ where: { id: boardId } });
+  if (!board) throw ApiError.notFound("Board not found");
+  await permissionService.requireMembership(userId, board.workspaceId);
+
+  const list = await prisma.list.findUnique({ where: { id: listId } });
+  if (!list || list.boardId !== boardId) {
+    throw ApiError.badRequest("List tidak valid untuk board ini");
+  }
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: board.workspaceId },
+  });
+  if (!workspace?.giteaRepoOwner || !workspace?.giteaRepoName) {
+    throw ApiError.badRequest(
+      "Workspace ini belum terhubung ke repo Gitea manapun.",
+    );
+  }
+  if (!Array.isArray(issueNumbers) || issueNumbers.length === 0) {
+    throw ApiError.badRequest("Pilih minimal satu issue untuk di-import");
+  }
+
+  const { client } = await getClientForUser(userId);
+  const maxPos = await prisma.card.aggregate({
+    where: { listId },
+    _max: { position: true },
+  });
+  let position = (maxPos._max.position ?? -1) + 1;
+
+  const createdCards = [];
+  for (const issueNumber of issueNumbers) {
+    const issue = await client.getIssue(
+      workspace.giteaRepoOwner,
+      workspace.giteaRepoName,
+      issueNumber,
+    );
+
+    const card = await prisma.card.create({
+      data: {
+        title: issue.title,
+        description: issue.body || null,
+        listId,
+        position: position++,
+      },
+    });
+
+    await prisma.giteaLink.create({
+      data: {
+        cardId: card.id,
+        giteaIssueId: issue.number,
+        giteaRepoOwner: workspace.giteaRepoOwner,
+        giteaRepoName: workspace.giteaRepoName,
+        giteaIssueTitle: issue.title,
+        giteaIssueState: issue.state,
+        lastSyncedAt: new Date(),
+      },
+    });
+
+    await prisma.activityLog.create({
+      data: {
+        cardId: card.id,
+        userId,
+        action: "gitea_linked",
+        metadata: {
+          issueId: issue.number,
+          repo: `${workspace.giteaRepoOwner}/${workspace.giteaRepoName}`,
+          imported: true,
+        },
+      },
+    });
+
+    createdCards.push(card);
+  }
+
+  return createdCards;
+}
+
 module.exports = {
   GiteaClient,
   getClientForUser,
@@ -507,4 +635,6 @@ module.exports = {
   getCardGiteaDetails,
   handleWebhook,
   listPushEventsForBoard,
+  listImportableIssues,
+  importIssuesAsCards,
 };

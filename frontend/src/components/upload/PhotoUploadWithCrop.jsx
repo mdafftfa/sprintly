@@ -77,7 +77,7 @@ export default function PhotoUploadWithCrop({ user, onUpdated }) {
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-wrap items-center gap-4">
       <div className="relative">
         <Avatar name={user?.name} src={user?.avatarUrl} size="xl" />
         {uploading && (

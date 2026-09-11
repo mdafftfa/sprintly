@@ -15,7 +15,7 @@ function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading)
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center p-4">
         Loading...
       </div>
     );
@@ -27,7 +27,7 @@ function GuestRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading)
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center p-4">
         Loading...
       </div>
     );
