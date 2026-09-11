@@ -53,9 +53,11 @@ export default function Column({
     : list.cards.length;
 
   return (
-    <div className="flex w-72 shrink-0 flex-col rounded-lg bg-slate-100">
-      <div className="flex items-center justify-between px-3 py-2">
-        <h3 className="text-sm font-semibold text-slate-700">{list.title}</h3>
+    <div className="flex w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <h3 className="min-w-0 truncate text-sm font-semibold text-slate-700">
+          {list.title}
+        </h3>
         <span className="text-xs text-slate-400">
           {isFiltering
             ? `${visibleCount}/${list.cards.length}`

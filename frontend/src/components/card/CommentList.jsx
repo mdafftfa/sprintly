@@ -73,12 +73,12 @@ export default function CommentList({ cardId, comments = [], onReload }) {
         {comments.map((c) => (
           <div key={c.id} className="flex gap-2">
             <Avatar name={c.user?.name} src={c.user?.avatarUrl} size="sm" />
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
-                <span className="text-sm font-medium text-slate-700">
+                <span className="min-w-0 truncate text-sm font-medium text-slate-700">
                   {c.user?.name}
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="shrink-0 text-xs text-slate-400">
                   {formatDistanceToNow(new Date(c.createdAt), {
                     addSuffix: true,
                     locale: id,

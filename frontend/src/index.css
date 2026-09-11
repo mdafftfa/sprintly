@@ -4,9 +4,16 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -40,11 +47,62 @@
   }
 }
 
+/* Tinggi shell aplikasi. Pakai dvh supaya header/footer nggak ketutup
+   address bar browser mobile yang bisa muncul-hilang saat scroll. */
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Area aman perangkat ber-notch (iOS). */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Permukaan board: minimal setinggi sisa viewport supaya area drop di kolom
+   tetap lega, tapi tetap menyesuaikan header yang lebih tinggi di layar kecil. */
+.board-surface {
+  min-height: calc(100vh - 150px);
+}
+
+@supports (height: 100dvh) {
+  .board-surface {
+    min-height: calc(100dvh - 150px);
+  }
+}
+
+@media (max-width: 640px) {
+  /* Header board (judul + feed + toolbar) lebih tinggi di layar sempit. */
+  .board-surface {
+    min-height: calc(100dvh - 230px);
+  }
+
+  /* iOS Safari auto-zoom halaman kalau field yang difokus font-nya < 16px. */
+  body :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+    font-size: 16px;
+  }
+}
+
+/* Target sentuh lebih nyaman di perangkat sentuh. */
+@media (pointer: coarse) {
+  .btn {
+    @apply min-h-[40px];
+  }
+}
+
 /* Scrollbar styling */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Scrollbar tipis khusus kolom board & list horizontal di layar kecil. */
+@media (max-width: 640px) {
+  ::-webkit-scrollbar { height: 4px; }
+}
 
 /* dnd-kit drag overlay */
 .sortable-ghost { opacity: 0.4; }

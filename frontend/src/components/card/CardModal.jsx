@@ -157,11 +157,11 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-[8vh]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-3 pt-3 sm:p-4 sm:pt-[8vh]">
       <div className="relative w-full max-w-4xl rounded-xl bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
-          <div className="flex-1">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="min-w-0 flex-1">
             {editingTitle ? (
               <div className="flex items-center gap-2">
                 <input
@@ -183,7 +183,7 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
               </div>
             ) : (
               <h2
-                className="text-xl font-semibold text-slate-900"
+                className="break-words text-lg font-semibold text-slate-900 sm:text-xl"
                 onDoubleClick={() => setEditingTitle(true)}
               >
                 {detail.title}
@@ -208,7 +208,7 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
 
         <div className="flex flex-col md:flex-row">
           {/* Main Content */}
-          <div className="flex-1 p-6">
+          <div className="flex-1 p-4 sm:p-6">
             {/* Labels */}
             {detail.labels?.length > 0 && (
               <div className="mb-4">
@@ -296,22 +296,22 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
 
             {/* Tabs */}
             <div className="mb-3 border-b border-slate-200">
-              <div className="flex gap-4">
+              <div className="flex gap-4 overflow-x-auto">
                 <button
                   onClick={() => setActiveTab("comments")}
-                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === "comments" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+                  className={`whitespace-nowrap border-b-2 py-2 text-sm font-medium transition ${activeTab === "comments" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
                 >
                   <MessageSquare size={14} className="mr-1 inline" /> Komentar
                 </button>
                 <button
                   onClick={() => setActiveTab("gitea")}
-                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === "gitea" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+                  className={`whitespace-nowrap border-b-2 py-2 text-sm font-medium transition ${activeTab === "gitea" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
                 >
                   <GitBranch size={14} className="mr-1 inline" /> Gitea
                 </button>
                 <button
                   onClick={() => setActiveTab("activity")}
-                  className={`border-b-2 pb-2 text-sm font-medium transition ${activeTab === "activity" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+                  className={`whitespace-nowrap border-b-2 py-2 text-sm font-medium transition ${activeTab === "activity" ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
                 >
                   <History size={14} className="mr-1 inline" /> Aktivitas
                 </button>
@@ -342,7 +342,7 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
           </div>
 
           {/* Sidebar */}
-          <div className="w-full border-t border-slate-200 p-6 md:w-64 md:border-l md:border-t-0">
+          <div className="w-full border-t border-slate-200 p-4 sm:p-6 md:w-64 md:border-l md:border-t-0">
             <div className="space-y-4">
               <div>
                 <p className="label">
@@ -386,20 +386,22 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                     detail.assignees.map((a) => (
                       <div
                         key={a.userId}
-                        className="flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-1.5 text-xs"
+                        className="flex items-center gap-1 rounded-full bg-slate-100 py-1 pl-1 pr-1.5 text-xs"
                       >
                         <Avatar
                           name={a.user?.name}
                           src={a.user?.avatarUrl}
                           size="sm"
                         />
-                        <span className="text-slate-600">{a.user?.name}</span>
+                        <span className="max-w-[8rem] truncate text-slate-600">
+                          {a.user?.name}
+                        </span>
                         <button
                           onClick={() => removeAssignee(a.userId)}
-                          className="text-slate-400 hover:text-red-500"
+                          className="shrink-0 rounded-full p-2 text-slate-400 hover:bg-slate-200 hover:text-red-500"
                           title="Hapus assignee"
                         >
-                          <X size={10} />
+                          <X size={12} />
                         </button>
                       </div>
                     ))

@@ -10,7 +10,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "db:seed": "node prisma/seed.js",
-    "db:reset": "prisma migrate reset --force"
+    "db:reset": "prisma migrate reset --force",
+    "test": "jest --config tests/jest.config.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
@@ -29,7 +30,9 @@
     "nodemailer": "^6.10.1"
   },
   "devDependencies": {
+    "jest": "^30.5.1",
     "nodemon": "^3.1.7",
-    "prisma": "^5.22.0"
+    "prisma": "^5.22.0",
+    "supertest": "^7.2.2"
   }
 }

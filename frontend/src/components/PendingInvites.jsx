@@ -60,7 +60,7 @@ export default function PendingInvites() {
     <div className="relative" ref={containerRef}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="btn-ghost relative p-2"
+        className="btn-ghost relative p-2.5"
         title="Undangan workspace"
       >
         <Bell size={16} />
@@ -72,7 +72,7 @@ export default function PendingInvites() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-80 rounded-lg border border-slate-200 bg-white shadow-lg">
+        <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-lg border border-slate-200 bg-white shadow-lg">
           <div className="border-b border-slate-100 px-3 py-2">
             <p className="text-sm font-semibold text-slate-700">
               Undangan Workspace

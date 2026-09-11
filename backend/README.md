@@ -1,73 +1,167 @@
-# Backend - AGSATU Task Manager
+# AGSATU Task Manager — Backend
 
-REST API dengan Express + Prisma + PostgreSQL.
+REST API untuk aplikasi task manager (Trello-like) dengan integrasi Gitea, dibangun dengan Express + Prisma + PostgreSQL.
 
- ## Setup
+## Tech Stack
 
-```bash
-npm install
-cp .env.example .env
-# Edit .env dengan kredensial yang benar
-npx prisma migrate dev --name init
-npm run db:seed
-npm run dev
-```
+- **Runtime**: Node.js + Express
+- **Database**: PostgreSQL via Prisma ORM
+- **Auth**: JWT + bcrypt, plus OAuth2 ke Gitea instance perusahaan
+- **File upload**: Multer (avatar, disimpan lokal di `uploads/`)
+- **Email**: Nodemailer (fallback ke console log kalau SMTP belum dikonfigurasi)
 
-Server berjalan di `http://localhost:5000`.
+## Fitur
+
+- **Auth**: register/login manual, login/register via akun Gitea (OAuth2), lupa password (email reset link), rate limiting di endpoint sensitif
+- **Workspace**: CRUD, invite member dengan autocomplete pencarian user, alur accept/decline undangan, role owner/admin/member
+- **Board & List & Card**: drag-and-drop (dnd-kit), due date, priority, assignee, label, checklist/subtask, komentar, search & filter (debounced)
+- **Activity log**: timeline per-card (siapa ngapain kapan), termasuk event otomatis dari webhook Gitea
+- **Integrasi Gitea** (1 workspace = 1 repo):
+  - Link card ke issue Gitea (pilih issue yang ada atau buat baru langsung dari card)
+  - Import banyak issue sekaligus jadi card baru
+  - Auto-register webhook saat workspace connect ke repo
+  - Push tracker — histori push commit muncul di board
+  - PAT terenkripsi (AES-256-GCM) buat akses API Gitea atas nama user
+- **Foto profil**: upload dengan crop (frontend), disimpan di backend
 
 ## Struktur Folder
 
 ```
-src/
-├── index.js            # Entry point
-├── config/             # Konfigurasi (env, prisma client)
-├── routes/             # Route definitions
-├── controllers/        # Request handlers
-├── services/           # Business logic
-├── middlewares/        # Auth, error handler, validation
-├── validators/         # Request validation schemas
-└── utils/              # Helpers (crypto, gitea client)
-prisma/
-├── schema.prisma       # Database schema
-└── seed.js             # Seed data
+backend/
+├── prisma/
+│   ├── schema.prisma       # Skema database
+│   └── seed.js             # Data awal (opsional)
+├── src/
+│   ├── config/             # env.js, prisma client
+│   ├── controllers/        # Handler tiap route
+│   ├── middlewares/        # auth, upload, rateLimit, errorHandler, validate
+│   ├── routes/             # Definisi endpoint per resource
+│   ├── services/           # Business logic (dipisah dari controller)
+│   ├── utils/               # jwt, crypto, apiError, mailer, avatarStorage
+│   └── validators/         # express-validator schema per resource
+├── uploads/                # Avatar user (di-gitignore, dibuat otomatis)
+└── .env                    # Konfigurasi lokal (JANGAN di-commit)
 ```
 
-## API Endpoints
+## Setup dari Nol
 
-| Method | Path                             | Deskripsi                             |
-| ------ | -------------------------------- | ------------------------------------- |
-| POST   | /api/auth/register               | Register user baru                    |
-| POST   | /api/auth/login                  | Login                                 |
-| GET    | /api/auth/me                     | Get current user                      |
-| PATCH  | /api/auth/gitea                  | Update Gitea PAT                      |
-| GET    | /api/workspaces                  | List workspace user                   |
-| POST   | /api/workspaces                  | Buat workspace                        |
-| GET    | /api/workspaces/:id              | Detail workspace                      |
-| PATCH  | /api/workspaces/:id              | Update workspace                      |
-| DELETE | /api/workspaces/:id              | Hapus workspace                       |
-| GET    | /api/boards?workspaceId=         | List board                            |
-| POST   | /api/boards                      | Buat board                            |
-| GET    | /api/boards/:id                  | Detail board (dengan lists & cards)   |
-| PATCH  | /api/boards/:id                  | Update board                          |
-| DELETE | /api/boards/:id                  | Hapus board                           |
-| POST   | /api/lists                       | Buat list/kolom                       |
-| PATCH  | /api/lists/:id                   | Update list (termasuk posisi)         |
-| DELETE | /api/lists/:id                   | Hapus list                            |
-| POST   | /api/cards                       | Buat card                             |
-| GET    | /api/cards/:id                   | Detail card                           |
-| PATCH  | /api/cards/:id                   | Update card (termasuk posisi/reorder) |
-| DELETE | /api/cards/:id                   | Hapus card                            |
-| POST   | /api/cards/:id/labels            | Tambah label ke card                  |
-| DELETE | /api/cards/:id/labels/:labelId   | Hapus label dari card                 |
-| POST   | /api/cards/:id/assignees         | Assign user ke card                   |
-| DELETE | /api/cards/:id/assignees/:userId | Unassign user dari card               |
-| POST   | /api/cards/:id/comments          | Tambah komentar                       |
-| GET    | /api/cards/:id/comments          | List komentar                         |
-| POST   | /api/cards/:id/gitea/link        | Link card ke Gitea issue              |
-| GET    | /api/cards/:id/gitea             | Get Gitea info untuk card             |
-| DELETE | /api/cards/:id/gitea             | Unlink Gitea                          |
-| POST   | /api/gitea/webhook               | Webhook endpoint dari Gitea           |
-| GET    | /api/labels?boardId=             | List label per board                  |
-| POST   | /api/labels                      | Buat label                            |
-| PATCH  | /api/labels/:id                  | Update label                          |
-| DELETE | /api/labels/:id                  | Hapus label                           |
+### 1. Install dependency
+
+```bash
+cd backend
+npm install
+```
+
+### 2. Siapkan database PostgreSQL
+
+Buat database baru (lokal atau Supabase/managed lainnya), lalu isi `DATABASE_URL` di `.env` (lihat langkah 3).
+
+### 3. Konfigurasi environment variables
+
+```bash
+cp .env.example .env
+```
+
+Isi tiap variabel sesuai tabel di bawah. Yang **wajib** diisi supaya server bisa nyala: `DATABASE_URL`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`.
+
+| Variabel                                              | Wajib?                  | Keterangan                                                                                                                                                                                    |
+| ----------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                                | -                       | Default `5000`                                                                                                                                                                                |
+| `NODE_ENV`                                            | -                       | `development` / `production`                                                                                                                                                                  |
+| `BACKEND_URL`                                         | Wajib untuk fitur Gitea | URL publik backend ini. **Harus bisa diakses dari server Gitea**, bukan `localhost` — kalau dev lokal, pakai tunnel (ngrok/devtunnels) dan pastikan visibility-nya **Public**, bukan Private. |
+| `DATABASE_URL`                                        | **Wajib**               | Connection string PostgreSQL                                                                                                                                                                  |
+| `JWT_SECRET`                                          | **Wajib**               | String rahasia buat sign JWT. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`                                                                            |
+| `JWT_EXPIRES_IN`                                      | -                       | Default `7d`                                                                                                                                                                                  |
+| `GITEA_BASE_URL`                                      | Untuk fitur Gitea       | URL instance Gitea, mis. `https://gitea.agsatu.net`                                                                                                                                           |
+| `GITEA_WEBHOOK_SECRET`                                | Disarankan              | Secret buat verifikasi HMAC webhook. Generate sama seperti `JWT_SECRET`. Kalau kosong, webhook tetap jalan tapi tanpa verifikasi signature.                                                   |
+| `GITEA_OAUTH_CLIENT_ID` / `_SECRET` / `_REDIRECT_URI` | Untuk login via Gitea   | Lihat bagian "Setup Gitea OAuth App" di bawah                                                                                                                                                 |
+| `SMTP_HOST` / `_PORT` / `_USER` / `_PASS` / `_FROM`   | Opsional                | Buat kirim email reset password beneran. Kalau kosong, link reset cuma muncul di **console log backend** (cukup buat testing)                                                                 |
+| `PAT_ENCRYPTION_KEY`                                  | **Wajib**               | 32-byte hex buat enkripsi PAT Gitea user. Generate sama seperti `JWT_SECRET`. **Jangan diganti setelah ada user yang connect PAT** — PAT lama nggak akan bisa di-decrypt lagi.                |
+| `FRONTEND_URL`                                        | Wajib                   | URL frontend, dipakai buat CORS dan link di email                                                                                                                                             |
+
+### 4. Migrasi database
+
+```bash
+npx prisma migrate dev
+```
+
+### 5. Jalankan server
+
+```bash
+npm run dev
+```
+
+## Setup Integrasi Gitea
+
+Aplikasi ini pakai 2 mekanisme Gitea yang **berbeda tujuan**, jangan sampai ketuker:
+
+### A. Personal Access Token (PAT) — buat akses API atas nama user
+
+Tiap user connect PAT-nya sendiri lewat halaman **Settings** di aplikasi. PAT ini dipakai buat: link card ke issue, import issue, list repo, dll — semua request ke Gitea API atas nama user itu.
+
+### B. OAuth2 App — buat login/register pakai akun Gitea
+
+Beda dari PAT di atas. Setup sekali di level aplikasi (bukan per-user):
+
+1. Login sebagai admin di Gitea, buka `/user/settings/applications` (atau instance admin panel)
+2. Buat OAuth2 Application baru, isi **Redirect URI** persis sama dengan `GITEA_OAUTH_REDIRECT_URI` di `.env`, contoh: `https://your-backend-url/api/auth/gitea/callback`
+3. Copot Client ID & Client Secret yang dikasih, isi ke `.env`
+
+### C. Menghubungkan Workspace ke Repo
+
+Sejak refactor terakhir, **1 workspace = 1 repo Gitea** (bukan per-card lagi). Admin/owner workspace buka Dashboard, klik status "Belum terhubung ke Gitea" di kartu workspace, pilih repo dari daftar (diambil dari PAT admin tersebut). Webhook otomatis kedaftar saat itu juga.
+
+### D. Kalau webhook gagal (401 / gagal delivery)
+
+- **401 Unauthorized**: `GITEA_WEBHOOK_SECRET` di `.env` beda dengan secret yang ke-set di webhook Gitea. Hapus webhook lama, ganti `.env`, lalu putuskan & hubungkan ulang repo dari Dashboard supaya webhook baru terdaftar dengan secret yang benar.
+- **Gagal total / connection refused**: `BACKEND_URL` nggak bisa diakses dari luar. Cek lagi apakah tunnel-nya publik dan masih aktif.
+- Cek detail error di Gitea: `Repo → Settings → Webhooks → klik webhook-nya → Recent Deliveries`.
+
+## Migrasi Database (riwayat)
+
+Kalau clone project ini dan database masih kosong, cukup `npx prisma migrate dev` sekali, semua migrasi bakal jalan berurutan otomatis. Beberapa migrasi penting yang pernah ditambahkan:
+
+- `invite_status_gitea_oauth_push_tracker` — status pending/accepted di invite, field OAuth Gitea, tabel push event
+- `password_reset_and_rate_limit` — token reset password
+- `checklist_items_and_permission_fixes` — tabel checklist, perbaikan permission hapus list/komentar
+- `workspace_gitea_repo_link` — field repo Gitea di level workspace
+
+## Keamanan
+
+- Password di-hash pakai bcrypt (12 rounds)
+- PAT Gitea dienkripsi AES-256-GCM sebelum disimpan
+- Rate limiting di endpoint login/register/reset-password (in-memory, per IP)
+- Permission role: `member` biasa **tidak bisa** hapus board/list (destruktif → wajib admin/owner) atau hapus komentar orang lain (hanya penulis atau admin/owner)
+- Webhook Gitea diverifikasi pakai HMAC signature (kalau `GITEA_WEBHOOK_SECRET` diisi)
+
+## Yang Belum Ada (known limitations)
+
+- Belum ada automated test — semua fitur sejauh ini divalidasi manual
+- Belum ada real-time update (WebSocket) — perubahan dari user lain butuh refresh manual
+- Belum ada verifikasi kepemilikan email saat register manual
+- Push tracker & activity log cuma nyimpen di database, belum ada retention/cleanup policy buat data lama
+- Rate limiter in-memory — kalau nanti backend di-deploy multi-instance, perlu diganti ke store bersama (mis. Redis)
+
+## Setup dengan Docker
+
+Cara tercepat menjalankan PostgreSQL + backend tanpa install Postgres manual. Cukup 3 command, dijalankan dari **root project**:
+
+```bash
+# 1. Buat file env backend kalau belum ada, lalu isi minimal DATABASE_URL, JWT_SECRET, PAT_ENCRYPTION_KEY
+cp backend/.env.example backend/.env && $EDITOR backend/.env
+
+# 2. Build image backend + jalankan PostgreSQL dan backend
+docker compose up --build
+
+# 3. Cek backend dari host (terminal lain)
+curl http://localhost:5000/api/health
+```
+
+Catatan:
+
+- Frontend **tidak** di-containerize. Biarkan Vite jalan manual di host (`cd frontend && npm run dev`) supaya hot-reload tetap cepat.
+- Migrasi dijalankan otomatis setiap container backend start (`npx prisma migrate deploy`), jadi tidak perlu jalanin `prisma migrate dev` manual untuk setup Docker.
+- `DATABASE_URL` di `backend/.env` menunjuk ke PostgreSQL host (`localhost`). Di dalam container, nilai itu di-override oleh `docker-compose.yml` supaya menunjuk ke service `db`.
+- PostgreSQL container di-publish ke `127.0.0.1:5433` (bukan 5432) supaya tidak bentrok dengan PostgreSQL yang sudah jalan di host. Ubah lewat env `POSTGRES_HOST_PORT` kalau perlu.
+- Database container ini **terpisah** dari database host, dan autentikasi password dimatikan (dev-only, akses dibatasi ke loopback).
+- Hentikan dengan `docker compose down`. Tambahkan `-v` kalau mau ikut menghapus data database container.

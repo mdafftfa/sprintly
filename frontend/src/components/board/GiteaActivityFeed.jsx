@@ -56,15 +56,17 @@ export default function GiteaActivityFeed({ boardId }) {
           setCollapsed((c) => !c);
           setUserToggled(true);
         }}
-        className="flex w-full items-center justify-between px-6 py-2 text-left"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left sm:px-6"
       >
-        <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
           <span
-            className={`flex h-5 w-5 items-center justify-center rounded-full ${latestIsRecent ? "bg-green-500 text-white" : "bg-slate-200 text-slate-500"}`}
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${latestIsRecent ? "bg-green-500 text-white" : "bg-slate-200 text-slate-500"}`}
           >
             <GitCommit size={12} />
           </span>
-          Push Terbaru dari Gitea {events.length > 0 && `(${events.length})`}
+          <span className="truncate">
+            Push Terbaru dari Gitea {events.length > 0 && `(${events.length})`}
+          </span>
           {latestIsRecent && (
             <span className="rounded-full bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
               Baru
@@ -75,7 +77,7 @@ export default function GiteaActivityFeed({ boardId }) {
       </button>
 
       {!collapsed && (
-        <div className="max-h-48 overflow-y-auto px-6 pb-3">
+        <div className="max-h-48 overflow-y-auto px-3 pb-3 sm:px-6">
           {loading ? (
             <div className="flex items-center gap-2 py-3 text-xs text-slate-400">
               <Loader2 size={12} className="animate-spin" /> Memuat...
@@ -91,8 +93,8 @@ export default function GiteaActivityFeed({ boardId }) {
                     key={ev.id}
                     className={`rounded-md p-2 text-xs ${isRecent ? "bg-green-100/70 ring-1 ring-green-200" : "bg-slate-50"}`}
                   >
-                    <div className="flex items-center justify-between text-slate-500">
-                      <span className="font-medium text-slate-700">
+                    <div className="flex items-center justify-between gap-2 text-slate-500">
+                      <span className="min-w-0 truncate font-medium text-slate-700">
                         {ev.repoOwner}/{ev.repoName}
                         <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-600">
                           {ev.branch}
@@ -103,7 +105,7 @@ export default function GiteaActivityFeed({ boardId }) {
                           </span>
                         )}
                       </span>
-                      <span>
+                      <span className="shrink-0">
                         {formatDistanceToNow(new Date(ev.createdAt), {
                           addSuffix: true,
                           locale: idLocale,

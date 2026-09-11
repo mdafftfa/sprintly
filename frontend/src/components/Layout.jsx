@@ -16,52 +16,58 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">
-        <Link
-          to="/"
-          className="flex items-center gap-2 text-lg font-bold text-brand-700"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded bg-brand-600 text-xs font-bold text-white">
-            A
-          </span>
-          AGSATU Task Manager
-        </Link>
-
-        <nav className="flex items-center gap-1">
+    <div className="app-shell flex flex-col overflow-hidden">
+      <header className="safe-top flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1 shadow-sm sm:px-6">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <Link
             to="/"
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-              location.pathname === "/"
-                ? "bg-brand-50 text-brand-700"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
+            className="flex min-w-0 items-center gap-2 rounded-md p-1 text-lg font-bold text-brand-700"
           >
-            <LayoutDashboard size={16} /> Dashboard
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-brand-600 text-xs font-bold text-white">
+              A
+            </span>
+            <span className="hidden truncate sm:inline">AGSATU Task Manager</span>
           </Link>
-          <Link
-            to="/settings"
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-              location.pathname === "/settings"
-                ? "bg-brand-50 text-brand-700"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            <Settings size={16} /> Settings
-          </Link>
-        </nav>
 
-        <div className="flex items-center gap-3">
+          <nav className="flex items-center gap-1">
+            <Link
+              to="/"
+              title="Dashboard"
+              className={`flex items-center gap-1.5 rounded-md p-2.5 text-sm font-medium transition sm:px-3 sm:py-1.5 ${
+                location.pathname === "/"
+                  ? "bg-brand-50 text-brand-700"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <LayoutDashboard size={16} />
+              <span className="hidden sm:inline">Dashboard</span>
+            </Link>
+            <Link
+              to="/settings"
+              title="Settings"
+              className={`flex items-center gap-1.5 rounded-md p-2.5 text-sm font-medium transition sm:px-3 sm:py-1.5 ${
+                location.pathname === "/settings"
+                  ? "bg-brand-50 text-brand-700"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Settings size={16} />
+              <span className="hidden sm:inline">Settings</span>
+            </Link>
+          </nav>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <PendingInvites />
           <div className="flex items-center gap-2">
             <Avatar name={user?.name} src={user?.avatarUrl} size="md" />
-            <span className="text-sm font-medium text-slate-700">
+            <span className="hidden max-w-[12rem] truncate text-sm font-medium text-slate-700 lg:inline">
               {user?.name}
             </span>
           </div>
           <button
             onClick={handleLogout}
-            className="btn-ghost p-2"
+            className="btn-ghost p-2.5"
             title="Logout"
           >
             <LogOut size={16} />
@@ -69,7 +75,7 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-auto">
+      <main className="safe-bottom flex-1 overflow-y-auto overflow-x-hidden">
         <Outlet />
       </main>
     </div>

@@ -83,26 +83,27 @@ export default function ChecklistPanel({ cardId, items = [], onReload }) {
         {items.map((item) => (
           <div
             key={item.id}
-            className="group flex items-center gap-2 rounded px-1 py-0.5 hover:bg-slate-50"
+            className="group flex items-center gap-2 rounded px-1.5 py-1 hover:bg-slate-50"
           >
             <input
               type="checkbox"
               checked={item.isDone}
               disabled={togglingId === item.id}
               onChange={() => toggleItem(item)}
-              className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              className="h-5 w-5 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
             />
             <span
-              className={`flex-1 text-sm ${item.isDone ? "text-slate-400 line-through" : "text-slate-700"}`}
+              className={`min-w-0 flex-1 break-words text-sm ${item.isDone ? "text-slate-400 line-through" : "text-slate-700"}`}
             >
               {item.content}
             </span>
             <button
               onClick={() => removeItem(item.id)}
               disabled={removingId === item.id}
-              className="opacity-0 text-slate-300 hover:text-red-500 group-hover:opacity-100"
+              title="Hapus item"
+              className="shrink-0 p-1.5 opacity-60 text-slate-400 hover:text-red-500 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
             >
-              <X size={13} />
+              <X size={14} />
             </button>
           </div>
         ))}
@@ -118,7 +119,7 @@ export default function ChecklistPanel({ cardId, items = [], onReload }) {
         <button
           type="submit"
           disabled={adding || !newContent.trim()}
-          className="btn-ghost px-2"
+          className="btn-ghost shrink-0 px-2.5"
         >
           <Plus size={16} />
         </button>

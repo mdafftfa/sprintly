@@ -56,9 +56,9 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl p-6">
-      <h1 className="mb-1 text-2xl font-bold text-slate-900">Settings</h1>
-      <p className="mb-8 text-sm text-slate-500">
+    <div className="mx-auto max-w-2xl p-4 sm:p-6">
+      <h1 className="mb-1 text-xl font-bold text-slate-900 sm:text-2xl">Settings</h1>
+      <p className="mb-6 text-sm text-slate-500 sm:mb-8">
         Kelola akun dan integrasi Gitea kamu
       </p>
 
@@ -107,12 +107,12 @@ export default function SettingsPage() {
         </div>
 
         {isConnected && (
-          <div className="mb-4 flex items-center justify-between rounded-lg bg-green-50 p-3">
-            <div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-green-50 p-3">
+            <div className="min-w-0">
               <p className="text-sm font-medium text-green-800">
                 Akun: {user.giteaUsername}
               </p>
-              <p className="text-xs text-green-600">
+              <p className="break-all text-xs text-green-600">
                 https://gitea.agsatu.net/{user.giteaUsername}
               </p>
             </div>
