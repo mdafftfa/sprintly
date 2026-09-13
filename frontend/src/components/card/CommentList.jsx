@@ -7,9 +7,11 @@ import { formatDistanceToNow } from "date-fns";
 import { id } from "date-fns/locale";
 import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 export default function CommentList({ cardId, comments = [], onReload }) {
   const { user } = useAuth();
+  const confirm = useConfirm();
   const [content, setContent] = useState("");
   const [posting, setPosting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -30,7 +32,12 @@ export default function CommentList({ cardId, comments = [], onReload }) {
   };
 
   const deleteComment = async (commentId) => {
-    if (!confirm("Hapus komentar ini?")) return;
+    const ok = await confirm({
+      title: "Hapus komentar ini?",
+      description: "Komentar yang sudah dihapus tidak bisa dikembalikan.",
+      confirmLabel: "Hapus komentar",
+    });
+    if (!ok) return;
     setDeletingId(commentId);
     try {
       await api.delete(`/comments/${commentId}`);

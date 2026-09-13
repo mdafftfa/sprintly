@@ -2,6 +2,8 @@
 
 Aplikasi task manager mirip Trello/ClickUp dengan integrasi Gitea internal perusahaan. Dibuat sebagai deliverable Kerja Praktik (KP) magang di AGSATU.
 
+> 📖 **Cara memakai aplikasinya** (untuk pengguna): lihat [USER_GUIDE.md](./USER_GUIDE.md) — panduan board, card, checklist, dan integrasi Gitea.
+
 ## Tech Stack
 
 | Layer | Technology |

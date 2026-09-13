@@ -75,6 +75,16 @@ exports.listCardIssues = asyncHandler(async (req, res) => {
   res.json(result);
 });
 
+exports.listListIssues = asyncHandler(async (req, res) => {
+  const { state } = req.query;
+  const result = await giteaService.listIssuesForList(
+    req.params.listId,
+    req.user.id,
+    state || "open",
+  );
+  res.json(result);
+});
+
 exports.listBoardPushEvents = asyncHandler(async (req, res) => {
   const events = await giteaService.listPushEventsForBoard(
     req.params.boardId,

@@ -15,6 +15,7 @@ router.use(authenticate);
 router.get("/repos", ctrl.listRepos);
 router.get("/repos/:owner/:repo/issues", ctrl.listRepoIssues);
 router.get("/cards/:cardId/repo-issues", ctrl.listCardIssues);
+router.get("/lists/:listId/repo-issues", ctrl.listListIssues);
 router.post("/cards/:cardId/link", linkSchema, validate, ctrl.link);
 router.post("/cards/:cardId/sync", ctrl.sync);
 router.delete("/cards/:cardId/link/:linkId", ctrl.unlink);

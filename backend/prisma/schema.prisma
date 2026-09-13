@@ -96,6 +96,8 @@ model List {
 
   board Board   @relation(fields: [boardId], references: [id], onDelete: Cascade)
   cards Card[]
+  // Checklist di level list/kolom (beda dari ChecklistItem yang per-card)
+  checklistItems ListChecklistItem[]
 
   @@map("lists")
 }
@@ -214,6 +216,8 @@ model GiteaPushEvent {
   commits    Json
   createdAt  DateTime @default(now()) @map("created_at")
 
+  checklistRefs ListChecklistRef[]
+
   @@index([repoOwner, repoName])
   @@map("gitea_push_events")
 }
@@ -229,5 +233,62 @@ model ChecklistItem {
   card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
 
   @@map("checklist_items")
+}
+
+// Checklist yang nempel ke sebuah LIST (kolom board), bukan ke card. Dipakai
+// sebagai "acceptance checklist" per tahap/kolom. Tiap item boleh ditautkan ke
+// satu issue Gitea; kalau ditautkan, item otomatis ditandai selesai begitu ada
+// commit/PR yang mereferensikan issue tersebut (lihat giteaService.handleWebhook).
+model ListChecklistItem {
+  id              String    @id @default(cuid())
+  listId          String    @map("list_id")
+  content         String
+  isDone          Boolean   @default(false) @map("is_done")
+  position        Int       @default(0)
+  // Link ke issue Gitea — opsional. Semua field di bawah null kalau tidak ditautkan.
+  giteaIssueId    Int?      @map("gitea_issue_id")
+  giteaRepoOwner  String?   @map("gitea_repo_owner")
+  giteaRepoName   String?   @map("gitea_repo_name")
+  giteaIssueTitle String?   @map("gitea_issue_title")
+  giteaIssueState String?   @map("gitea_issue_state")
+  lastSyncedAt    DateTime? @map("last_synced_at")
+  // Diisi hanya kalau item ini diselesaikan OTOMATIS dari push/PR — dibedakan
+  // dari centang manual supaya UI bisa kasih label "auto".
+  autoDoneAt      DateTime? @map("auto_done_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  list     List               @relation(fields: [listId], references: [id], onDelete: Cascade)
+  pushRefs ListChecklistRef[]
+
+  @@index([listId], map: "list_checklist_items_list_id_idx")
+  @@index([giteaRepoOwner, giteaRepoName, giteaIssueId], map: "list_checklist_items_issue_idx")
+  @@map("list_checklist_items")
+}
+
+// Satu baris per "commit/PR X mereferensikan issue Y" untuk item checklist list.
+// Jadi sumber data push tracker per kolom, sekaligus jejak audit item mana yang
+// di-auto-done oleh referensi mana.
+model ListChecklistRef {
+  id          String   @id @default(cuid())
+  itemId      String   @map("item_id")
+  issueNumber Int      @map("issue_number")
+  source      String   @default("commit") // commit | pull_request
+  // Identitas unik referensi dalam sumbernya: commit sha untuk push,
+  // "pr-<nomor>" untuk pull request. Bareng itemId jadi kunci anti-duplikat.
+  refKey      String   @map("ref_key")
+  message     String?
+  author      String?
+  url         String?
+  branch      String?
+  pushEventId String?  @map("push_event_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  item      ListChecklistItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  pushEvent GiteaPushEvent?   @relation(fields: [pushEventId], references: [id], onDelete: SetNull)
+
+  @@unique([itemId, source, refKey], map: "list_checklist_refs_unique_ref")
+  @@index([itemId], map: "list_checklist_refs_item_id_idx")
+  @@map("list_checklist_refs")
 }
 

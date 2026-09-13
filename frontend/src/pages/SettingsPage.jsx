@@ -1,5 +1,5 @@
 // src/pages/SettingsPage.jsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Key, Link2, Unlink, Save, Loader2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/api";
@@ -7,15 +7,38 @@ import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import PhotoUploadWithCrop from "../components/upload/PhotoUploadWithCrop";
 import toast from "react-hot-toast";
+import { useConfirm } from "../contexts/ConfirmContext";
+import { joinCounts } from "../utils/joinCounts";
 
 export default function SettingsPage() {
   const { user, updateUser } = useAuth();
+  const confirm = useConfirm();
   const [pat, setPat] = useState("");
   const [username, setUsername] = useState(user?.giteaUsername || "");
   const [saving, setSaving] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
 
   const isConnected = !!user?.giteaUsername;
+
+  // Berapa banyak tautan yang bergantung pada akun Gitea ini — dipakai buat
+  // peringatan sebelum diputuskan. Hanya diambil kalau akunnya memang aktif.
+  const [giteaImpact, setGiteaImpact] = useState(null);
+  useEffect(() => {
+    if (!isConnected) {
+      setGiteaImpact(null);
+      return;
+    }
+    let active = true;
+    api
+      .get("/auth/gitea/impact")
+      .then(({ data }) => {
+        if (active) setGiteaImpact(data.impact);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isConnected]);
 
   const saveGitea = async (e) => {
     e.preventDefault();
@@ -37,12 +60,24 @@ export default function SettingsPage() {
   };
 
   const disconnectGitea = async () => {
-    if (
-      !confirm(
-        "Putuskan koneksi Gitea? Tautan issue yang ada tidak akan hilang.",
-      )
-    )
-      return;
+    const links = giteaImpact
+      ? joinCounts([
+          ["tautan issue di card", giteaImpact.linkedIssues],
+          ["item checklist kolom", giteaImpact.linkedChecklistItems],
+        ])
+      : null;
+
+    const ok = await confirm({
+      title: "Putuskan koneksi Gitea?",
+      description: [
+        links
+          ? `Akun ini dipakai oleh ${links} di ${giteaImpact.workspacesWithRepo} workspace. Tautan yang sudah ada tidak akan hilang.`
+          : "Tautan issue yang sudah ada tidak akan hilang.",
+        "Fitur Gitea (import issue, tautkan issue, daftar repo) tidak bisa dipakai sampai kamu menghubungkannya lagi.",
+      ].join(" "),
+      confirmLabel: "Putuskan",
+    });
+    if (!ok) return;
     setDisconnecting(true);
     try {
       const { data } = await api.delete("/auth/gitea");
@@ -115,6 +150,14 @@ export default function SettingsPage() {
               <p className="break-all text-xs text-green-600">
                 https://gitea.agsatu.net/{user.giteaUsername}
               </p>
+              {giteaImpact &&
+                (giteaImpact.linkedIssues > 0 ||
+                  giteaImpact.linkedChecklistItems > 0) && (
+                  <p className="mt-1 text-xs text-green-700">
+                    Dipakai oleh {giteaImpact.linkedIssues} tautan issue di card
+                    dan {giteaImpact.linkedChecklistItems} item checklist kolom.
+                  </p>
+                )}
             </div>
             <Button
               variant="danger"

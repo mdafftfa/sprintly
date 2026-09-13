@@ -1,6 +1,7 @@
 // src/controllers/authController.js
 const authService = require("../services/authService");
 const giteaOAuthService = require("../services/giteaOAuthService");
+const impactService = require("../services/impactService");
 const { signToken } = require("../utils/jwt");
 const asyncHandler = require("../utils/asyncHandler");
 const ApiError = require("../utils/apiError");
@@ -35,6 +36,13 @@ exports.updateGitea = asyncHandler(async (req, res) => {
 exports.disconnectGitea = asyncHandler(async (req, res) => {
   const user = await authService.removeGiteaPat(req.user.id);
   res.json({ user });
+});
+
+// Angka dampak buat peringatan sebelum akun Gitea diputuskan — berapa tautan
+// issue & item checklist yang masih tersimpan di workspace yang dia ikuti.
+exports.giteaImpact = asyncHandler(async (req, res) => {
+  const impact = await impactService.forUserGitea(req.user.id);
+  res.json({ impact });
 });
 
 exports.uploadAvatar = asyncHandler(async (req, res) => {

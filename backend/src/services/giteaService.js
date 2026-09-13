@@ -413,7 +413,39 @@ async function handleWebhook(payload, signature, rawBody) {
 
           results.push(link.cardId);
         }
+
+        // Checklist level list: sinkronkan title/state issue ke item yang
+        // menautkannya, dan auto-done kalau issue-nya sudah ditutup.
+        await syncListChecklistItemsForIssue({
+          repoOwner: repo.owner.login || repo.owner.name,
+          repoName: repo.name,
+          issue,
+        });
       }
+    }
+  }
+
+  // Pull request events — judul/body PR yang menyebut "#<nomor issue>"
+  // dihitung sebagai referensi, sama seperti commit (lihat blok push di bawah).
+  if (payload.pull_request && payload.repository) {
+    const repo = payload.repository;
+    const pr = payload.pull_request;
+    const repoOwner = repo.owner.login || repo.owner.name;
+    const repoName = repo.name;
+
+    for (const issueNumber of extractIssueNumbers(pr.title, pr.body)) {
+      await recordChecklistRefs({
+        repoOwner,
+        repoName,
+        issueNumber,
+        source: "pull_request",
+        refKey: `pr-${pr.number}`,
+        message: pr.title,
+        author: pr.user?.login,
+        url: pr.html_url,
+        branch: pr.head?.ref,
+        pushEventId: null,
+      });
     }
   }
 
@@ -425,11 +457,14 @@ async function handleWebhook(payload, signature, rawBody) {
     const repoOwner = repo.owner.login || repo.owner.name;
     const repoName = repo.name;
 
-    await prisma.giteaPushEvent.create({
+    const branch =
+      (payload.ref || "").replace("refs/heads/", "") || "unknown";
+
+    const pushEvent = await prisma.giteaPushEvent.create({
       data: {
         repoOwner,
         repoName,
-        branch: (payload.ref || "").replace("refs/heads/", "") || "unknown",
+        branch,
         pusherName: payload.pusher?.login || payload.sender?.login || null,
         commits: payload.commits.map((c) => ({
           message: c.message,
@@ -461,6 +496,26 @@ async function handleWebhook(payload, signature, rawBody) {
         },
       });
       results.push(link.cardId);
+    }
+
+    // Auto-done checklist level list: commit yang menyebut "#<nomor issue>"
+    // dianggap menuntaskan item checklist yang menautkan issue tersebut, dan
+    // sekaligus tercatat sebagai baris di push tracker kolomnya.
+    for (const commit of payload.commits) {
+      for (const issueNumber of extractIssueNumbers(commit.message)) {
+        await recordChecklistRefs({
+          repoOwner,
+          repoName,
+          issueNumber,
+          source: "commit",
+          refKey: commit.id || `${branch}:${commit.message || ""}`,
+          message: commit.message,
+          author: commit.author?.name,
+          url: commit.url,
+          branch,
+          pushEventId: pushEvent.id,
+        });
+      }
     }
   }
 
@@ -621,6 +676,209 @@ async function importIssuesAsCards(boardId, userId, { listId, issueNumbers }) {
   return createdCards;
 }
 
+/**
+ * Ambil repo Gitea yang terhubung ke workspace pemilik list ini — versi list
+ * dari getWorkspaceGiteaRepo (dipakai checklist level list).
+ */
+async function getWorkspaceGiteaRepoForList(listId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromList(listId);
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+  });
+  if (!workspace) throw ApiError.notFound("Workspace not found");
+  if (!workspace.giteaRepoOwner || !workspace.giteaRepoName) {
+    throw ApiError.badRequest(
+      "Workspace ini belum terhubung ke repo Gitea manapun. Minta admin/owner workspace menghubungkannya dulu dari Dashboard.",
+    );
+  }
+  return {
+    workspaceId,
+    owner: workspace.giteaRepoOwner,
+    repo: workspace.giteaRepoName,
+  };
+}
+
+/**
+ * Daftar issue di repo workspace pemilik list — buat dropdown "tautkan issue"
+ * di checklist level list.
+ */
+async function listIssuesForList(listId, userId, state = "open") {
+  const { workspaceId, owner, repo } =
+    await getWorkspaceGiteaRepoForList(listId);
+  await permissionService.requireMembership(userId, workspaceId);
+  const issues = await listRepoIssues(userId, owner, repo, state);
+  return { owner, repo, issues };
+}
+
+/**
+ * Ambil satu issue dari repo workspace list — dipakai saat menautkan item
+ * checklist ke issue supaya title/state-nya langsung tersimpan.
+ */
+async function fetchIssueForList(listId, userId, issueNumber) {
+  const { workspaceId, owner, repo } =
+    await getWorkspaceGiteaRepoForList(listId);
+  await permissionService.requireMembership(userId, workspaceId);
+  const { client } = await getClientForUser(userId);
+  const issue = await client.getIssue(owner, repo, issueNumber);
+  return {
+    giteaIssueId: issue.number,
+    giteaRepoOwner: owner,
+    giteaRepoName: repo,
+    giteaIssueTitle: issue.title,
+    giteaIssueState: issue.state,
+    lastSyncedAt: new Date(),
+  };
+}
+
+// Referensi issue ala Gitea/GitHub: "#12". Sengaja mengabaikan yang didahului
+// huruf/angka/"/" supaya referensi lintas-repo ("owner/repo#12") tidak keliru
+// dianggap milik repo ini.
+const ISSUE_REF_REGEX = /(?:^|[^\w/])#(\d+)/g;
+
+function extractIssueNumbers(...texts) {
+  const found = new Set();
+  for (const text of texts) {
+    if (!text) continue;
+    for (const match of String(text).matchAll(ISSUE_REF_REGEX)) {
+      found.add(parseInt(match[1], 10));
+    }
+  }
+  return Array.from(found);
+}
+
+/**
+ * Catat bahwa sebuah commit/PR mereferensikan issue tertentu, lalu tandai
+ * selesai (auto-done) semua item checklist list yang menautkan issue itu.
+ *
+ * Sengaja tidak melempar error kalau tidak ada item yang cocok: webhook harus
+ * tetap sukses walau repo-nya belum dipakai di board manapun.
+ */
+async function recordChecklistRefs({
+  repoOwner,
+  repoName,
+  issueNumber,
+  source,
+  refKey,
+  message = null,
+  author = null,
+  url = null,
+  branch = null,
+  pushEventId = null,
+}) {
+  const items = await prisma.listChecklistItem.findMany({
+    where: {
+      giteaRepoOwner: repoOwner,
+      giteaRepoName: repoName,
+      giteaIssueId: issueNumber,
+    },
+  });
+
+  for (const item of items) {
+    try {
+      await prisma.listChecklistRef.create({
+        data: {
+          itemId: item.id,
+          issueNumber,
+          source,
+          refKey,
+          message,
+          author,
+          url,
+          branch,
+          pushEventId,
+        },
+      });
+    } catch (err) {
+      // P2002 = referensi ini sudah pernah tercatat. Gitea bisa mengirim
+      // ulang webhook yang sama, jadi ini bukan error.
+      if (err.code !== "P2002") throw err;
+    }
+
+    if (!item.isDone) {
+      await prisma.listChecklistItem.update({
+        where: { id: item.id },
+        data: { isDone: true, autoDoneAt: new Date() },
+      });
+    }
+  }
+
+  return items.length;
+}
+
+/**
+ * Sinkronkan state issue Gitea ke item checklist list yang menautkannya.
+ * Kalau issue-nya CLOSED, item-nya ikut ditandai selesai (auto-done).
+ */
+async function syncListChecklistItemsForIssue({ repoOwner, repoName, issue }) {
+  const items = await prisma.listChecklistItem.findMany({
+    where: {
+      giteaRepoOwner: repoOwner,
+      giteaRepoName: repoName,
+      giteaIssueId: issue.number,
+    },
+  });
+
+  for (const item of items) {
+    await prisma.listChecklistItem.update({
+      where: { id: item.id },
+      data: {
+        giteaIssueTitle: issue.title,
+        giteaIssueState: issue.state,
+        lastSyncedAt: new Date(),
+        ...(issue.state === "closed" && !item.isDone
+          ? { isDone: true, autoDoneAt: new Date() }
+          : {}),
+      },
+    });
+  }
+
+  return items.length;
+}
+
+/**
+ * "Push tracker" per list: commit/PR yang mereferensikan issue dari item
+ * checklist list ini. Satu commit yang menyebut beberapa issue digabung jadi
+ * satu baris biar enak dibaca.
+ */
+async function listPushTrackerForList(listId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromList(listId);
+  await permissionService.requireMembership(userId, workspaceId);
+
+  const refs = await prisma.listChecklistRef.findMany({
+    where: { item: { listId } },
+    orderBy: { createdAt: "desc" },
+    take: 60,
+    include: { item: { select: { id: true, content: true, isDone: true } } },
+  });
+
+  const groups = new Map();
+  for (const ref of refs) {
+    const key = `${ref.source}:${ref.refKey}`;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        refKey: ref.refKey,
+        source: ref.source,
+        message: ref.message,
+        author: ref.author,
+        url: ref.url,
+        branch: ref.branch,
+        createdAt: ref.createdAt,
+        issueNumbers: [],
+        items: [],
+      });
+    }
+    const group = groups.get(key);
+    if (!group.issueNumbers.includes(ref.issueNumber)) {
+      group.issueNumbers.push(ref.issueNumber);
+    }
+    if (!group.items.some((i) => i.id === ref.item.id)) {
+      group.items.push(ref.item);
+    }
+  }
+
+  return Array.from(groups.values()).slice(0, 25);
+}
+
 module.exports = {
   GiteaClient,
   getClientForUser,
@@ -637,4 +895,11 @@ module.exports = {
   listPushEventsForBoard,
   listImportableIssues,
   importIssuesAsCards,
+  extractIssueNumbers,
+  getWorkspaceGiteaRepoForList,
+  listIssuesForList,
+  fetchIssueForList,
+  recordChecklistRefs,
+  syncListChecklistItemsForIssue,
+  listPushTrackerForList,
 };

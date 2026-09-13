@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle } from "lucide-react";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
+import AuthLayout from "../components/auth/AuthLayout";
 import api from "../services/api";
 import toast from "react-hot-toast";
 
@@ -41,57 +42,71 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 p-4">
-        <div className="card w-full max-w-sm text-center">
-          <AlertCircle size={32} className="mx-auto mb-3 text-red-500" />
-          <p className="mb-4 text-sm text-slate-600">
-            Link reset password tidak valid.
+      <AuthLayout
+        title="Link Tidak Valid"
+        subtitle="Link reset password sudah kedaluwarsa atau tidak lengkap"
+        maxWidth="max-w-sm"
+      >
+        <div className="card p-6 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+            <AlertCircle size={24} className="text-red-500" />
+          </div>
+          <p className="mb-5 text-sm text-slate-600">
+            Minta link reset password baru untuk melanjutkan.
           </p>
-          <Link
-            to="/forgot-password"
-            className="inline-block py-1 text-sm font-medium text-brand-600 hover:underline"
-          >
-            Minta link baru
+          <Link to="/forgot-password" className="btn-primary w-full">
+            Minta Link Baru
           </Link>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 p-4">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-xl bg-brand-600 text-xl font-bold text-white shadow-lg">
-            A
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Buat Password Baru
-          </h1>
-        </div>
-
-        <form onSubmit={handleSubmit} className="card">
-          <Input
-            label="Password Baru"
-            type="password"
-            placeholder="Minimal 6 karakter"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
-          />
-          <Input
-            label="Konfirmasi Password Baru"
-            type="password"
-            placeholder="Ulangi password baru"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            error={errors.confirmPassword}
-          />
-          <Button type="submit" loading={loading} className="mt-2 w-full">
-            Simpan Password Baru
-          </Button>
-        </form>
-      </div>
-    </div>
+    <AuthLayout
+      title="Buat Password Baru"
+      subtitle="Pilih password baru untuk akun kamu"
+      footer={
+        <p className="text-center text-sm text-slate-600">
+          <Link
+            to="/login"
+            className="font-medium text-brand-600 underline-offset-2 hover:text-brand-700 hover:underline"
+          >
+            Kembali ke Login
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={handleSubmit} className="card p-5 sm:p-6">
+        <Input
+          label="Password Baru"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Minimal 6 karakter"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setErrors((prev) => ({ ...prev, password: undefined }));
+          }}
+          error={errors.password}
+          help="Gunakan minimal 6 karakter"
+        />
+        <Input
+          label="Konfirmasi Password Baru"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Ulangi password baru"
+          value={confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+          }}
+          error={errors.confirmPassword}
+        />
+        <Button type="submit" loading={loading} className="mt-1 w-full">
+          Simpan Password Baru
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

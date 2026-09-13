@@ -14,4 +14,8 @@ router.get('/:id', ctrl.get);
 router.patch('/:id', updateSchema, validate, ctrl.update);
 router.delete('/:id', ctrl.remove);
 
+// Ringkasan dampak (jumlah kolom/card/tautan issue) — buat peringatan sebelum
+// board dihapus.
+router.get('/:id/impact', ctrl.impact);
+
 module.exports = router;

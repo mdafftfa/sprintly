@@ -48,6 +48,9 @@ router.post("/login", loginLimiter, loginSchema, validate, ctrl.login);
 router.get("/me", authenticate, ctrl.me);
 router.patch("/gitea", authenticate, giteaSchema, validate, ctrl.updateGitea);
 router.delete("/gitea", authenticate, ctrl.disconnectGitea);
+// Ringkasan dampak sebelum akun Gitea diputuskan. Didaftarkan sebelum
+// "/gitea/authorize" supaya path-nya tidak ketiban handler OAuth.
+router.get("/gitea/impact", authenticate, ctrl.giteaImpact);
 router.post(
   "/avatar",
   authenticate,

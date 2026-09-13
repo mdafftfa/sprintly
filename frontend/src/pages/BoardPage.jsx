@@ -12,11 +12,12 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Search, X, Download } from "lucide-react";
+import { Search, X, Download, HelpCircle } from "lucide-react";
 import api from "../services/api";
 import BoardView from "../components/board/BoardView";
 import GiteaActivityFeed from "../components/board/GiteaActivityFeed";
 import ImportIssuesModal from "../components/board/ImportIssuesModal";
+import BoardGuideModal from "../components/board/BoardGuideModal";
 import CardModal from "../components/card/CardModal";
 import Spinner from "../components/ui/Spinner";
 import toast from "react-hot-toast";
@@ -37,6 +38,7 @@ export default function BoardPage() {
   const [labelFilter, setLabelFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
 
   // Mouse: drag mulai setelah geser 5px. Touch: tahan 250ms dulu supaya
   // scroll vertikal di dalam kolom tetap bisa dilakukan di HP.
@@ -220,7 +222,53 @@ export default function BoardPage() {
   const handleListAdded = (list) => {
     setBoard((prev) => ({
       ...prev,
-      lists: [...prev.lists, { ...list, cards: [] }],
+      lists: [...prev.lists, { ...list, cards: [], checklistItems: [] }],
+    }));
+  };
+
+  // --- Checklist level list (kolom) ---
+  // Update-nya diarahkan ke list yang bersangkutan supaya tidak perlu refetch
+  // seluruh board tiap kali satu item dicentang.
+  const handleChecklistItemAdded = (listId, item) => {
+    setBoard((prev) => ({
+      ...prev,
+      lists: prev.lists.map((list) =>
+        list.id === listId
+          ? { ...list, checklistItems: [...(list.checklistItems || []), item] }
+          : list,
+      ),
+    }));
+  };
+
+  const handleChecklistItemUpdated = (listId, item) => {
+    setBoard((prev) => ({
+      ...prev,
+      lists: prev.lists.map((list) =>
+        list.id === listId
+          ? {
+              ...list,
+              checklistItems: (list.checklistItems || []).map((existing) =>
+                existing.id === item.id ? item : existing,
+              ),
+            }
+          : list,
+      ),
+    }));
+  };
+
+  const handleChecklistItemRemoved = (listId, itemId) => {
+    setBoard((prev) => ({
+      ...prev,
+      lists: prev.lists.map((list) =>
+        list.id === listId
+          ? {
+              ...list,
+              checklistItems: (list.checklistItems || []).filter(
+                (existing) => existing.id !== itemId,
+              ),
+            }
+          : list,
+      ),
     }));
   };
 
@@ -249,6 +297,11 @@ export default function BoardPage() {
     );
   if (!board)
     return <div className="p-8 text-center">Board tidak ditemukan</div>;
+
+  // Repo Gitea workspace — dipakai kolom buat nunjukin asal issue-nya.
+  const giteaRepo = board.workspace?.giteaRepoOwner
+    ? { owner: board.workspace.giteaRepoOwner, repo: board.workspace.giteaRepoName }
+    : null;
 
   return (
     <div className="flex h-full flex-col">
@@ -337,12 +390,21 @@ export default function BoardPage() {
           </span>
         )}
 
-        <button
-          onClick={() => setShowImportModal(true)}
-          className="flex w-full items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:ml-auto sm:w-auto"
-        >
-          <Download size={12} /> Import dari Gitea
-        </button>
+        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          <button
+            onClick={() => setShowGuide(true)}
+            title="Cara kerja board & integrasi Gitea"
+            className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:flex-none"
+          >
+            <HelpCircle size={12} /> Cara kerja
+          </button>
+          <button
+            onClick={() => setShowImportModal(true)}
+            className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:flex-none"
+          >
+            <Download size={12} /> Import dari Gitea
+          </button>
+        </div>
       </div>
 
       <DndContext
@@ -358,6 +420,10 @@ export default function BoardPage() {
               onCardClick={setSelectedCard}
               onListAdded={handleListAdded}
               onCardAdded={handleCardAdded}
+              onChecklistAdded={handleChecklistItemAdded}
+              onChecklistUpdated={handleChecklistItemUpdated}
+              onChecklistRemoved={handleChecklistItemRemoved}
+              giteaRepo={giteaRepo}
               visibleCardIds={visibleCardIds}
               dragDisabled={isFilterActive}
             />
@@ -390,6 +456,8 @@ export default function BoardPage() {
         onClose={() => setShowImportModal(false)}
         onImported={handleIssuesImported}
       />
+
+      <BoardGuideModal open={showGuide} onClose={() => setShowGuide(false)} />
     </div>
   );
 }

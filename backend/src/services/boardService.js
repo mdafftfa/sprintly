@@ -29,9 +29,17 @@ async function getById(boardId, userId) {
     where: { id: boardId },
     include: {
       labels: true,
+      // Repo Gitea workspace dibawa sekalian supaya kolom bisa kasih tahu
+      // issue-nya berasal dari repo mana (dan kalau belum terhubung).
+      workspace: {
+        select: { giteaRepoOwner: true, giteaRepoName: true },
+      },
       lists: {
         orderBy: { position: "asc" },
         include: {
+          // Checklist level list (kolom) — dibawa sekalian di payload board
+          // supaya kolom nggak perlu request terpisah saat render.
+          checklistItems: { orderBy: { position: "asc" } },
           cards: {
             orderBy: { position: "asc" },
             include: {

@@ -14,6 +14,10 @@ export default function BoardView({
   onCardClick,
   onListAdded,
   onCardAdded,
+  onChecklistAdded,
+  onChecklistUpdated,
+  onChecklistRemoved,
+  giteaRepo,
   visibleCardIds,
   dragDisabled,
 }) {
@@ -30,6 +34,10 @@ export default function BoardView({
             labels={board.labels}
             onCardClick={onCardClick}
             onCardAdded={onCardAdded}
+            onChecklistAdded={onChecklistAdded}
+            onChecklistUpdated={onChecklistUpdated}
+            onChecklistRemoved={onChecklistRemoved}
+            giteaRepo={giteaRepo}
             visibleCardIds={visibleCardIds}
             dragDisabled={dragDisabled}
           />

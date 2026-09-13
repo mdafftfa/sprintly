@@ -24,6 +24,7 @@ export default function CardItem({ card, onClick, dragDisabled }) {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 30 : undefined,
   };
 
   const priorityColors = {
@@ -40,7 +41,7 @@ export default function CardItem({ card, onClick, dragDisabled }) {
       {...(dragDisabled ? {} : attributes)}
       {...(dragDisabled ? {} : listeners)}
       onClick={onClick}
-      className={`rounded-md border-l-4 bg-white p-2.5 shadow-sm transition hover:shadow-md ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${priorityColors[card.priority] || "border-l-blue-400"}`}
+      className={`rounded-lg border-l-4 bg-white p-2.5 shadow-sm transition duration-150 ease-smooth hover:-translate-y-0.5 hover:shadow-card-hover ${isDragging ? "shadow-lg ring-1 ring-brand-200" : ""} ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${priorityColors[card.priority] || "border-l-blue-400"}`}
     >
       {/* Labels */}
       {card.labels?.length > 0 && (

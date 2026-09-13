@@ -20,6 +20,8 @@ import ActivityTimeline from "./ActivityTimeline";
 import ChecklistPanel from "./ChecklistPanel";
 import toast from "react-hot-toast";
 import { useWorkspaceMembers } from "../../hooks/useWorkspaceMembers";
+import { useConfirm } from "../../contexts/ConfirmContext";
+import { joinCounts } from "../../utils/joinCounts";
 
 const PRIORITY_DOT = {
   low: "bg-slate-400",
@@ -37,6 +39,7 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
   const [activeTab, setActiveTab] = useState("comments");
   const [savingField, setSavingField] = useState(null);
   const { allUsers: members } = useWorkspaceMembers(board?.workspaceId);
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (!card) return;
@@ -76,7 +79,22 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
   };
 
   const deleteCard = async () => {
-    if (!confirm("Hapus card ini?")) return;
+    // Isi card-nya sudah ada di `detail`, jadi hitungannya tidak perlu request
+    // tambahan ke server.
+    const extras = joinCounts([
+      ["komentar", detail.comments?.length],
+      ["item checklist", detail.checklistItems?.length],
+      ["tautan issue Gitea", detail.giteaLinks?.length],
+    ]);
+
+    const ok = await confirm({
+      title: "Hapus card ini?",
+      description: extras
+        ? `Card ini punya ${extras}. Semuanya akan ikut terhapus permanen dan tidak bisa dikembalikan.`
+        : "Card ini akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.",
+      confirmLabel: "Hapus card",
+    });
+    if (!ok) return;
     try {
       await api.delete(`/cards/${card.id}`);
       toast.success("Card dihapus");

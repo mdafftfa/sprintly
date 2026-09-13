@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import api from "../../services/api";
 import Avatar from "../ui/Avatar";
 import ImageCropModal from "./ImageCropModal";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 const MAX_SOURCE_SIZE = 8 * 1024 * 1024; // 8MB — batas file ASLI sebelum di-crop
 
@@ -14,6 +15,7 @@ export default function PhotoUploadWithCrop({ user, onUpdated }) {
   const [showCropModal, setShowCropModal] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const confirm = useConfirm();
 
   const handlePickFile = () => fileInputRef.current?.click();
 
@@ -63,7 +65,13 @@ export default function PhotoUploadWithCrop({ user, onUpdated }) {
   };
 
   const handleRemove = async () => {
-    if (!confirm("Hapus foto profil?")) return;
+    const ok = await confirm({
+      title: "Hapus foto profil?",
+      description:
+        "Foto profil akan dikembalikan ke inisial nama kamu. Kamu bisa mengunggah ulang kapan saja.",
+      confirmLabel: "Hapus foto",
+    });
+    if (!ok) return;
     setRemoving(true);
     try {
       const { data } = await api.delete("/auth/avatar");

@@ -25,6 +25,10 @@ router.get("/:id", ctrl.get);
 router.patch("/:id", updateSchema, validate, ctrl.update);
 router.delete("/:id", ctrl.remove);
 
+// Ringkasan dampak (jumlah board/list/card/tautan issue) — buat peringatan
+// sebelum hapus workspace atau putuskan repo Gitea.
+router.get("/:id/impact", ctrl.impact);
+
 router.get("/:id/members", ctrl.listMembers);
 router.get("/:id/members/search", ctrl.searchInvitableUsers);
 router.post("/:id/members", inviteMemberSchema, validate, ctrl.inviteMember);

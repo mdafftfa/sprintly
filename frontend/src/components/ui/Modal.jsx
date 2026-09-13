@@ -1,34 +1,136 @@
 // src/components/ui/Modal.jsx
-import { useEffect } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 
-export default function Modal({ open, onClose, title, children, size = 'md' }) {
+const sizes = {
+  sm: "max-w-md",
+  md: "max-w-2xl",
+  lg: "max-w-4xl",
+  xl: "max-w-6xl",
+};
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export default function Modal({ open, onClose, title, children, size = "md" }) {
+  // Tetap ter-mount sebentar saat menutup supaya animasi keluar bisa jalan.
+  const [mounted, setMounted] = useState(open);
+  const [visible, setVisible] = useState(open);
+  const panelRef = useRef(null);
+  const previouslyFocused = useRef(null);
+  // onClose biasanya dikirim sebagai arrow function inline, jadi identity-nya
+  // berubah tiap render. Simpan di ref supaya effect fokus di bawah tidak
+  // ikut re-run (dan mencuri fokus) tiap kali parent re-render.
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    if (!open) return
-    const handler = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [open, onClose])
+    onCloseRef.current = onClose;
+  });
 
-  if (!open) return null
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const id = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(id);
+    }
+    setVisible(false);
+    const timer = setTimeout(() => setMounted(false), 140);
+    return () => clearTimeout(timer);
+  }, [open]);
 
-  const sizes = { sm: 'max-w-md', md: 'max-w-2xl', lg: 'max-w-4xl', xl: 'max-w-6xl' }
+  // Kunci scroll body selama modal terbuka.
+  useEffect(() => {
+    if (!open) return;
+    const original = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = original;
+    };
+  }, [open]);
+
+  // Escape untuk menutup + trap fokus di dalam dialog + kembalikan fokus
+  // ke elemen pemicu saat modal ditutup.
+  useEffect(() => {
+    if (!open) return;
+    previouslyFocused.current = document.activeElement;
+
+    const getFocusable = () =>
+      Array.from(panelRef.current?.querySelectorAll(FOCUSABLE) || []).filter(
+        (el) => el.offsetParent !== null,
+      );
+
+    const focusTimer = setTimeout(() => {
+      const first = getFocusable()[0];
+      (first || panelRef.current)?.focus();
+    }, 0);
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        onCloseRef.current?.();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const nodes = getFocusable();
+      if (nodes.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      document.removeEventListener("keydown", onKeyDown);
+      previouslyFocused.current?.focus?.();
+    };
+  }, [open]);
+
+  if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-3 pb-6 pt-4 sm:p-4 sm:pt-[10vh]">
-      <div className={`relative w-full ${sizes[size]} rounded-xl bg-white shadow-xl`}>
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
-          <h2 className="min-w-0 break-words text-base font-semibold text-slate-900 sm:text-lg">{title}</h2>
+    <div
+      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-3 pb-6 backdrop-blur-[2px] sm:p-4 sm:pt-[10vh] ${
+        visible ? "animate-fade-in" : "animate-fade-out"
+      }`}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof title === "string" ? title : undefined}
+        tabIndex={-1}
+        className={`relative w-full ${
+          sizes[size] || sizes.md
+        } rounded-2xl bg-white shadow-modal outline-none ${
+          visible ? "animate-scale-in" : "animate-scale-out"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
+          <h2 className="min-w-0 break-words text-base font-semibold text-slate-900 sm:text-lg">
+            {title}
+          </h2>
           <button
             onClick={onClose}
-            className="shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             title="Tutup"
+            aria-label="Tutup"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
         <div className="p-4 sm:p-5">{children}</div>
       </div>
     </div>
-  )
+  );
 }

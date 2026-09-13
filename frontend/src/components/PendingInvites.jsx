@@ -62,17 +62,18 @@ export default function PendingInvites() {
         onClick={() => setOpen((o) => !o)}
         className="btn-ghost relative p-2.5"
         title="Undangan workspace"
+        aria-label="Undangan workspace"
       >
         <Bell size={16} />
         {invites.length > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-semibold text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-semibold text-white ring-2 ring-white">
             {invites.length}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-lg border border-slate-200 bg-white shadow-lg">
+        <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] origin-top-right animate-slide-in rounded-xl border border-slate-200 bg-white shadow-pop">
           <div className="border-b border-slate-100 px-3 py-2">
             <p className="text-sm font-semibold text-slate-700">
               Undangan Workspace

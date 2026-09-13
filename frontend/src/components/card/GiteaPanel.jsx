@@ -12,6 +12,7 @@ import api from "../../services/api";
 import Button from "../ui/Button";
 import Badge from "../ui/Badge";
 import toast from "react-hot-toast";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 export default function GiteaPanel({ cardId, links = [], onReload }) {
   const [showLink, setShowLink] = useState(false);
@@ -26,6 +27,7 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
   const [newIssueTitle, setNewIssueTitle] = useState("");
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const confirm = useConfirm();
 
   // Ambil repo yang terhubung ke workspace card ini + daftar issue-nya,
   // begitu form dibuka. Repo-nya sendiri sudah fix (1 workspace = 1 repo),
@@ -116,7 +118,13 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
   };
 
   const unlink = async (linkId) => {
-    if (!confirm("Putuskan link ini?")) return;
+    const ok = await confirm({
+      title: "Putuskan tautan issue ini?",
+      description:
+        "Tautan ke issue Gitea dihapus dari card ini. Issue di Gitea tidak ikut terhapus.",
+      confirmLabel: "Putuskan",
+    });
+    if (!ok) return;
     try {
       await api.delete(`/gitea/cards/${cardId}/link/${linkId}`);
       toast.success("Link diputuskan");

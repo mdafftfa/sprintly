@@ -7,6 +7,7 @@ import {
 } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
 import CardItem from "./CardItem";
+import ListChecklist from "./ListChecklist";
 import api from "../../services/api";
 import toast from "react-hot-toast";
 
@@ -15,6 +16,10 @@ export default function Column({
   labels,
   onCardClick,
   onCardAdded,
+  onChecklistAdded,
+  onChecklistUpdated,
+  onChecklistRemoved,
+  giteaRepo,
   visibleCardIds,
   dragDisabled,
 }) {
@@ -58,10 +63,17 @@ export default function Column({
         <h3 className="min-w-0 truncate text-sm font-semibold text-slate-700">
           {list.title}
         </h3>
-        <span className="text-xs text-slate-400">
+        <span
+          className="shrink-0 text-xs text-slate-400"
+          title={
+            isFiltering
+              ? "Card yang cocok filter / total card di kolom ini"
+              : "Jumlah card di kolom ini"
+          }
+        >
           {isFiltering
-            ? `${visibleCount}/${list.cards.length}`
-            : list.cards.length}
+            ? `${visibleCount}/${list.cards.length} card`
+            : `${list.cards.length} card`}
         </span>
       </div>
 
@@ -94,6 +106,15 @@ export default function Column({
             Tidak ada card yang cocok filter
           </p>
         )}
+
+        <ListChecklist
+          listId={list.id}
+          items={list.checklistItems || []}
+          giteaRepo={giteaRepo}
+          onAdded={(item) => onChecklistAdded?.(list.id, item)}
+          onUpdated={(item) => onChecklistUpdated?.(list.id, item)}
+          onRemoved={(itemId) => onChecklistRemoved?.(list.id, itemId)}
+        />
       </div>
 
       <div className="p-2">

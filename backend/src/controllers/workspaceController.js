@@ -1,6 +1,7 @@
 // src/controllers/workspaceController.js
 const workspaceService = require("../services/workspaceService");
 const permissionService = require("../services/permissionService");
+const impactService = require("../services/impactService");
 const asyncHandler = require("../utils/asyncHandler");
 
 exports.list = asyncHandler(async (req, res) => {
@@ -49,6 +50,12 @@ exports.disconnectGiteaRepo = asyncHandler(async (req, res) => {
 exports.remove = asyncHandler(async (req, res) => {
   await workspaceService.remove(req.params.id, req.user.id);
   res.status(204).send();
+});
+
+// Angka dampak buat peringatan sebelum hapus workspace / putuskan repo Gitea.
+exports.impact = asyncHandler(async (req, res) => {
+  const impact = await impactService.forWorkspace(req.params.id, req.user.id);
+  res.json({ impact });
 });
 
 exports.listMembers = asyncHandler(async (req, res) => {
