@@ -26,9 +26,9 @@ Panduan ini untuk **pengguna aplikasi** (tim developer & anggota workspace): car
 
 Buka aplikasi di browser, lalu pilih salah satu cara masuk:
 
-| Cara | Langkah |
-|------|---------|
-| **Email & password** | Isi email dan password → klik **Masuk** |
+| Cara                  | Langkah                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| **Email & password**  | Isi email dan password → klik **Masuk**                                                     |
 | **Login Gitea (SSO)** | Klik **Masuk dengan Gitea** → setujui akses di halaman Gitea → otomatis kembali ke aplikasi |
 
 Lupa password?
@@ -60,17 +60,17 @@ Workspace  ─  satu tim / unit kerja (mis. "Tim Frontend")
               └── Push Tracker  ─  commit/PR yang menyebut issue di checklist kolom
 ```
 
-| Istilah | Artinya |
-|---------|---------|
-| **Workspace** | Wadah paling atas. Punya anggota, peran, dan **satu repo Gitea**. |
-| **Board** | Papan kanban milik satu workspace. Biasanya satu board = satu sprint/proyek. |
-| **List / Kolom** | Tahap pengerjaan di dalam board. Card bergerak ke kanan seiring progres. |
-| **Card** | Satu unit pekerjaan. Bisa di-drag antar kolom. |
-| **Checklist Card** | Sub-tugas milik satu card. Tidak berhubungan dengan Gitea. |
-| **Checklist Kolom** | Kriteria selesai per tahap. Bisa ditautkan ke issue Gitea. |
-| **Push Tracker** | Daftar commit/PR yang menyebut issue di checklist kolom tersebut. |
+| Istilah             | Artinya                                                                      |
+| ------------------- | ---------------------------------------------------------------------------- |
+| **Workspace**       | Wadah paling atas. Punya anggota, peran, dan **satu repo Gitea**.            |
+| **Board**           | Papan kanban milik satu workspace. Biasanya satu board = satu sprint/proyek. |
+| **List / Kolom**    | Tahap pengerjaan di dalam board. Card bergerak ke kanan seiring progres.     |
+| **Card**            | Satu unit pekerjaan. Bisa di-drag antar kolom.                               |
+| **Checklist Card**  | Sub-tugas milik satu card. Tidak berhubungan dengan Gitea.                   |
+| **Checklist Kolom** | Kriteria selesai per tahap. Bisa ditautkan ke issue Gitea.                   |
+| **Push Tracker**    | Daftar commit/PR yang menyebut issue di checklist kolom tersebut.            |
 
-> **Penting:** checklist ada dua jenis dan beda tempatnya — *Checklist Card* (di dalam card) dan *Checklist Kolom* (di kolom). Lihat [bagian 6](#6-checklist-kolom--push-tracker) untuk bedanya.
+> **Penting:** checklist ada dua jenis dan beda tempatnya — _Checklist Card_ (di dalam card) dan _Checklist Kolom_ (di kolom). Lihat [bagian 6](#6-checklist-kolom--push-tracker) untuk bedanya.
 
 ---
 
@@ -107,7 +107,7 @@ Halaman pertama setelah login. Berisi ringkasan dan semua workspace yang kamu ik
 3. Rekanmu menerima undangan lewat ikon 🔔 di header aplikasi, lalu memilih **Terima** atau **Tolak**.
 4. Untuk mengeluarkan orang: klik ikon ✕ di baris orang tersebut.
 
-> Undangan berstatus *menunggu* sampai diterima. Kamu juga bisa keluar dari workspace sendiri dengan cara yang sama (ikon ✕ di barismu).
+> Undangan berstatus _menunggu_ sampai diterima. Kamu juga bisa keluar dari workspace sendiri dengan cara yang sama (ikon ✕ di barismu).
 
 **Menghubungkan repo Gitea** — klik nama repo pada kartu workspace. Lihat [bagian 7](#7-menghubungkan-gitea).
 
@@ -123,19 +123,19 @@ Klik salah satu board dari Dashboard.
 
 ### Bagian atas
 
-| Bagian | Fungsi |
-|--------|--------|
-| Judul board | Nama board, dengan garis warna sesuai warna board |
+| Bagian                      | Fungsi                                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Judul board                 | Nama board, dengan garis warna sesuai warna board                                                                                                                                          |
 | **Push Terbaru dari Gitea** | Semua push ke repo Gitea workspace. Dibuka otomatis kalau ada push < 24 jam; badge **Baru** = push < 1 jam. Klik header-nya untuk sembunyikan. Kalau belum ada push, bar ini tidak muncul. |
-| Bilah filter | Pencarian judul card + filter Priority, Label, Assignee |
-| **Cara kerja** | Panduan singkat alur board & integrasi Gitea (juga menjelaskan arti setiap badge) |
-| **Import dari Gitea** | Menarik issue yang belum punya card menjadi card baru |
+| Bilah filter                | Pencarian judul card + filter Priority, Label, Assignee                                                                                                                                    |
+| **Cara kerja**              | Panduan singkat alur board & integrasi Gitea (juga menjelaskan arti setiap badge)                                                                                                          |
+| **Import dari Gitea**       | Menarik issue yang belum punya card menjadi card baru                                                                                                                                      |
 
 ### Mencari & memfilter
 
 - **Cari judul card** — ketik di kotak pencarian; hasil muncul otomatis setelah berhenti mengetik sejenak.
 - **Filter** Priority / Label / Assignee — bisa digabung.
-- Kolom yang tidak punya card cocok akan menampilkan *"Tidak ada card yang cocok filter"*.
+- Kolom yang tidak punya card cocok akan menampilkan _"Tidak ada card yang cocok filter"_.
 - Klik **Reset filter** untuk membersihkan semuanya.
 
 > ⚠️ **Selama filter aktif, drag-and-drop dinonaktifkan.** Ini disengaja supaya urutan card tidak berubah tanpa sengaja saat sebagian card disembunyikan. Reset filter dulu kalau mau memindahkan card.
@@ -179,14 +179,14 @@ Klik salah satu card untuk membukanya.
 
 ### Isi utama
 
-| Bagian | Keterangan |
-|--------|------------|
-| **Label** | Label yang menempel di card. Label dikelola di tingkat board. |
-| **Deskripsi** | Klik dua kali (atau ikon ✏️) untuk mengedit. Mendukung teks panjang. |
-| **Checklist Card** | Sub-tugas card ini. Centang untuk menyelesaikan. Ada progress bar. |
-| **Komentar** | Diskusi seputar card. Kamu bisa menghapus komentarmu sendiri; admin/owner bisa menghapus komentar siapa pun. |
-| **Gitea** | Menautkan card ke issue Gitea (lihat di bawah). |
-| **Aktivitas** | Riwayat otomatis: card dibuat/dipindah, komentar, dan aktivitas Gitea (issue di-link, status issue berubah, push masuk). |
+| Bagian             | Keterangan                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| **Label**          | Label yang menempel di card. Label dikelola di tingkat board.                                                            |
+| **Deskripsi**      | Klik dua kali (atau ikon ✏️) untuk mengedit. Mendukung teks panjang.                                                     |
+| **Checklist Card** | Sub-tugas card ini. Centang untuk menyelesaikan. Ada progress bar.                                                       |
+| **Komentar**       | Diskusi seputar card. Kamu bisa menghapus komentarmu sendiri; admin/owner bisa menghapus komentar siapa pun.             |
+| **Gitea**          | Menautkan card ke issue Gitea (lihat di bawah).                                                                          |
+| **Aktivitas**      | Riwayat otomatis: card dibuat/dipindah, komentar, dan aktivitas Gitea (issue di-link, status issue berubah, push masuk). |
 
 ### Tab Gitea pada card
 
@@ -197,12 +197,12 @@ Klik salah satu card untuk membukanya.
 
 ### Panel kanan (sidebar)
 
-| Field | Keterangan |
-|-------|------------|
-| **Due Date** | Tenggat. Tanggal ini muncul sebagai ikon kalender di card. |
-| **Priority** | `low` / `normal` / `high` / `urgent`. Menentukan warna garis kiri card. |
-| **Assignees** | Penanggung jawab. Pilih dari anggota workspace yang sudah bergabung. |
-| **Label Tersedia** | Klik label untuk memasang/melepas dari card. |
+| Field              | Keterangan                                                              |
+| ------------------ | ----------------------------------------------------------------------- |
+| **Due Date**       | Tenggat. Tanggal ini muncul sebagai ikon kalender di card.              |
+| **Priority**       | `low` / `normal` / `high` / `urgent`. Menentukan warna garis kiri card. |
+| **Assignees**      | Penanggung jawab. Pilih dari anggota workspace yang sudah bergabung.    |
+| **Label Tersedia** | Klik label untuk memasang/melepas dari card.                            |
 
 ---
 
@@ -212,19 +212,19 @@ Fitur ini menghubungkan **tahap di board** dengan **issue & commit di Gitea**, s
 
 ### Bedanya dengan Checklist Card
 
-| | Checklist Card | Checklist Kolom |
-|---|---|---|
-| **Nempel di** | Satu card | Satu kolom (list) |
-| **Isinya** | Sub-tugas card itu | Kriteria selesai (Definition of Done) untuk tahap tersebut |
-| **Terhubung Gitea** | ❌ Tidak | ✅ Bisa ditautkan ke issue |
-| **Otomatis tercentang** | ❌ Tidak | ✅ Ya, dari commit/PR |
+|                         | Checklist Card     | Checklist Kolom                                            |
+| ----------------------- | ------------------ | ---------------------------------------------------------- |
+| **Nempel di**           | Satu card          | Satu kolom (list)                                          |
+| **Isinya**              | Sub-tugas card itu | Kriteria selesai (Definition of Done) untuk tahap tersebut |
+| **Terhubung Gitea**     | ❌ Tidak           | ✅ Bisa ditautkan ke issue                                 |
+| **Otomatis tercentang** | ❌ Tidak           | ✅ Ya, dari commit/PR                                      |
 
-> **Kapan pakai yang mana?** Butuh membagi satu pekerjaan jadi langkah-langkah kecil → *Checklist Card*. Butuh memastikan sebuah tahap benar-benar selesai sebelum card masuk kolom berikutnya → *Checklist Kolom*.
+> **Kapan pakai yang mana?** Butuh membagi satu pekerjaan jadi langkah-langkah kecil → _Checklist Card_. Butuh memastikan sebuah tahap benar-benar selesai sebelum card masuk kolom berikutnya → _Checklist Kolom_.
 
 ### Memakai Checklist Kolom
 
 1. Di bagian bawah kolom, klik header **Checklist Kolom** untuk membuka.
-2. Tulis item di kolom input → klik **+**. Contoh: *"Unit test lulus"*, *"Sudah di-review 1 orang"*.
+2. Tulis item di kolom input → klik **+**. Contoh: _"Unit test lulus"_, _"Sudah di-review 1 orang"_.
 3. (Opsional) Klik **Tautkan ke issue Gitea** → pilih issue → item tersimpan dengan tautan issue tersebut.
 4. Centang item secara manual bila perlu.
 
@@ -232,10 +232,10 @@ Header kolom menampilkan ringkasan: `2/5` di sebelah judul, dan di bawah progres
 
 ### Arti badge di item
 
-| Tampilan | Artinya |
-|----------|---------|
+| Tampilan     | Artinya                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `#12 · open` | Item ditautkan ke issue Gitea **#12**. `open`/`closed` = status issue saat terakhir disinkronkan. Klik untuk membuka issue di Gitea. |
-| `⚡ auto` | Item dicentang **otomatis** oleh commit/PR, bukan diklik manual. |
+| `⚡ auto`    | Item dicentang **otomatis** oleh commit/PR, bukan diklik manual.                                                                     |
 
 ### Auto-centang dari commit
 
@@ -290,7 +290,7 @@ Integrasi butuh tiga langkah. Sekali saja untuk tiap workspace.
 
 ### Langkah 3 — Hubungkan repo ke workspace
 
-1. Di **Dashboard**, klik nama repo pada kartu workspace (atau *"Belum terhubung ke Gitea"*).
+1. Di **Dashboard**, klik nama repo pada kartu workspace (atau _"Belum terhubung ke Gitea"_).
 2. Pilih satu repo dari dropdown → **Hubungkan Repo**.
 3. Webhook akan **didaftarkan otomatis** supaya event dari Gitea bisa masuk.
 
@@ -308,25 +308,31 @@ Setelah ini:
 
 Setiap anggota punya satu peran per workspace.
 
-| Aksi | Member | Admin | Owner |
-|------|:------:|:-----:|:-----:|
-| Melihat board & card | ✅ | ✅ | ✅ |
-| Membuat, mengubah & menghapus card | ✅ | ✅ | ✅ |
-| Drag & drop card | ✅ | ✅ | ✅ |
-| Checklist Card & Checklist Kolom | ✅ | ✅ | ✅ |
-| Menulis komentar | ✅ | ✅ | ✅ |
-| Menghapus komentar orang lain | ❌ | ✅ | ✅ |
-| Menautkan card/item ke issue Gitea | ✅ | ✅ | ✅ |
-| Membuat board & kolom (list) | ✅ | ✅ | ✅ |
-| Mengubah judul/posisi kolom | ✅ | ✅ | ✅ |
-| Menghapus kolom | ❌ | ✅ | ✅ |
-| Mengubah / menghapus board | ❌ | ✅ | ✅ |
-| Mengelola label board | ❌ | ✅ | ✅ |
-| Mengubah nama/deskripsi workspace | ❌ | ✅ | ✅ |
-| Mengundang & mengeluarkan member | ❌ | ✅ | ✅ |
-| Menghubungkan / memutuskan repo Gitea | ❌ | ✅ | ✅ |
-| Menghapus workspace | ❌ | ❌ | ✅ |
-| Keluar dari workspace | ✅ | ✅ | — |
+### Arti setiap peran
+
+- **Owner** — pemilik workspace. Owner punya akses penuh, termasuk menghapus workspace, mengelola anggota, dan menghubungkan repo Gitea. Setiap workspace memiliki satu owner.
+- **Admin** — pengelola workspace. Admin dapat mengubah workspace, mengelola anggota, board, label, kolom, dan koneksi repo Gitea, tetapi tidak dapat menghapus workspace atau mengeluarkan owner.
+- **Member** — anggota workspace. Member dapat melihat dan mengerjakan board, card, checklist, komentar, serta menautkan card ke issue Gitea. Member tidak dapat mengubah pengaturan workspace atau mengelola anggota.
+
+| Aksi                                  | Member | Admin | Owner |
+| ------------------------------------- | :----: | :---: | :---: |
+| Melihat board & card                  |   ✅   |  ✅   |  ✅   |
+| Membuat, mengubah & menghapus card    |   ✅   |  ✅   |  ✅   |
+| Drag & drop card                      |   ✅   |  ✅   |  ✅   |
+| Checklist Card & Checklist Kolom      |   ✅   |  ✅   |  ✅   |
+| Menulis komentar                      |   ✅   |  ✅   |  ✅   |
+| Menghapus komentar orang lain         |   ❌   |  ✅   |  ✅   |
+| Menautkan card/item ke issue Gitea    |   ✅   |  ✅   |  ✅   |
+| Membuat board & kolom (list)          |   ✅   |  ✅   |  ✅   |
+| Mengubah judul/posisi kolom           |   ✅   |  ✅   |  ✅   |
+| Menghapus kolom                       |   ❌   |  ✅   |  ✅   |
+| Mengubah / menghapus board            |   ❌   |  ✅   |  ✅   |
+| Mengelola label board                 |   ❌   |  ✅   |  ✅   |
+| Mengubah nama/deskripsi workspace     |   ❌   |  ✅   |  ✅   |
+| Mengundang & mengeluarkan member      |   ❌   |  ✅   |  ✅   |
+| Menghubungkan / memutuskan repo Gitea |   ❌   |  ✅   |  ✅   |
+| Menghapus workspace                   |   ❌   |  ❌   |  ✅   |
+| Keluar dari workspace                 |   ✅   |  ✅   |   —   |
 
 **Catatan**
 
@@ -347,7 +353,7 @@ Contoh alur untuk satu sprint:
    - [ ] Semua komentar reviewer sudah dijawab
    - [ ] CI/pipeline hijau
 4. **Kerjakan** — pindahkan card ke `In Progress`. Update status di deskripsi atau komentar.
-5. **Hubungkan ke issue** — di card, buka tab **Gitea** → *Buat issue baru* (atau *Link* ke issue yang ada).
+5. **Hubungkan ke issue** — di card, buka tab **Gitea** → _Buat issue baru_ (atau _Link_ ke issue yang ada).
 6. **Commit dengan nomor issue** — `fix: perbaiki validasi email (#12)`.
 7. **Board update sendiri** — item checklist kolom yang bertaut ke `#12` tercentang otomatis, dan commit-nya muncul di **Push Tracker**.
 8. **Selesaikan** — pindahkan card ke `Done`. Tutup issue di Gitea bila perlu; item bertaut ikut tercentang.
@@ -370,10 +376,11 @@ Itu tanda workspace belum terhubung ke repo Gitea. Selesaikan [langkah 3](#langk
 
 **Item tidak tercentang otomatis padahal sudah commit**
 Periksa berurutan:
+
 1. Item benar-benar sudah ditautkan ke issue (ada badge `#12`)?
 2. Nomor issue di pesan commit sama dengan nomor issue yang ditautkan?
 3. Commit masuk ke repo yang **sama** dengan repo workspace?
-4. Webhook terpasang di repo tersebut? Kalau saat menghubungkan repo muncul peringatan *"webhook gagal didaftarkan otomatis"*, PAT-mu mungkin tidak punya izin admin di repo itu — daftarkan webhook manual, atau pakai PAT dengan izin lebih tinggi.
+4. Webhook terpasang di repo tersebut? Kalau saat menghubungkan repo muncul peringatan _"webhook gagal didaftarkan otomatis"_, PAT-mu mungkin tidak punya izin admin di repo itu — daftarkan webhook manual, atau pakai PAT dengan izin lebih tinggi.
 
 **Tidak bisa drag card**
 Filter sedang aktif — drag sengaja dinonaktifkan. Klik **Reset filter** dulu.
@@ -388,27 +395,27 @@ Pastikan akun Gitea-mu aktif dan bisa mengakses <https://gitea.agsatu.net>. Kala
 Undangan muncul di ikon 🔔 di header aplikasi dan hanya bisa dikirim ke email yang **sudah terdaftar**. Kalau emailmu berbeda, minta admin mengundang email yang benar.
 
 **Card terasa "hilang"**
-Cek filter yang masih aktif (Priority/Label/Assignee/pencarian), atau lihat apakah card berada di kolom lain. Filter yang aktif ditandai pesan *"card cocok"* di bilah filter.
+Cek filter yang masih aktif (Priority/Label/Assignee/pencarian), atau lihat apakah card berada di kolom lain. Filter yang aktif ditandai pesan _"card cocok"_ di bilah filter.
 
 ---
 
 ## 11. Daftar Istilah
 
-| Istilah | Arti |
-|---------|------|
-| **Workspace** | Wadah anggota + board + satu repo Gitea |
-| **Board** | Papan kanban (biasanya satu sprint/proyek) |
-| **List / Kolom** | Tahap pengerjaan di dalam board |
-| **Card** | Satu pekerjaan |
-| **Assignee** | Anggota yang bertanggung jawab atas sebuah card |
-| **Label** | Penanda berwarna di card (dikelola per board) |
-| **Priority** | `low`, `normal`, `high`, `urgent` |
-| **Definition of Done** | Kriteria selesai sebuah tahap (dipakai di Checklist Kolom) |
-| **PAT** | *Personal Access Token* Gitea, kunci akses API milikmu |
-| **Webhook** | Pemberitahuan otomatis dari Gitea ke aplikasi saat ada push/issue baru |
-| **Push Tracker** | Daftar commit/PR yang menyebut issue dari checklist sebuah kolom |
-| **Auto-done** | Item checklist yang tercentang otomatis karena commit/PR (badge ⚡ auto) |
+| Istilah                | Arti                                                                     |
+| ---------------------- | ------------------------------------------------------------------------ |
+| **Workspace**          | Wadah anggota + board + satu repo Gitea                                  |
+| **Board**              | Papan kanban (biasanya satu sprint/proyek)                               |
+| **List / Kolom**       | Tahap pengerjaan di dalam board                                          |
+| **Card**               | Satu pekerjaan                                                           |
+| **Assignee**           | Anggota yang bertanggung jawab atas sebuah card                          |
+| **Label**              | Penanda berwarna di card (dikelola per board)                            |
+| **Priority**           | `low`, `normal`, `high`, `urgent`                                        |
+| **Definition of Done** | Kriteria selesai sebuah tahap (dipakai di Checklist Kolom)               |
+| **PAT**                | _Personal Access Token_ Gitea, kunci akses API milikmu                   |
+| **Webhook**            | Pemberitahuan otomatis dari Gitea ke aplikasi saat ada push/issue baru   |
+| **Push Tracker**       | Daftar commit/PR yang menyebut issue dari checklist sebuah kolom         |
+| **Auto-done**          | Item checklist yang tercentang otomatis karena commit/PR (badge ⚡ auto) |
 
 ---
 
-*Dokumen ini menjelaskan pemakaian aplikasi. Untuk instalasi, konfigurasi environment, dan catatan pengembangan, lihat [README.md](./README.md).*
+_Dokumen ini menjelaskan pemakaian aplikasi. Untuk instalasi, konfigurasi environment, dan catatan pengembangan, lihat [README.md](./README.md)._
