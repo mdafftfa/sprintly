@@ -300,7 +300,10 @@ export default function BoardPage() {
 
   // Repo Gitea workspace — dipakai kolom buat nunjukin asal issue-nya.
   const giteaRepo = board.workspace?.giteaRepoOwner
-    ? { owner: board.workspace.giteaRepoOwner, repo: board.workspace.giteaRepoName }
+    ? {
+        owner: board.workspace.giteaRepoOwner,
+        repo: board.workspace.giteaRepoName,
+      }
     : null;
 
   return (
@@ -413,8 +416,8 @@ export default function BoardPage() {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="relative flex-1 overflow-hidden">
-          <div className="h-full overflow-x-auto overflow-y-hidden p-3 pb-4 sm:p-6">
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div className="h-full min-h-0 overflow-auto p-3 pb-4 sm:p-6">
             <BoardView
               board={board}
               onCardClick={setSelectedCard}

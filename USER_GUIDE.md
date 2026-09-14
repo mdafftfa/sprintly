@@ -157,6 +157,8 @@ Klik **+ Tambah List** di ujung kanan board → isi nama → **Tambah**.
 
 Di bawah kolom, klik **+ Tambah card** → tulis judul → tekan **Enter** untuk simpan (atau **Shift+Enter** untuk baris baru).
 
+Angka di kanan nama kolom menunjukkan jumlah card di kolom tersebut. Jadi `0 card` berarti kolom masih kosong. Angka `2/5 card` muncul saat filter aktif: 2 card cocok dari total 5 card.
+
 ### Import issue dari Gitea
 
 1. Klik **Import dari Gitea**.

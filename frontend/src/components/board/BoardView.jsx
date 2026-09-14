@@ -22,7 +22,7 @@ export default function BoardView({
   dragDisabled,
 }) {
   return (
-    <div className="board-surface flex h-full gap-3 sm:gap-4">
+    <div className="board-surface flex min-h-full gap-3 sm:gap-4">
       <SortableContext
         items={board.lists.map((l) => l.id)}
         strategy={verticalListSortingStrategy}

@@ -1,6 +1,12 @@
 // src/components/board/GiteaActivityFeed.jsx
 import { useEffect, useState } from "react";
-import { GitCommit, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import {
+  GitCommit,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  RefreshCw,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import api from "../../services/api";
@@ -14,29 +20,31 @@ export default function GiteaActivityFeed({ boardId }) {
   const [collapsed, setCollapsed] = useState(true);
   const [userToggled, setUserToggled] = useState(false);
 
+  const loadEvents = async (active = true) => {
+    try {
+      const { data } = await api.get(`/gitea/boards/${boardId}/push-events`);
+      if (!active) return;
+      setEvents(data.events);
+      const hasRecentPush =
+        data.events.length > 0 &&
+        Date.now() - new Date(data.events[0].createdAt).getTime() <
+          AUTO_EXPAND_THRESHOLD_MS;
+      if (hasRecentPush && !userToggled) setCollapsed(false);
+    } catch {
+      // Feed bukan blocker board.
+    }
+  };
+
   useEffect(() => {
     let active = true;
     setLoading(true);
-    api
-      .get(`/gitea/boards/${boardId}/push-events`)
-      .then(({ data }) => {
-        if (!active) return;
-        setEvents(data.events);
-        // Auto-expand kalau ada push yang cukup baru DAN user belum pernah
-        // klik collapse/expand secara manual (biar nggak maksa balik kebuka
-        // tiap kali padahal user sengaja nutupnya).
-        const hasRecentPush =
-          data.events.length > 0 &&
-          Date.now() - new Date(data.events[0].createdAt).getTime() <
-            AUTO_EXPAND_THRESHOLD_MS;
-        if (hasRecentPush && !userToggled) setCollapsed(false);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    loadEvents(active).finally(() => {
+      if (active) setLoading(false);
+    });
+    const interval = setInterval(() => loadEvents(active), 15000);
     return () => {
       active = false;
+      clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardId]);
@@ -51,30 +59,48 @@ export default function GiteaActivityFeed({ boardId }) {
     <div
       className={`border-b transition-colors ${latestIsRecent ? "border-green-200 bg-green-50/60" : "border-slate-200 bg-white"}`}
     >
-      <button
-        onClick={() => {
-          setCollapsed((c) => !c);
-          setUserToggled(true);
-        }}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left sm:px-6"
-      >
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
-          <span
-            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${latestIsRecent ? "bg-green-500 text-white" : "bg-slate-200 text-slate-500"}`}
-          >
-            <GitCommit size={12} />
-          </span>
-          <span className="truncate">
-            Push Terbaru dari Gitea {events.length > 0 && `(${events.length})`}
-          </span>
-          {latestIsRecent && (
-            <span className="rounded-full bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
-              Baru
+      <div className="flex w-full items-center gap-2 px-3 py-2 text-left sm:px-6">
+        <button
+          type="button"
+          onClick={() => {
+            setCollapsed((c) => !c);
+            setUserToggled(true);
+          }}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        >
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
+            <span
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${latestIsRecent ? "bg-green-500 text-white" : "bg-slate-200 text-slate-500"}`}
+            >
+              <GitCommit size={12} />
             </span>
-          )}
+            <span className="truncate">
+              Push Terbaru dari Gitea{" "}
+              {events.length > 0 && `(${events.length})`}
+            </span>
+            {latestIsRecent && (
+              <span className="rounded-full bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                Baru
+              </span>
+            )}
+          </span>
+        </button>
+        <span className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            title="Muat ulang push tracker"
+            aria-label="Muat ulang push tracker"
+            onClick={(event) => {
+              event.stopPropagation();
+              loadEvents();
+            }}
+            className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+          >
+            <RefreshCw size={13} />
+          </button>
+          {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
         </span>
-        {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
-      </button>
+      </div>
 
       {!collapsed && (
         <div className="max-h-48 overflow-y-auto px-3 pb-3 sm:px-6">

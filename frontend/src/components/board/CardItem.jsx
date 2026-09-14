@@ -100,14 +100,6 @@ export default function CardItem({ card, onClick, dragDisabled }) {
           ))}
         </div>
       )}
-
-      {/* Time tracking */}
-      {timeSeconds > 0 && (
-        <span className="flex items-center gap-0.5">
-          <Clock size={11} /> {Math.floor(timeSeconds / 3600)}h{" "}
-          {Math.floor((timeSeconds % 3600) / 60)}m
-        </span>
-      )}
     </div>
   );
 }

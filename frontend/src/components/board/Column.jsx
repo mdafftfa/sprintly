@@ -58,7 +58,7 @@ export default function Column({
     : list.cards.length;
 
   return (
-    <div className="flex w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
+    <div className="flex min-h-0 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <h3 className="min-w-0 truncate text-sm font-semibold text-slate-700">
           {list.title}
@@ -79,7 +79,7 @@ export default function Column({
 
       <div
         ref={setNodeRef}
-        className={`flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 transition ${isOver ? "bg-brand-50/50" : ""}`}
+        className={`min-h-0 flex-1 overflow-y-auto px-2 pb-2 transition ${isOver ? "bg-brand-50/50" : ""}`}
       >
         {/* items tetap array LENGKAP (bukan cuma yang kelihatan) supaya index
             drag-and-drop selalu konsisten dengan data asli di board.lists */}
