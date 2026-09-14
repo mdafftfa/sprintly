@@ -1,6 +1,6 @@
 // src/services/permissionService.js
-const prisma = require('../config/prisma');
-const ApiError = require('../utils/apiError');
+const prisma = require("../config/prisma");
+const ApiError = require("../utils/apiError");
 
 /**
  * Get a user's role in a workspace. Throws 403 if not a member.
@@ -13,13 +13,13 @@ async function getUserRoleInWorkspace(userId, workspaceId) {
   });
 
   if (!workspace) {
-    throw ApiError.notFound('Workspace not found');
+    throw ApiError.notFound("Workspace not found");
   }
 
-  if (workspace.ownerId === userId) return 'owner';
+  if (workspace.ownerId === userId) return "owner";
   const membership = workspace.members[0];
-  if (!membership) {
-    throw ApiError.forbidden('You are not a member of this workspace');
+  if (!membership || membership.status !== "accepted") {
+    throw ApiError.forbidden("You are not a member of this workspace");
   }
   return membership.role;
 }
@@ -36,8 +36,8 @@ async function requireMembership(userId, workspaceId) {
  */
 async function requireAdmin(userId, workspaceId) {
   const role = await getUserRoleInWorkspace(userId, workspaceId);
-  if (role === 'member') {
-    throw ApiError.forbidden('Admin or owner access required');
+  if (role === "member") {
+    throw ApiError.forbidden("Admin or owner access required");
   }
   return role;
 }
@@ -50,10 +50,10 @@ async function requireWorkspaceOwner(userId, boardId) {
     where: { id: boardId },
     select: { workspaceId: true },
   });
-  if (!board) throw ApiError.notFound('Board not found');
+  if (!board) throw ApiError.notFound("Board not found");
   const role = await getUserRoleInWorkspace(userId, board.workspaceId);
-  if (role !== 'owner') {
-    throw ApiError.forbidden('Only workspace owner can perform this action');
+  if (role !== "owner") {
+    throw ApiError.forbidden("Only workspace owner can perform this action");
   }
   return board;
 }
@@ -66,7 +66,7 @@ async function getWorkspaceIdFromBoard(boardId) {
     where: { id: boardId },
     select: { workspaceId: true },
   });
-  if (!board) throw ApiError.notFound('Board not found');
+  if (!board) throw ApiError.notFound("Board not found");
   return board.workspaceId;
 }
 
@@ -75,7 +75,7 @@ async function getWorkspaceIdFromList(listId) {
     where: { id: listId },
     select: { boardId: true },
   });
-  if (!list) throw ApiError.notFound('List not found');
+  if (!list) throw ApiError.notFound("List not found");
   return getWorkspaceIdFromBoard(list.boardId);
 }
 
@@ -84,7 +84,7 @@ async function getWorkspaceIdFromCard(cardId) {
     where: { id: cardId },
     select: { list: { select: { boardId: true } } },
   });
-  if (!card) throw ApiError.notFound('Card not found');
+  if (!card) throw ApiError.notFound("Card not found");
   return getWorkspaceIdFromBoard(card.list.boardId);
 }
 

@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { LayoutDashboard, Settings, LogOut } from "lucide-react";
 import Avatar from "./ui/Avatar";
-import PendingInvites from "./PendingInvites";
+import Notifications from "./Notifications";
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -26,7 +26,9 @@ export default function Layout() {
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-brand-600 text-xs font-bold text-white">
               A
             </span>
-            <span className="hidden truncate sm:inline">AGSATU Task Manager</span>
+            <span className="hidden truncate sm:inline">
+              AGSATU Task Manager
+            </span>
           </Link>
 
           <nav className="flex items-center gap-1">
@@ -58,7 +60,7 @@ export default function Layout() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-          <PendingInvites />
+          <Notifications />
           <div className="flex items-center gap-2">
             <Avatar name={user?.name} src={user?.avatarUrl} size="md" />
             <span className="hidden max-w-[12rem] truncate text-sm font-medium text-slate-700 lg:inline">

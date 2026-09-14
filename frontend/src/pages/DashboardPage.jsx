@@ -192,6 +192,16 @@ export default function DashboardPage() {
     fetchWorkspaces();
   }, []);
 
+  useEffect(() => {
+    const handleInviteAccepted = () => fetchWorkspaces();
+    window.addEventListener("workspace-invite-accepted", handleInviteAccepted);
+    return () =>
+      window.removeEventListener(
+        "workspace-invite-accepted",
+        handleInviteAccepted,
+      );
+  }, []);
+
   const createWorkspace = async (e) => {
     e.preventDefault();
     try {

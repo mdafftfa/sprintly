@@ -33,6 +33,8 @@ model User {
   activities       ActivityLog[]
   timeEntries      TimeEntry[]
   createdDocs      Doc[]
+  notifications    Notification[]
+  sentInvites      WorkspaceMember[] @relation("WorkspaceInvites")
 
   @@map("users")
 }
@@ -66,12 +68,29 @@ model WorkspaceMember {
   // Default "accepted" supaya baris lama (termasuk owner yg dibuat otomatis) tidak kena migrasi status.
   status       String   @default("accepted")
   joinedAt     DateTime @default(now()) @map("joined_at")
+  invitedById  String?  @map("invited_by_id")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User?     @relation("WorkspaceInvites", fields: [invitedById], references: [id], onDelete: SetNull)
 
   @@unique([workspaceId, userId])
   @@map("workspace_members")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  type      String
+  title     String
+  message   String
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
 }
 
 model Board {

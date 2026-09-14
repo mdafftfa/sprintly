@@ -2,7 +2,6 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const env = require("../config/env");
 
 const UPLOAD_DIR = path.join(__dirname, "..", "..", "uploads", "avatars");
 const URL_MARKER = "/uploads/avatars/";
@@ -31,7 +30,7 @@ function saveAvatarBuffer(userId, buffer, mimetype) {
   fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer);
   return {
     filename,
-    url: `${env.backendUrl.replace(/\/+$/, "")}${URL_MARKER}${filename}`,
+    url: `${URL_MARKER}${filename}`,
   };
 }
 

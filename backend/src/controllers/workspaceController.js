@@ -1,5 +1,6 @@
 // src/controllers/workspaceController.js
 const workspaceService = require("../services/workspaceService");
+const notificationService = require("../services/notificationService");
 const permissionService = require("../services/permissionService");
 const impactService = require("../services/impactService");
 const asyncHandler = require("../utils/asyncHandler");
@@ -108,5 +109,15 @@ exports.acceptInvite = asyncHandler(async (req, res) => {
 
 exports.declineInvite = asyncHandler(async (req, res) => {
   await workspaceService.declineInvite(req.params.membershipId, req.user.id);
+  res.status(204).send();
+});
+
+exports.listNotifications = asyncHandler(async (req, res) => {
+  const notifications = await notificationService.listForUser(req.user.id);
+  res.json({ notifications });
+});
+
+exports.readNotification = asyncHandler(async (req, res) => {
+  await notificationService.markRead(req.params.notificationId, req.user.id);
   res.status(204).send();
 });

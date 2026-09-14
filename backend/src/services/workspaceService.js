@@ -5,7 +5,7 @@ const ApiError = require("../utils/apiError");
 
 async function listForUser(userId) {
   const memberships = await prisma.workspaceMember.findMany({
-    where: { userId },
+    where: { userId, status: "accepted" },
     include: {
       workspace: {
         include: {
@@ -197,7 +197,7 @@ async function listMembers(workspaceId, userId) {
   // workspace dibuat), tapi sudah ditampilkan terpisah lewat field `owner`.
   // Buang dari daftar `members` supaya tidak muncul dobel di UI.
   workspace.members = workspace.members.filter(
-    (m) => m.userId !== workspace.ownerId,
+    (m) => m.userId !== workspace.ownerId && m.status === "accepted",
   );
 
   return workspace;
@@ -231,6 +231,22 @@ async function inviteMember(workspaceId, userId, { email, role }) {
     where: { workspaceId_userId: { workspaceId, userId: targetUser.id } },
   });
   if (existing) {
+    if (existing.status === "declined") {
+      return prisma.workspaceMember.update({
+        where: { id: existing.id },
+        data: {
+          role: role === "admin" ? "admin" : "member",
+          status: "pending",
+          invitedById: userId,
+          joinedAt: new Date(),
+        },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, avatarUrl: true },
+          },
+        },
+      });
+    }
     throw ApiError.conflict(
       existing.status === "pending"
         ? "User ini sudah diundang dan masih menunggu konfirmasi"
@@ -244,6 +260,7 @@ async function inviteMember(workspaceId, userId, { email, role }) {
       userId: targetUser.id,
       role: role === "admin" ? "admin" : "member",
       status: "pending",
+      invitedById: userId,
     },
     include: {
       user: { select: { id: true, name: true, email: true, avatarUrl: true } },
@@ -275,6 +292,10 @@ async function listMyPendingInvites(userId) {
 async function acceptInvite(membershipId, userId) {
   const membership = await prisma.workspaceMember.findUnique({
     where: { id: membershipId },
+    include: {
+      user: { select: { name: true } },
+      workspace: { select: { name: true } },
+    },
   });
   if (!membership || membership.userId !== userId) {
     throw ApiError.notFound("Undangan tidak ditemukan");
@@ -282,16 +303,31 @@ async function acceptInvite(membershipId, userId) {
   if (membership.status !== "pending") {
     throw ApiError.conflict("Undangan ini sudah diproses sebelumnya");
   }
-  return prisma.workspaceMember.update({
+  const updated = await prisma.workspaceMember.update({
     where: { id: membershipId },
     data: { status: "accepted" },
     include: { workspace: { select: { id: true, name: true } } },
   });
+  if (membership.invitedById) {
+    await prisma.notification.create({
+      data: {
+        userId: membership.invitedById,
+        type: "workspace_invite_accepted",
+        title: "Undangan workspace diterima",
+        message: `${membership.user.name} menerima undangan workspace ${membership.workspace.name}`,
+      },
+    });
+  }
+  return updated;
 }
 
 async function declineInvite(membershipId, userId) {
   const membership = await prisma.workspaceMember.findUnique({
     where: { id: membershipId },
+    include: {
+      user: { select: { name: true } },
+      workspace: { select: { name: true } },
+    },
   });
   if (!membership || membership.userId !== userId) {
     throw ApiError.notFound("Undangan tidak ditemukan");
@@ -299,7 +335,20 @@ async function declineInvite(membershipId, userId) {
   if (membership.status !== "pending") {
     throw ApiError.conflict("Undangan ini sudah diproses sebelumnya");
   }
-  await prisma.workspaceMember.delete({ where: { id: membershipId } });
+  await prisma.workspaceMember.update({
+    where: { id: membershipId },
+    data: { status: "declined" },
+  });
+  if (membership.invitedById) {
+    await prisma.notification.create({
+      data: {
+        userId: membership.invitedById,
+        type: "workspace_invite_declined",
+        title: "Undangan workspace ditolak",
+        message: `${membership.user.name} menolak undangan workspace ${membership.workspace.name}`,
+      },
+    });
+  }
 }
 
 /**

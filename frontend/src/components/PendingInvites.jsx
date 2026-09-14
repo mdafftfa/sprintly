@@ -1,6 +1,6 @@
 // src/components/PendingInvites.jsx
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Bell, Check, X, Loader2 } from "lucide-react";
+import { Bell, Check, X, Loader2, Eye } from "lucide-react";
 import api from "../services/api";
 import toast from "react-hot-toast";
 
@@ -9,6 +9,7 @@ export default function PendingInvites() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState(null);
+  const [previewId, setPreviewId] = useState(null);
   const containerRef = useRef(null);
 
   const fetchInvites = useCallback(async () => {
@@ -44,6 +45,7 @@ export default function PendingInvites() {
       if (action === "accept") {
         await api.post(`/workspaces/invites/${membershipId}/accept`);
         toast.success("Undangan diterima!");
+        window.dispatchEvent(new Event("workspace-invite-accepted"));
       } else {
         await api.post(`/workspaces/invites/${membershipId}/decline`);
         toast("Undangan ditolak");
@@ -102,6 +104,27 @@ export default function PendingInvites() {
                     Diundang oleh {inv.workspace.owner?.name} sebagai{" "}
                     <span className="font-medium">{inv.role}</span>
                   </p>
+                  <button
+                    onClick={() =>
+                      setPreviewId((current) =>
+                        current === inv.id ? null : inv.id,
+                      )
+                    }
+                    className="mt-2 flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
+                  >
+                    <Eye size={12} /> Lihat workspace
+                  </button>
+                  {previewId === inv.id && (
+                    <div className="mt-2 rounded-md bg-slate-50 px-2.5 py-2 text-xs text-slate-600">
+                      <p>
+                        {inv.workspace.description || "Tidak ada deskripsi."}
+                      </p>
+                      <p className="mt-1 text-slate-400">
+                        Terima undangan untuk menambahkan workspace ke
+                        Dashboard.
+                      </p>
+                    </div>
+                  )}
                   <div className="mt-2 flex gap-2">
                     <button
                       onClick={() => respond(inv.id, "accept")}

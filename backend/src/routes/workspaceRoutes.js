@@ -20,6 +20,8 @@ router.post("/", createSchema, validate, ctrl.create);
 router.get("/invites/mine", ctrl.listMyInvites);
 router.post("/invites/:membershipId/accept", ctrl.acceptInvite);
 router.post("/invites/:membershipId/decline", ctrl.declineInvite);
+router.get("/notifications/mine", ctrl.listNotifications);
+router.post("/notifications/:notificationId/read", ctrl.readNotification);
 
 router.get("/:id", ctrl.get);
 router.patch("/:id", updateSchema, validate, ctrl.update);
