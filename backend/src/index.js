@@ -14,6 +14,7 @@ const cardRoutes = require("./routes/cardRoutes");
 const labelRoutes = require("./routes/labelRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const giteaRoutes = require("./routes/giteaRoutes");
+const docRoutes = require("./routes/docRoutes");
 
 const app = express();
 
@@ -51,7 +52,7 @@ app.use("/api/labels", labelRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/gitea", giteaRoutes);
 app.use("/api/time-tracking", timeTrackingRoutes);
-
+app.use("/api", docRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

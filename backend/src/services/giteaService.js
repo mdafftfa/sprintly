@@ -457,8 +457,7 @@ async function handleWebhook(payload, signature, rawBody) {
     const repoOwner = repo.owner.login || repo.owner.name;
     const repoName = repo.name;
 
-    const branch =
-      (payload.ref || "").replace("refs/heads/", "") || "unknown";
+    const branch = (payload.ref || "").replace("refs/heads/", "") || "unknown";
 
     const pushEvent = await prisma.giteaPushEvent.create({
       data: {
@@ -879,6 +878,36 @@ async function listPushTrackerForList(listId, userId) {
   return Array.from(groups.values()).slice(0, 25);
 }
 
+/**
+ * Push sebuah Doc ke Gitea Wiki repo workspace.
+ * Gitea Wiki API: POST /repos/{owner}/{repo}/wiki/new
+ * Body: { title, content_base64, message }
+ */
+async function pushDocToGiteaWiki(doc, userId) {
+  const workspaceId = doc.workspaceId;
+  await permissionService.requireMembership(userId, workspaceId);
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+  });
+  if (!workspace?.giteaRepoOwner || !workspace?.giteaRepoName) {
+    throw ApiError.badRequest("Workspace belum terhubung ke repo Gitea");
+  }
+  const { client } = await getClientForUser(userId);
+
+  const base64Content = Buffer.from(doc.content, "utf8").toString("base64");
+  return client._request(
+    `/repos/${workspace.giteaRepoOwner}/${workspace.giteaRepoName}/wiki/new`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        title: doc.title,
+        content_base64: base64Content,
+        message: `Sync dari AGSATU Task Manager: ${doc.title}`,
+      }),
+    },
+  );
+}
+
 module.exports = {
   GiteaClient,
   getClientForUser,
@@ -899,6 +928,7 @@ module.exports = {
   getWorkspaceGiteaRepoForList,
   listIssuesForList,
   fetchIssueForList,
+  pushDocToGiteaWiki,
   recordChecklistRefs,
   syncListChecklistItemsForIssue,
   listPushTrackerForList,

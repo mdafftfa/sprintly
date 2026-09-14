@@ -8,6 +8,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import GiteaCallbackPage from "./pages/GiteaCallbackPage";
 import DashboardPage from "./pages/DashboardPage";
 import BoardPage from "./pages/BoardPage";
+import WikiPage from "./pages/WikiPage";
 import SettingsPage from "./pages/SettingsPage";
 import Layout from "./components/Layout";
 
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="board/:boardId" element={<BoardPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
+      <Route path="wiki/:workspaceId" element={<WikiPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

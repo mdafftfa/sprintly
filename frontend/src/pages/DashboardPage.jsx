@@ -1,6 +1,6 @@
 // src/pages/DashboardPage.jsx
 import { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Plus,
   FolderKanban,
@@ -15,6 +15,7 @@ import {
   Loader2,
   Search,
   ArrowRight,
+  FileText,
 } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -105,6 +106,7 @@ function IconButton({ title, className = "", children, ...props }) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const confirm = useConfirm();
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -702,10 +704,7 @@ export default function DashboardPage() {
             Workspace menampung board dan anggota tim kamu. Buat yang pertama
             untuk mulai mengelola tugas.
           </p>
-          <Button
-            onClick={() => setShowWorkspaceModal(true)}
-            className="mt-5"
-          >
+          <Button onClick={() => setShowWorkspaceModal(true)} className="mt-5">
             <Plus size={16} /> Buat Workspace
           </Button>
         </div>
@@ -789,6 +788,12 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => navigate(`/wiki/${ws.id}`)}
+                    >
+                      <FileText size={14} /> Wiki
+                    </Button>
                     {canManage && (
                       <Button
                         variant="secondary"
@@ -886,7 +891,10 @@ export default function DashboardPage() {
                                   className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                                 >
                                   {deletingBoardId === board.id ? (
-                                    <Loader2 size={13} className="animate-spin" />
+                                    <Loader2
+                                      size={13}
+                                      className="animate-spin"
+                                    />
                                   ) : (
                                     <Trash2 size={13} />
                                   )}

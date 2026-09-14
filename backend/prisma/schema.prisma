@@ -32,6 +32,7 @@ model User {
   comments         Comment[]
   activities       ActivityLog[]
   timeEntries      TimeEntry[]
+  createdDocs      Doc[]
 
   @@map("users")
 }
@@ -51,6 +52,7 @@ model Workspace {
   owner   User             @relation("WorkspaceOwner", fields: [ownerId], references: [id])
   members WorkspaceMember[]
   boards  Board[]
+  docs    Doc[]
 
   @@map("workspaces")
 }
@@ -319,4 +321,33 @@ model TimeEntry {
   @@index([userId, startedAt])
   @@index([userId, endedAt])
   @@map("time_entries")
+}
+
+// ============ WIKI ============
+
+model Doc {
+  id          String    @id @default(cuid())
+  workspaceId String    @map("workspace_id")
+  title       String
+  // Konten Markdown. Disimpan sebagai TEXT (bukan JSON) supaya gampang
+  // di-diff, di-search, dan di-export ke Gitea Wiki.
+  content     String    @default("") @db.Text
+  // Nested docs: parent null = doc root. onDelete: SetNull supaya anak-anak
+  // tidak ikut terhapus saat parent dihapus (mereka jadi root).
+  parentId    String?   @map("parent_id")
+  position    Int       @default(0)
+  // Soft-delete: biar histori tidak hilang & bisa restore
+  deletedAt   DateTime? @map("deleted_at")
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent    Doc?      @relation("DocHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Doc[]     @relation("DocHierarchy")
+  createdBy User      @relation(fields: [createdById], references: [id])
+
+  @@index([workspaceId, parentId, position])
+  @@index([workspaceId, deletedAt])
+  @@map("docs")
 }
