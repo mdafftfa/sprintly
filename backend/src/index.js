@@ -5,7 +5,7 @@ const morgan = require("morgan");
 const path = require("path");
 const env = require("./config/env");
 const { errorHandler, notFoundHandler } = require("./middlewares/errorHandler");
-
+const timeTrackingRoutes = require("./routes/timeTrackingRoutes");
 const authRoutes = require("./routes/authRoutes");
 const workspaceRoutes = require("./routes/workspaceRoutes");
 const boardRoutes = require("./routes/boardRoutes");
@@ -50,6 +50,7 @@ app.use("/api/cards", cardRoutes);
 app.use("/api/labels", labelRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/gitea", giteaRoutes);
+app.use("/api/time-tracking", timeTrackingRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -31,6 +31,7 @@ model User {
   cardAssignments  CardAssignment[]
   comments         Comment[]
   activities       ActivityLog[]
+  timeEntries      TimeEntry[]
 
   @@map("users")
 }
@@ -120,6 +121,7 @@ model Card {
   giteaLinks    GiteaLink[]
   activities    ActivityLog[]
   checklistItems ChecklistItem[]
+  timeEntries   TimeEntry[]
 
   @@map("cards")
 }
@@ -292,3 +294,29 @@ model ListChecklistRef {
   @@map("list_checklist_refs")
 }
 
+// ============ TIME TRACKING ============
+
+model TimeEntry {
+  id          String    @id @default(cuid())
+  cardId      String    @map("card_id")
+  userId      String    @map("user_id")
+  // Nullable: kalau null berarti timer masih berjalan (belum di-stop).
+  // Hanya boleh ada SATU entry berjalan per user (lihat unique index di bawah).
+  startedAt   DateTime  @default(now()) @map("started_at")
+  endedAt     DateTime? @map("ended_at")
+  // Durasi dalam detik, diisi saat stop. Null selama timer berjalan.
+  duration    Int?      // detik
+  note        String?
+  // billable = apakah jam ini bisa ditagih ke client (kalau nanti ada modul billing)
+  billable    Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([cardId])
+  @@index([userId, startedAt])
+  @@index([userId, endedAt])
+  @@map("time_entries")
+}
