@@ -46,7 +46,7 @@ export default function Layout() {
             </Link>
             <Link
               to="/settings"
-              title="Settings"
+              title="Pengaturan"
               className={`flex items-center gap-1.5 rounded-md p-2.5 text-sm font-medium transition sm:px-3 sm:py-1.5 ${
                 location.pathname === "/settings"
                   ? "bg-brand-50 text-brand-700"
@@ -54,7 +54,7 @@ export default function Layout() {
               }`}
             >
               <Settings size={16} />
-              <span className="hidden sm:inline">Settings</span>
+              <span className="hidden sm:inline">Pengaturan</span>
             </Link>
           </nav>
         </div>
@@ -70,7 +70,7 @@ export default function Layout() {
           <button
             onClick={handleLogout}
             className="btn-ghost p-2.5"
-            title="Logout"
+            title="Keluar"
           >
             <LogOut size={16} />
           </button>

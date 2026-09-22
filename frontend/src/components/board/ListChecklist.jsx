@@ -1,11 +1,9 @@
 // src/components/board/ListChecklist.jsx
 import { useState } from "react";
 import {
-  CheckSquare,
   Plus,
   X,
   Trash2,
-  ChevronDown,
   GitBranch,
   ExternalLink,
   Loader2,
@@ -15,7 +13,6 @@ import {
 } from "lucide-react";
 import api from "../../services/api";
 import toast from "react-hot-toast";
-import ListPushTracker from "./ListPushTracker";
 
 // Base URL web Gitea — konsisten dengan GiteaPanel & SettingsPage.
 const GITEA_WEB_URL = "https://gitea.agsatu.net";
@@ -34,7 +31,7 @@ export default function ListChecklist({
   onUpdated,
   onRemoved,
 }) {
-  const [expanded, setExpanded] = useState(items.length > 0);
+
   const [newContent, setNewContent] = useState("");
   const [adding, setAdding] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
@@ -154,55 +151,24 @@ export default function ListChecklist({
   };
 
   return (
-    <div className="border-t border-slate-200/80 pt-1.5">
-      {/* Header */}
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition hover:bg-slate-200/60"
-      >
-        <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-          <CheckSquare size={12} className="shrink-0" />
-          <span
-            className="truncate"
-            title="Checklist untuk tahap/kolom ini (kriteria selesai) — bukan checklist per-card"
-          >
-            Checklist Kolom
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1">
-          {total > 0 && (
-            <span className="text-[10px] font-normal text-slate-500">
-              {done}/{total}
-            </span>
-          )}
-          <ChevronDown
-            size={12}
-            className={`text-slate-400 transition-transform duration-200 ${
-              expanded ? "rotate-180" : ""
-            }`}
-          />
-        </span>
-      </button>
-
+    <div className="mt-1 rounded-md bg-slate-50/80 ring-1 ring-slate-200/70">
       {/* Progress + ringkasan */}
       {total > 0 && (
-        <div className="mx-2 mt-1.5">
+        <div className="px-2 pt-1.5">
           <div className="h-1 overflow-hidden rounded-full bg-slate-200">
             <div
               className="h-full rounded-full bg-brand-500 transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="mt-1 text-[10px] text-slate-500">
+          <p className="mt-0.5 text-[10px] text-slate-500">
             {done}/{total} selesai
             {linkedCount > 0 && ` · ${linkedCount} issue Gitea tertaut`}
           </p>
         </div>
       )}
 
-      {expanded && (
-        <div className="mt-2 space-y-0.5">
+      <div className="space-y-0.5">
           {/* Panduan singkat kalau masih kosong */}
           {items.length === 0 && (
             <div className="mx-1 mb-1 rounded-md border border-dashed border-slate-300 bg-white/70 p-2.5">
@@ -399,19 +365,7 @@ export default function ListChecklist({
               </p>
             )}
           </form>
-
-          {/* Push tracker kolom — hanya relevan kalau ada item bertaut issue */}
-          {linkedCount > 0 && (
-            <>
-              <p className="mx-2 mt-2 text-[10px] leading-relaxed text-slate-400">
-                Item bertaut otomatis tercentang saat ada commit/PR yang
-                menyebut nomor issue-nya.
-              </p>
-              <ListPushTracker listId={listId} />
-            </>
-          )}
         </div>
-      )}
     </div>
   );
 }

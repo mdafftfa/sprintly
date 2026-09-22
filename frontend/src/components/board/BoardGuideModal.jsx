@@ -19,12 +19,12 @@ const STEPS = [
   {
     icon: ListChecks,
     title: "Tulis checklist di kolom",
-    desc: "Buka kolom di board → bagian “Checklist Kolom”. Anggap ini kriteria selesai (Definition of Done) untuk tahap itu, bukan sub-tugas satu card.",
+    desc: 'Klik ikon checklist di header kolom untuk membuka panel “Checklist Kolom”. Anggap ini kriteria selesai (Definition of Done) untuk tahap itu, bukan sub-tugas satu card.',
   },
   {
     icon: Link2,
     title: "Tautkan item ke issue Gitea",
-    desc: "Klik ikon tautkan di item → pilih issue open. Badge seperti #12 · open akan muncul di item tersebut.",
+    desc: 'Di dalam panel checklist, klik ikon tautkan di item → pilih issue open. Badge seperti #12 · open akan muncul di item tersebut.',
   },
   {
     icon: GitCommit,
@@ -43,14 +43,14 @@ const PLACEMENTS = [
   {
     icon: ListChecks,
     where: "Checklist Kolom",
-    location: "Di dalam kolom (list)",
+    location: "Ikon checklist di header kolom",
     purpose:
       "Kriteria selesai per tahap. Tiap item bisa ditautkan ke issue Gitea.",
   },
   {
     icon: GitCommit,
     where: "Push Tracker",
-    location: "Di dalam Checklist Kolom",
+    location: "Ikon GitCommit di header kolom",
     purpose:
       "Hanya commit/PR yang menyebut issue dari checklist kolom tersebut.",
   },

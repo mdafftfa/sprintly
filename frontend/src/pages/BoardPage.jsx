@@ -308,7 +308,7 @@ export default function BoardPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:gap-3 sm:px-6">
         <div
           className="h-4 w-1 shrink-0 rounded"
           style={{ backgroundColor: board.color }}
@@ -321,7 +321,7 @@ export default function BoardPage() {
       <GiteaActivityFeed boardId={board.id} />
 
       {/* Toolbar search & filter */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
         <div className="relative w-full sm:w-auto">
           <Search
             size={14}
@@ -340,10 +340,10 @@ export default function BoardPage() {
           onChange={(e) => setPriorityFilter(e.target.value)}
           className="input w-[calc(50%-0.25rem)] text-sm sm:w-32"
         >
-          <option value="">Semua Priority</option>
-          <option value="low">Low</option>
+          <option value="">Semua Prioritas</option>
+          <option value="low">Rendah</option>
           <option value="normal">Normal</option>
-          <option value="high">High</option>
+          <option value="high">Tinggi</option>
           <option value="urgent">Urgent</option>
         </select>
 
@@ -417,7 +417,7 @@ export default function BoardPage() {
         onDragEnd={handleDragEnd}
       >
         <div className="relative min-h-0 flex-1 overflow-hidden">
-          <div className="h-full min-h-0 overflow-auto p-3 pb-4 sm:p-6">
+          <div className="h-full min-h-0 overflow-auto p-2 pb-3 sm:p-4">
             <BoardView
               board={board}
               onCardClick={setSelectedCard}

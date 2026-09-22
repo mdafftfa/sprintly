@@ -92,7 +92,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
-      <h1 className="mb-1 text-xl font-bold text-slate-900 sm:text-2xl">Settings</h1>
+      <h1 className="mb-1 text-xl font-bold text-slate-900 sm:text-2xl">Pengaturan</h1>
       <p className="mb-6 text-sm text-slate-500 sm:mb-8">
         Kelola akun dan integrasi Gitea kamu
       </p>

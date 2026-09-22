@@ -56,8 +56,10 @@ Workspace  ─  satu tim / unit kerja (mis. "Tim Frontend")
         │     ├── Checklist Card  ─  sub-tugas di dalam card itu saja
         │     ├── Komentar, Label, Assignee, Due Date, Priority
         │     └── Gitea  ─  tautan ke issue Gitea
-        └── Checklist Kolom  ─  kriteria selesai (Definition of Done) untuk tahap ini
-              └── Push Tracker  ─  commit/PR yang menyebut issue di checklist kolom
+        ├── Checklist Kolom  ─  kriteria selesai (Definition of Done) untuk tahap ini
+        │     (ikon checklist di header kolom)
+        └── Push Tracker  ─  commit/PR yang menyebut issue di checklist kolom
+              (ikon GitCommit di header kolom)
 ```
 
 | Istilah             | Artinya                                                                      |
@@ -68,7 +70,7 @@ Workspace  ─  satu tim / unit kerja (mis. "Tim Frontend")
 | **Card**            | Satu unit pekerjaan. Bisa di-drag antar kolom.                               |
 | **Checklist Card**  | Sub-tugas milik satu card. Tidak berhubungan dengan Gitea.                   |
 | **Checklist Kolom** | Kriteria selesai per tahap. Bisa ditautkan ke issue Gitea.                   |
-| **Push Tracker**    | Daftar commit/PR yang menyebut issue di checklist kolom tersebut.            |
+| **Push Tracker**    | Daftar commit/PR yang menyebut issue di checklist kolom tersebut. Dibuka lewat ikon di header kolom. |
 
 > **Penting:** checklist ada dua jenis dan beda tempatnya — _Checklist Card_ (di dalam card) dan _Checklist Kolom_ (di kolom). Lihat [bagian 6](#6-checklist-kolom--push-tracker) untuk bedanya.
 
@@ -225,12 +227,14 @@ Fitur ini menghubungkan **tahap di board** dengan **issue & commit di Gitea**, s
 
 ### Memakai Checklist Kolom
 
-1. Di bagian bawah kolom, klik header **Checklist Kolom** untuk membuka.
+1. Di **header kolom**, klik **ikon checklist** (dengan panah kecil) untuk membuka panel Checklist Kolom di bawah card. Klik lagi untuk menutup.
 2. Tulis item di kolom input → klik **+**. Contoh: _"Unit test lulus"_, _"Sudah di-review 1 orang"_.
 3. (Opsional) Klik **Tautkan ke issue Gitea** → pilih issue → item tersimpan dengan tautan issue tersebut.
 4. Centang item secara manual bila perlu.
 
-Header kolom menampilkan ringkasan: `2/5` di sebelah judul, dan di bawah progress bar tertulis `2/5 selesai · 1 issue Gitea tertaut`.
+Panel menampilkan ringkasan: progress bar dengan `2/5 selesai · 1 issue Gitea tertaut` di bagian atas.
+
+> Panel checklist & push tracker dibuka-tutup dari ikon di header kolom. Panah kecil di ikon menunjukkan status: mengarah bawah = terbuka, mengarah samping = tertutup.
 
 ### Arti badge di item
 
@@ -254,7 +258,7 @@ git commit -m "feat: halaman login (closes #12)"
 
 ### Push Tracker
 
-Klik **Push Tracker** di bawah checklist kolom untuk melihat commit/PR yang menyebut issue dari checklist kolom tersebut.
+Di **header kolom**, klik **ikon commit** (GitCommit, dengan panah kecil) untuk membuka panel Push Tracker. Ikon ini muncul hanya kalau ada item checklist yang bertaut ke issue. Panel menampilkan commit/PR yang menyebut issue dari checklist kolom tersebut.
 
 Setiap baris menampilkan:
 
@@ -415,7 +419,7 @@ Cek filter yang masih aktif (Priority/Label/Assignee/pencarian), atau lihat apak
 | **Definition of Done** | Kriteria selesai sebuah tahap (dipakai di Checklist Kolom)               |
 | **PAT**                | _Personal Access Token_ Gitea, kunci akses API milikmu                   |
 | **Webhook**            | Pemberitahuan otomatis dari Gitea ke aplikasi saat ada push/issue baru   |
-| **Push Tracker**       | Daftar commit/PR yang menyebut issue dari checklist sebuah kolom         |
+| **Push Tracker**       | Daftar commit/PR yang menyebut issue dari checklist sebuah kolom (dibuka dari header kolom) |
 | **Auto-done**          | Item checklist yang tercentang otomatis karena commit/PR (badge ⚡ auto) |
 
 ---

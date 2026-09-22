@@ -93,7 +93,7 @@ export default function TimeTrackingPanel({ cardId }) {
     <div className="mb-4">
       <div className="mb-2 flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
-          <Clock size={14} /> Time Tracking
+          <Clock size={14} /> Pelacakan Waktu
         </p>
         <span className="text-xs text-slate-400">
           Total: {formatDuration(totalSeconds)}
@@ -107,7 +107,7 @@ export default function TimeTrackingPanel({ cardId }) {
             loading={timerLoading}
             className="flex-1"
           >
-            <Square size={14} fill="currentColor" /> Stop Timer
+            <Square size={14} fill="currentColor" /> Hentikan Timer
           </Button>
         ) : (
           <Button
@@ -117,7 +117,7 @@ export default function TimeTrackingPanel({ cardId }) {
             className="flex-1"
             title={running ? "Hentikan timer lain dulu" : "Mulai timer"}
           >
-            <Play size={14} fill="currentColor" /> Start Timer
+            <Play size={14} fill="currentColor" /> Mulai Timer
           </Button>
         )}
         <Button variant="secondary" onClick={() => setShowManual(true)}>
@@ -130,7 +130,7 @@ export default function TimeTrackingPanel({ cardId }) {
           <p className="py-2 text-center text-xs text-slate-400">Memuat...</p>
         ) : entries.length === 0 ? (
           <p className="py-2 text-center text-xs text-slate-400">
-            Belum ada time entry
+            Belum ada catatan waktu
           </p>
         ) : (
           entries.map((entry) => (
@@ -187,7 +187,7 @@ export default function TimeTrackingPanel({ cardId }) {
       <Modal
         open={showManual}
         onClose={() => setShowManual(false)}
-        title="Tambah Time Entry Manual"
+        title="Tambah Catatan Waktu Manual"
         size="sm"
       >
         <form onSubmit={handleAddManual}>

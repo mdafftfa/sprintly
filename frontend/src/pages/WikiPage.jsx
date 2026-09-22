@@ -87,7 +87,7 @@ export default function WikiPage() {
   const createDoc = async (parentId = null) => {
     try {
       const { data } = await api.post(`/workspaces/${workspaceId}/docs`, {
-        title: "Untitled",
+        title: "Tanpa Judul",
         parentId,
       });
       await loadTree();
@@ -237,7 +237,7 @@ export default function WikiPage() {
                       onClick={syncToGitea}
                       loading={syncing}
                     >
-                      <RotateCcw size={14} /> Sync ke Gitea Wiki
+                      <RotateCcw size={14} /> Sinkron ke Gitea Wiki
                     </Button>
                     <Button
                       variant="secondary"

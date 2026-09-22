@@ -9,8 +9,8 @@ import Avatar from "../ui/Avatar";
 const FIELD_LABELS = {
   title: "judul",
   description: "deskripsi",
-  priority: "priority",
-  dueDate: "due date",
+  priority: "prioritas",
+  dueDate: "tenggat",
   position: "posisi",
   listId: "list",
 };

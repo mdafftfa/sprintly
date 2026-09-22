@@ -12,24 +12,22 @@ import { id as idLocale } from "date-fns/locale";
 import api from "../../services/api";
 
 const RECENT_THRESHOLD_MS = 60 * 60 * 1000; // 1 jam — dianggap "baru"
-const AUTO_EXPAND_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24 jam — auto-expand kalau ada push sedekat ini
 
 export default function GiteaActivityFeed({ boardId }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [collapsed, setCollapsed] = useState(true);
-  const [userToggled, setUserToggled] = useState(false);
+  // Default collapsed supaya board muat 1 layar tanpa scroll. Pilihan user
+  // diingat selama sesi tab ini, tidak reset tiap pindah board.
+  const [collapsed, setCollapsed] = useState(
+    () => sessionStorage.getItem("giteaFeedCollapsed") !== "0",
+  );
 
   const loadEvents = async (active = true) => {
     try {
       const { data } = await api.get(`/gitea/boards/${boardId}/push-events`);
       if (!active) return;
       setEvents(data.events);
-      const hasRecentPush =
-        data.events.length > 0 &&
-        Date.now() - new Date(data.events[0].createdAt).getTime() <
-          AUTO_EXPAND_THRESHOLD_MS;
-      if (hasRecentPush && !userToggled) setCollapsed(false);
+      // Tidak lagi auto-expand saat ada push baru — user yang buka manual.
     } catch {
       // Feed bukan blocker board.
     }
@@ -49,6 +47,11 @@ export default function GiteaActivityFeed({ boardId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardId]);
 
+  const toggleCollapsed = () => {
+    sessionStorage.setItem("giteaFeedCollapsed", collapsed ? "0" : "1");
+    setCollapsed((c) => !c);
+  };
+
   if (!loading && events.length === 0) return null;
 
   const latestIsRecent =
@@ -59,13 +62,10 @@ export default function GiteaActivityFeed({ boardId }) {
     <div
       className={`border-b transition-colors ${latestIsRecent ? "border-green-200 bg-green-50/60" : "border-slate-200 bg-white"}`}
     >
-      <div className="flex w-full items-center gap-2 px-3 py-2 text-left sm:px-6">
+      <div className="flex w-full items-center gap-2 px-3 py-1.5 text-left sm:px-6">
         <button
           type="button"
-          onClick={() => {
-            setCollapsed((c) => !c);
-            setUserToggled(true);
-          }}
+          onClick={toggleCollapsed}
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
         >
           <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
@@ -98,12 +98,21 @@ export default function GiteaActivityFeed({ boardId }) {
           >
             <RefreshCw size={13} />
           </button>
-          {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Buka riwayat push" : "Tutup riwayat push"}
+            aria-label={collapsed ? "Buka riwayat push" : "Tutup riwayat push"}
+            className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+          >
+            {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          </button>
         </span>
       </div>
 
       {!collapsed && (
-        <div className="max-h-48 overflow-y-auto px-3 pb-3 sm:px-6">
+        <div className="max-h-40 overflow-y-auto px-3 pb-2 sm:px-6">
           {loading ? (
             <div className="flex items-center gap-2 py-3 text-xs text-slate-400">
               <Loader2 size={12} className="animate-spin" /> Memuat...

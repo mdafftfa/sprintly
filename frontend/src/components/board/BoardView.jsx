@@ -21,8 +21,11 @@ export default function BoardView({
   visibleCardIds,
   dragDisabled,
 }) {
+  // h-full (bukan min-h-full): tinggi kolom dikunci setinggi area board.
+  // Konten lebih panjang menggulir di dalam kolom, tidak mendorong tombol
+  // "Tambah card" keluar layar.
   return (
-    <div className="board-surface flex min-h-full gap-3 sm:gap-4">
+    <div className="board-surface flex h-full gap-3 sm:gap-4">
       <SortableContext
         items={board.lists.map((l) => l.id)}
         strategy={verticalListSortingStrategy}

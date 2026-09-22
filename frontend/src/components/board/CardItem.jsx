@@ -41,7 +41,7 @@ export default function CardItem({ card, onClick, dragDisabled }) {
       {...(dragDisabled ? {} : attributes)}
       {...(dragDisabled ? {} : listeners)}
       onClick={onClick}
-      className={`rounded-lg border-l-4 bg-white p-2.5 shadow-sm transition duration-150 ease-smooth hover:-translate-y-0.5 hover:shadow-card-hover ${isDragging ? "shadow-lg ring-1 ring-brand-200" : ""} ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${priorityColors[card.priority] || "border-l-blue-400"}`}
+      className={`rounded-lg border-l-4 bg-white p-2 shadow-sm transition duration-150 ease-smooth hover:-translate-y-0.5 hover:shadow-card-hover ${isDragging ? "shadow-lg ring-1 ring-brand-200" : ""} ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${priorityColors[card.priority] || "border-l-blue-400"}`}
     >
       {/* Labels */}
       {card.labels?.length > 0 && (
@@ -61,7 +61,7 @@ export default function CardItem({ card, onClick, dragDisabled }) {
       </p>
 
       {/* Meta */}
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
         {card.dueDate && (
           <span className="flex items-center gap-0.5">
             <Calendar size={11} />
@@ -89,7 +89,7 @@ export default function CardItem({ card, onClick, dragDisabled }) {
 
       {/* Assignees */}
       {card.assignees?.length > 0 && (
-        <div className="mt-2 flex -space-x-1">
+        <div className="mt-1.5 flex -space-x-1">
           {card.assignees.slice(0, 4).map((a) => (
             <Avatar
               key={a.userId}

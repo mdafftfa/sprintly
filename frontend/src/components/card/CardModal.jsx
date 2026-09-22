@@ -364,7 +364,7 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
             <div className="space-y-4">
               <div>
                 <p className="label">
-                  <Calendar size={12} className="mr-1 inline" /> Due Date
+                  <Calendar size={12} className="mr-1 inline" /> Tenggat
                 </p>
                 <input
                   type="date"
@@ -376,7 +376,7 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
               </div>
               <div>
                 <p className="label">
-                  <Tag size={12} className="mr-1 inline" /> Priority
+                  <Tag size={12} className="mr-1 inline" /> Prioritas
                 </p>
                 <div className="flex items-center gap-2">
                   <span
@@ -388,9 +388,9 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                     disabled={savingField === "priority"}
                     className="input text-sm"
                   >
-                    <option value="low">Low</option>
+                    <option value="low">Rendah</option>
                     <option value="normal">Normal</option>
-                    <option value="high">High</option>
+                    <option value="high">Tinggi</option>
                     <option value="urgent">Urgent</option>
                   </select>
                 </div>
