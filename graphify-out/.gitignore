@@ -1,0 +1,4 @@
+# Machine-specific / derived — do not commit
+.graphify_python
+.graphify_root
+cache/
