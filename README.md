@@ -40,8 +40,10 @@ proyek-kp/
 | ------------------------------------ | ----------------------------------------------------------- |
 | `npm install`                        | Install dependency semua workspace sekaligus                 |
 | `npm run setup`                      | `npm install` + generate Prisma Client (jalankan setelah clone) |
-| `npm run dev`                        | Backend (`:5000`) + frontend (`:5173`) jalan bareng          |
-| `npm run dev:backend` / `dev:frontend` | Jalankan salah satu saja                                   |
+| `npm run dev`                        | Frontend (Vite) di `:5173`                                   |
+| `npm run server`                     | Backend (nodemon) di `:5000`                                 |
+| `npm run dev:all`                    | Backend + frontend sekaligus dalam satu terminal             |
+| `npm run dev:backend` / `dev:frontend` | Alias lama: sama dengan `server` / `dev`                    |
 | `npm run build`                      | Build frontend ke `frontend/dist`                            |
 | `npm test`                           | Test backend (Jest) — butuh PostgreSQL                       |
 | `npm run test:toggle`                | Uji toggle board di headless Chrome                          |
@@ -94,13 +96,15 @@ Kalau sedang membuat migrasi **baru**, jalankan dari folder workspace-nya:
 
 ### 5. Jalankan aplikasi
 
+Dua terminal, dijalankan dari root repo:
+
 ```bash
-npm run dev
+npm run server   # terminal 1 — backend  http://localhost:5000
+npm run dev      # terminal 2 — frontend http://localhost:5173
 ```
 
-Satu perintah menjalankan dua proses: backend di `http://localhost:5000` dan
-frontend di `http://localhost:5173`. Mau satu-satu? `npm run dev:backend` atau
-`npm run dev:frontend`.
+Mau satu terminal saja? `npm run dev:all` menjalankan keduanya sekaligus
+(output diberi prefix `[backend]` dan `[frontend]`).
 
 ### 6. Login
 

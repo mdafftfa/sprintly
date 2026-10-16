@@ -170,7 +170,7 @@ curl http://localhost:5000/api/health
 Catatan:
 
 - Build context Docker ada di **root monorepo**, bukan `backend/` — dependency backend di-install lewat npm workspaces dari `package-lock.json` root (lihat `backend/Dockerfile`). Jalankan `docker compose` dari root.
-- Frontend **tidak** di-containerize. Biarkan Vite jalan manual di host (`npm run dev:frontend` dari root) supaya hot-reload tetap cepat.
+- Frontend **tidak** di-containerize. Biarkan Vite jalan manual di host (`npm run dev` dari root) supaya hot-reload tetap cepat.
 - Migrasi dijalankan otomatis setiap container backend start (`npx prisma migrate deploy`), jadi tidak perlu jalanin `prisma migrate dev` manual untuk setup Docker.
 - `DATABASE_URL` di `backend/.env` menunjuk ke PostgreSQL host (`localhost`). Di dalam container, nilai itu di-override oleh `docker-compose.yml` supaya menunjuk ke service `db`.
 - PostgreSQL container di-publish ke `127.0.0.1:5433` (bukan 5432) supaya tidak bentrok dengan PostgreSQL yang sudah jalan di host. Ubah lewat env `POSTGRES_HOST_PORT` kalau perlu.

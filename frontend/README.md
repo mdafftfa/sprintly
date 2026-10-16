@@ -12,7 +12,9 @@ React + Vite + Tailwind CSS dengan drag-and-drop board.
 cd ..
 npm run setup          # npm install + generate Prisma Client (sekali)
 cp frontend/.env.example frontend/.env   # edit kalau API URL berbeda
-npm run dev:frontend   # atau `npm run dev` untuk backend + frontend sekaligus
+npm run dev            # frontend di http://localhost:5173
+# backend-nya jalan terpisah: `npm run server`
+# atau `npm run dev:all` kalau mau keduanya dalam satu terminal
 ```
 
 Frontend berjalan di `http://localhost:5173`.
