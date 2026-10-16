@@ -1,0 +1,32 @@
+{
+  "name": "agsatu-task-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo AGSATU Task Manager — REST API (Express + Prisma) dan web app (React + Vite)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "setup": "npm install && npm run prisma:generate",
+    "dev": "concurrently -k -n backend,frontend -c cyan,magenta \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "start": "npm run start -w backend",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:toggle": "bash scripts/toggle-test.sh",
+    "prisma:generate": "npm run prisma:generate -w backend",
+    "prisma:migrate": "npm run prisma:migrate -w backend",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy -w backend",
+    "prisma:studio": "npm run prisma:studio -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "db:reset": "npm run db:reset -w backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

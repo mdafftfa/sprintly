@@ -14,25 +14,51 @@ Aplikasi task manager mirip Trello/ClickUp dengan integrasi Gitea internal perus
 | Auth      | JWT + bcrypt                              |
 | Integrasi | Gitea REST API (https://gitea.agsatu.net) |
 
-## Struktur Proyek
+## Struktur Proyek (monorepo npm workspaces)
+
+Satu repository, satu `package.json` root, dua workspace (`backend` + `frontend`).
+Dependency di-install **sekali dari root** lalu di-hoist ke `node_modules` root —
+tidak ada lagi `npm install` terpisah di tiap folder, dan hanya ada satu
+`package-lock.json` untuk seluruh repo.
 
 ```
 proyek-kp/
-├── backend/          # Express REST API + Prisma
-│   ├── prisma/       # Schema & seed
+├── package.json      # Workspace root: daftar workspace + script orkestrasi
+├── package-lock.json # Satu lockfile untuk seluruh repo
+├── docker-compose.yml
+├── scripts/          # Harness uji (toggle-test.sh)
+├── backend/          # workspace: Express REST API + Prisma
+│   ├── prisma/       # Schema, migrasi & seed
 │   └── src/          # Routes, controllers, services, middlewares
-├── frontend/         # React + Vite + Tailwind
-│   └── src/          # Components, pages, contexts, services
-└── README.md         # File ini
+└── frontend/         # workspace: React + Vite + Tailwind
+    └── src/          # Components, pages, contexts, services
 ```
+
+### Perintah dari root
+
+| Perintah                             | Fungsi                                                      |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `npm install`                        | Install dependency semua workspace sekaligus                 |
+| `npm run setup`                      | `npm install` + generate Prisma Client (jalankan setelah clone) |
+| `npm run dev`                        | Backend (`:5000`) + frontend (`:5173`) jalan bareng          |
+| `npm run dev:backend` / `dev:frontend` | Jalankan salah satu saja                                   |
+| `npm run build`                      | Build frontend ke `frontend/dist`                            |
+| `npm test`                           | Test backend (Jest) — butuh PostgreSQL                       |
+| `npm run test:toggle`                | Uji toggle board di headless Chrome                          |
+| `npm run db:seed` / `db:reset`       | Seed / reset database backend                                |
+| `npm run prisma:migrate` / `prisma:studio` | Migrasi / Prisma Studio di workspace backend          |
+
+Perintah menyasar satu workspace langsung juga bisa, mis. `npm run dev -w backend`.
+Script di dalam folder workspace (`cd backend && npm run dev`) tetap jalan seperti
+biasa, tapi perintah root lebih disarankan supaya konsisten.
 
 ## Quick Start (dari nol)
 
 ### Prasyarat
 
 - Node.js 18+
+- npm 8+ (repo ini memakai npm workspaces, jadi jangan pakai yarn/pnpm)
 - PostgreSQL 14+ berjalan lokal
-- npm atau yarn
 
 ### 1. Clone / Masuk ke folder proyek
 
@@ -40,32 +66,43 @@ proyek-kp/
 cd proyek-kp
 ```
 
-### 2. Setup Backend
+### 2. Install dependency (sekali untuk semua workspace)
 
 ```bash
-cd backend
-npm install
-cp .env.example .env
-# Edit .env: isi DATABASE_URL, JWT_SECRET, PAT_ENCRYPTION_KEY
-npx prisma migrate dev --name init
-npm run db:seed
+npm run setup      # npm install + generate Prisma Client
+```
+
+Semua dependency masuk ke `node_modules` root dan dipakai bareng kedua workspace,
+jadi tidak perlu `npm install` lagi di dalam `backend/` atau `frontend/`.
+
+### 3. Konfigurasi environment
+
+```bash
+cp backend/.env.example backend/.env     # isi DATABASE_URL, JWT_SECRET, PAT_ENCRYPTION_KEY
+cp frontend/.env.example frontend/.env   # VITE_API_URL (default sudah benar untuk dev)
+```
+
+### 4. Siapkan database
+
+```bash
+npm run prisma:migrate   # terapkan semua migrasi yang ada
+npm run db:seed          # data awal (opsional)
+```
+
+Kalau sedang membuat migrasi **baru**, jalankan dari folder workspace-nya:
+`cd backend && npx prisma migrate dev --name <nama-migrasi>`.
+
+### 5. Jalankan aplikasi
+
+```bash
 npm run dev
 ```
 
-Backend berjalan di `http://localhost:5000`.
+Satu perintah menjalankan dua proses: backend di `http://localhost:5000` dan
+frontend di `http://localhost:5173`. Mau satu-satu? `npm run dev:backend` atau
+`npm run dev:frontend`.
 
-### 3. Setup Frontend
-
-```bash
-cd ../frontend
-npm install
-cp .env.example .env
-npm run dev
-```
-
-Frontend berjalan di `http://localhost:5173`.
-
-### 4. Login
+### 6. Login
 
 Gunakan akun seed:
 

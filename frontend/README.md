@@ -2,13 +2,17 @@
 
 React + Vite + Tailwind CSS dengan drag-and-drop board.
 
+> Folder ini adalah workspace dari monorepo di root repo. Dependency di-install
+> dari root (`npm install` / `npm run setup`) dan di-hoist ke `node_modules`
+> root — tidak perlu `npm install` di dalam folder ini.
+
 ## Setup
 
 ```bash
-npm install
-cp .env.example .env
-# Edit .env jika API URL berbeda
-npm run dev
+cd ..
+npm run setup          # npm install + generate Prisma Client (sekali)
+cp frontend/.env.example frontend/.env   # edit kalau API URL berbeda
+npm run dev:frontend   # atau `npm run dev` untuk backend + frontend sekaligus
 ```
 
 Frontend berjalan di `http://localhost:5173`.

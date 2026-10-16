@@ -1,6 +1,6 @@
 # docker-compose.yml
 # Setup development lokal: PostgreSQL + backend.
-# Frontend TIDAK di-containerize — jalankan manual di host (`npm run dev`).
+# Frontend TIDAK di-containerize — jalankan manual di host (`npm run dev` dari root).
 #
 # Semua konfigurasi rahasia tetap dibaca dari backend/.env (env_file).
 # File ini hanya berisi nama variabel, bukan nilai credential.
@@ -35,8 +35,11 @@ services:
       retries: 10
 
   backend:
+    # Context di root monorepo: dependency backend di-install lewat npm
+    # workspaces dari lockfile root (lihat backend/Dockerfile).
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: agsatu-backend
     depends_on:
       db:
@@ -52,9 +55,9 @@ services:
       - "${BACKEND_PORT:-5000}:5000"
     volumes:
       # Avatar hasil upload tetap tersimpan di host
-      - ./backend/uploads:/app/uploads
+      - ./backend/uploads:/app/backend/uploads
     # Migrasi otomatis (idempotent) sebelum server dijalankan
-    command: sh -c "npx prisma migrate deploy && npm start"
+    command: sh -c "npm run prisma:migrate:deploy && npm start"
 
 volumes:
   db_data:

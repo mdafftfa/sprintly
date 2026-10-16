@@ -15,6 +15,11 @@ dotenv.config({ path: path.join(backendRoot, ".env") });
 
 const { getTestDatabaseUrl, maskDatabaseUrl } = require("./testDatabase");
 
+// Dependency di monorepo ini di-hoist ke node_modules root, jadi CLI prisma
+// tidak selalu ada di backend/node_modules/.bin. Resolve lewat Node supaya
+// test tetap jalan baik dependency-nya hoisted maupun tidak.
+const prismaCli = require.resolve("prisma/build/index.js");
+
 module.exports = async () => {
   const testDatabaseUrl = getTestDatabaseUrl();
   console.log(
@@ -22,8 +27,8 @@ module.exports = async () => {
   );
 
   execFileSync(
-    path.join(backendRoot, "node_modules", ".bin", "prisma"),
-    ["db", "push", "--skip-generate"],
+    process.execPath,
+    [prismaCli, "db", "push", "--skip-generate"],
     {
       cwd: backendRoot,
       env: { ...process.env, DATABASE_URL: testDatabaseUrl },

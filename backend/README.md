@@ -26,6 +26,10 @@ REST API untuk aplikasi task manager (Trello-like) dengan integrasi Gitea, diban
 
 ## Struktur Folder
 
+> Folder ini adalah salah satu workspace dari monorepo di root repo. Dependency
+di-install dari **root** (`npm install` / `npm run setup`) dan di-hoist ke
+`node_modules` root — jangan jalankan `npm install` di dalam folder ini.
+
 ```
 backend/
 ├── prisma/
@@ -45,12 +49,18 @@ backend/
 
 ## Setup dari Nol
 
-### 1. Install dependency
+### 1. Install dependency (dari root repo)
+
+Semua dependency (backend + frontend) di-install sekali dari root monorepo:
 
 ```bash
-cd backend
-npm install
+# dijalankan dari root repo (folder yang memuat package.json root)
+npm run setup    # npm install + generate Prisma Client
 ```
+
+Dependency backend ikut ter-install lewat npm workspaces ke `node_modules` root,
+jadi tidak perlu `npm install` terpisah di folder ini. Langkah-langkah di bawah
+ini dijalankan dari dalam folder `backend/`.
 
 ### 2. Siapkan database PostgreSQL
 
@@ -159,7 +169,8 @@ curl http://localhost:5000/api/health
 
 Catatan:
 
-- Frontend **tidak** di-containerize. Biarkan Vite jalan manual di host (`cd frontend && npm run dev`) supaya hot-reload tetap cepat.
+- Build context Docker ada di **root monorepo**, bukan `backend/` — dependency backend di-install lewat npm workspaces dari `package-lock.json` root (lihat `backend/Dockerfile`). Jalankan `docker compose` dari root.
+- Frontend **tidak** di-containerize. Biarkan Vite jalan manual di host (`npm run dev:frontend` dari root) supaya hot-reload tetap cepat.
 - Migrasi dijalankan otomatis setiap container backend start (`npx prisma migrate deploy`), jadi tidak perlu jalanin `prisma migrate dev` manual untuk setup Docker.
 - `DATABASE_URL` di `backend/.env` menunjuk ke PostgreSQL host (`localhost`). Di dalam container, nilai itu di-override oleh `docker-compose.yml` supaya menunjuk ke service `db`.
 - PostgreSQL container di-publish ke `127.0.0.1:5433` (bukan 5432) supaya tidak bentrok dengan PostgreSQL yang sudah jalan di host. Ubah lewat env `POSTGRES_HOST_PORT` kalau perlu.
