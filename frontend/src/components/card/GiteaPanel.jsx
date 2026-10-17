@@ -149,9 +149,9 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
               title="Sinkronkan"
             >
               {syncing ? (
-                <Loader2 size={14} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <RefreshCw size={14} />
+                <RefreshCw size={16} />
               )}
             </button>
           )}
@@ -162,7 +162,7 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
             }}
             className="btn-primary p-1.5 text-xs"
           >
-            <Link2 size={14} />
+            <Link2 size={16} />
           </button>
         </div>
       </div>
@@ -205,7 +205,7 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
                 <div className="mt-2">
                   {issuesLoading ? (
                     <div className="flex items-center gap-2 text-xs text-slate-400">
-                      <Loader2 size={12} className="animate-spin" /> Memuat
+                      <Loader2 size={16} className="animate-spin" /> Memuat
                       issue...
                     </div>
                   ) : issues.length === 0 ? (
@@ -246,7 +246,7 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
 
       {links.length === 0 ? (
         <p className="text-center text-sm text-slate-400">
-          Belum ada link. Klik tombol link untuk menghubungkan ke issue Gitea.
+          Belum ada link. Tautkan card ini ke issue Gitea.
         </p>
       ) : (
         <div className="space-y-2">
@@ -255,9 +255,9 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
               key={link.id}
               className="flex items-center gap-2 rounded-lg border border-slate-200 p-2.5"
             >
-              <GitBranch size={14} className="shrink-0 text-slate-400" />
+              <GitBranch size={16} className="shrink-0 text-slate-400" />
               <div className="flex-1 min-w-0">
-                <p className="truncate text-sm font-medium text-slate-700">
+                <p className="truncate font-mono tabular-nums text-sm font-medium text-slate-700">
                   {link.giteaRepoOwner}/{link.giteaRepoName}#{link.giteaIssueId}
                 </p>
                 <p className="truncate text-xs text-slate-400">
@@ -273,13 +273,13 @@ export default function GiteaPanel({ cardId, links = [], onReload }) {
                 rel="noreferrer"
                 className="btn-ghost p-1"
               >
-                <ExternalLink size={12} />
+                <ExternalLink size={16} />
               </a>
               <button
                 onClick={() => unlink(link.id)}
                 className="btn-ghost p-1 text-red-500 hover:bg-red-50"
               >
-                <AlertCircle size={12} />
+                <AlertCircle size={16} />
               </button>
             </div>
           ))}

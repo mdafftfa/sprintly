@@ -67,14 +67,14 @@ export default function CommentList({ cardId, comments = [], onReload }) {
           disabled={posting || !content.trim()}
           className="btn-primary self-end px-3"
         >
-          <Send size={14} />
+          <Send size={16} />
         </button>
       </form>
 
       <div className="space-y-3">
         {comments.length === 0 && (
           <p className="text-center text-sm text-slate-400">
-            Belum ada komentar
+            Belum ada komentar. Tulis komentar pertama di bawah.
           </p>
         )}
         {comments.map((c) => (
@@ -85,7 +85,7 @@ export default function CommentList({ cardId, comments = [], onReload }) {
                 <span className="min-w-0 truncate text-sm font-medium text-slate-700">
                   {c.user?.name}
                 </span>
-                <span className="shrink-0 text-xs text-slate-400">
+                <span className="shrink-0 font-mono tabular-nums text-xs text-slate-400">
                   {formatDistanceToNow(new Date(c.createdAt), {
                     addSuffix: true,
                     locale: id,
@@ -98,7 +98,7 @@ export default function CommentList({ cardId, comments = [], onReload }) {
                     className="ml-auto text-slate-300 hover:text-red-500"
                     title="Hapus komentar"
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={16} />
                   </button>
                 )}
               </div>

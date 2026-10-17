@@ -142,7 +142,9 @@ export default function ImportIssuesModal({
                   checked={selectedNumbers.includes(issue.number)}
                   onChange={() => toggleIssue(issue.number)}
                 />
-                <span className="text-slate-400">#{issue.number}</span>
+                <span className="font-mono tabular-nums text-xs text-slate-400">
+                  #{issue.number}
+                </span>
                 <span className="truncate text-slate-700">{issue.title}</span>
               </label>
             ))}
@@ -154,7 +156,7 @@ export default function ImportIssuesModal({
             disabled={selectedNumbers.length === 0 || !targetListId}
             className="w-full"
           >
-            <Download size={14} /> Import{" "}
+            <Download size={16} /> Import{" "}
             {selectedNumbers.length > 0 && `(${selectedNumbers.length})`}
           </Button>
         </div>

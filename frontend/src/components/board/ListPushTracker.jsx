@@ -56,7 +56,7 @@ export default function ListPushTracker({ listId }) {
           className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-600"
         >
           <RefreshCw
-            size={10}
+            size={16}
             className={loading ? "animate-spin" : undefined}
           />
         </button>
@@ -64,7 +64,7 @@ export default function ListPushTracker({ listId }) {
 
       {loading && (
         <div className="flex items-center gap-1.5 px-0.5 py-1 text-[11px] text-slate-400">
-          <Loader2 size={11} className="animate-spin" /> Memuat...
+          <Loader2 size={16} className="animate-spin" /> Memuat...
         </div>
       )}
 
@@ -72,11 +72,9 @@ export default function ListPushTracker({ listId }) {
 
       {!loading && !error && entries?.length === 0 && (
         <div className="rounded-md border border-dashed border-slate-300 bg-white/70 p-2">
-          <p className="text-[11px] font-medium text-slate-600">
-            Belum ada aktivitas tercatat.
-          </p>
-          <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-            Commit yang menyebut nomor issue akan muncul di sini, misalnya:
+          <p className="text-[11px] leading-relaxed text-slate-600">
+            Belum ada aktivitas. Commit yang menyebut nomor issue akan muncul di
+            sini, misalnya:
           </p>
           <pre className="mt-1 overflow-x-auto rounded bg-slate-900 p-1.5 text-[10px] text-slate-100">
             <code>{`git commit -m "fix: validasi login (#12)"`}</code>
@@ -93,14 +91,14 @@ export default function ListPushTracker({ listId }) {
             <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
               <span className="flex min-w-0 items-center gap-1 font-medium text-slate-600">
                 {entry.source === "pull_request" ? (
-                  <GitPullRequest size={10} className="shrink-0" />
+                  <GitPullRequest size={16} className="shrink-0" />
                 ) : (
-                  <GitCommit size={10} className="shrink-0" />
+                  <GitCommit size={16} className="shrink-0" />
                 )}
                 <span className="shrink-0 rounded bg-slate-100 px-1 py-0.5 text-[9px] font-semibold uppercase text-slate-500">
                   {entry.source === "pull_request" ? "PR" : "commit"}
                 </span>
-                <span className="truncate font-mono">
+                <span className="truncate font-mono tabular-nums">
                   {entry.source === "pull_request"
                     ? `#${String(entry.refKey).replace("pr-", "")}`
                     : String(entry.refKey).slice(0, 7)}
@@ -111,7 +109,7 @@ export default function ListPushTracker({ listId }) {
                   </span>
                 )}
               </span>
-              <span className="shrink-0">
+              <span className="shrink-0 font-mono tabular-nums">
                 {formatDistanceToNow(new Date(entry.createdAt), {
                   addSuffix: true,
                   locale: idLocale,
@@ -129,7 +127,7 @@ export default function ListPushTracker({ listId }) {
               {entry.issueNumbers?.map((n) => (
                 <span
                   key={n}
-                  className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700"
+                  className="rounded bg-brand-50 px-1.5 py-0.5 font-mono tabular-nums text-[10px] font-medium text-brand-700"
                 >
                   #{n}
                 </span>
@@ -140,7 +138,7 @@ export default function ListPushTracker({ listId }) {
                   className="inline-flex max-w-full items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700"
                   title="Item checklist ini ditandai selesai otomatis"
                 >
-                  <Zap size={9} className="shrink-0" />
+                  <Zap size={16} className="shrink-0" />
                   <span className="truncate">{item.content}</span>
                 </span>
               ))}
@@ -161,7 +159,7 @@ export default function ListPushTracker({ listId }) {
                   rel="noreferrer"
                   className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-medium text-brand-600 hover:underline"
                 >
-                  Lihat <ExternalLink size={9} />
+                  Lihat <ExternalLink size={16} />
                 </a>
               )}
             </div>

@@ -75,7 +75,7 @@ export default function PendingInvites() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] origin-top-right animate-slide-in rounded-xl border border-slate-200 bg-white shadow-pop">
+        <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] origin-top-right animate-slide-in rounded-lg border border-slate-200 bg-white shadow-pop">
           <div className="border-b border-slate-100 px-3 py-2">
             <p className="text-sm font-semibold text-slate-700">
               Undangan Workspace
@@ -112,7 +112,7 @@ export default function PendingInvites() {
                     }
                     className="mt-2 flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
                   >
-                    <Eye size={12} /> Lihat workspace
+                    <Eye size={16} /> Lihat workspace
                   </button>
                   {previewId === inv.id && (
                     <div className="mt-2 rounded-md bg-slate-50 px-2.5 py-2 text-xs text-slate-600">
@@ -132,9 +132,9 @@ export default function PendingInvites() {
                       className="flex flex-1 items-center justify-center gap-1 rounded-md bg-brand-600 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
                     >
                       {processingId === inv.id ? (
-                        <Loader2 size={12} className="animate-spin" />
+                        <Loader2 size={16} className="animate-spin" />
                       ) : (
-                        <Check size={12} />
+                        <Check size={16} />
                       )}
                       Terima
                     </button>
@@ -143,7 +143,7 @@ export default function PendingInvites() {
                       disabled={processingId === inv.id}
                       className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                     >
-                      <X size={12} /> Tolak
+                      <X size={16} /> Tolak
                     </button>
                   </div>
                 </div>

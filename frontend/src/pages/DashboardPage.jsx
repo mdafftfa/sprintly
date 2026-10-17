@@ -37,25 +37,6 @@ const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
 const plural = (count, singular, pluralForm) =>
   Number(count) === 1 ? singular : pluralForm;
 
-// Warna aksen workspace diturunkan dari namanya supaya tiap workspace punya
-// identitas visual yang konsisten tanpa perlu simpan warna di database.
-const WORKSPACE_GRADIENTS = [
-  "from-brand-500 to-brand-700",
-  "from-purple-500 to-purple-700",
-  "from-emerald-500 to-emerald-700",
-  "from-orange-500 to-orange-700",
-  "from-pink-500 to-pink-700",
-  "from-cyan-500 to-cyan-700",
-];
-
-const gradientFor = (value = "") => {
-  let hash = 0;
-  for (let i = 0; i < value.length; i++) {
-    hash = value.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return WORKSPACE_GRADIENTS[Math.abs(hash) % WORKSPACE_GRADIENTS.length];
-};
-
 const initialsOf = (name = "") =>
   name
     .trim()
@@ -66,22 +47,22 @@ const initialsOf = (name = "") =>
     .toUpperCase() || "?";
 
 const STAT_TONES = {
-  brand: "bg-brand-50 text-brand-600",
-  purple: "bg-purple-50 text-purple-600",
-  emerald: "bg-emerald-50 text-emerald-600",
-  orange: "bg-orange-50 text-orange-600",
+  brand: "text-brand-600",
+  purple: "text-slate-500",
+  emerald: "text-slate-500",
+  orange: "text-slate-500",
 };
 
 function StatCard({ icon: Icon, label, value, tone = "brand" }) {
   return (
     <div className="card flex items-center gap-3 p-3.5 sm:p-4">
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${STAT_TONES[tone]}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center ${STAT_TONES[tone]}`}
       >
-        <Icon size={17} />
+        <Icon size={16} />
       </span>
       <div className="min-w-0">
-        <p className="text-lg font-bold leading-tight text-slate-900 sm:text-xl">
+        <p className="text-lg font-semibold leading-tight text-slate-900 sm:text-xl">
           {value}
         </p>
         <p className="truncate text-xs text-slate-500">{label}</p>
@@ -620,12 +601,12 @@ export default function DashboardPage() {
         <Skeleton className="mt-2 h-4 w-64" />
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[68px]" rounded="rounded-xl" />
+            <Skeleton key={i} className="h-[68px]" rounded="rounded-lg" />
           ))}
         </div>
         <div className="mt-6 space-y-5">
           {[0, 1].map((i) => (
-            <Skeleton key={i} className="h-56" rounded="rounded-xl" />
+            <Skeleton key={i} className="h-56" rounded="rounded-lg" />
           ))}
         </div>
       </div>
@@ -635,8 +616,8 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Halo, {firstName} 👋
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Halo, {firstName}
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
             Kelola workspace dan board kamu di satu tempat
@@ -680,7 +661,7 @@ export default function DashboardPage() {
       {workspaces.length > 0 && (
         <div className="relative mb-5 max-w-md">
           <Search
-            size={15}
+            size={16}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
           />
           <input
@@ -696,31 +677,30 @@ export default function DashboardPage() {
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
               aria-label="Bersihkan pencarian"
             >
-              <X size={14} />
+              <X size={16} />
             </button>
           )}
         </div>
       )}
 
       {workspaces.length === 0 ? (
-        <div className="flex animate-fade-in flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
-            <FolderKanban size={26} />
+        <div className="flex animate-fade-in flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
+          <div className="flex h-14 w-14 items-center justify-center text-slate-300">
+            <FolderKanban size={16} />
           </div>
-          <h2 className="mt-4 text-base font-semibold text-slate-800">
+          <h2 className="mt-4 text-base font-semibold tracking-tight text-slate-800">
             Belum ada workspace
           </h2>
           <p className="mt-1 max-w-sm text-sm text-slate-500">
-            Workspace menampung board dan anggota tim kamu. Buat yang pertama
-            untuk mulai mengelola tugas.
+            Buat workspace pertama untuk mulai mengelola tugas.
           </p>
           <Button onClick={() => setShowWorkspaceModal(true)} className="mt-5">
             <Plus size={16} /> Buat Workspace
           </Button>
         </div>
       ) : filteredWorkspaces.length === 0 ? (
-        <div className="flex animate-fade-in flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 px-6 py-16 text-center">
-          <Search size={28} className="text-slate-300" />
+        <div className="flex animate-fade-in flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-6 py-16 text-center">
+          <Search size={16} className="text-slate-300" />
           <p className="mt-3 text-sm text-slate-500">
             Tidak ada workspace atau board yang cocok dengan{" "}
             <span className="font-medium text-slate-700">"{query}"</span>.
@@ -745,15 +725,13 @@ export default function DashboardPage() {
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
                   <div className="flex min-w-0 gap-3">
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-white shadow-sm ${gradientFor(
-                        ws.name,
-                      )}`}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-200 text-sm font-semibold text-slate-700"
                     >
                       {initialsOf(ws.name)}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-base font-semibold text-slate-900">
+                        <h2 className="truncate text-base font-semibold tracking-tight text-slate-900">
                           {ws.name}
                         </h2>
                         <Badge color={ROLE_BADGE_COLOR[ws.role] || "slate"}>
@@ -770,11 +748,11 @@ export default function DashboardPage() {
                           onClick={() => openMembersModal(ws)}
                           className="flex items-center gap-1 rounded py-1 transition hover:text-brand-600"
                         >
-                          <Users size={12} /> {ws._count?.members || 0}{" "}
+                          <Users size={16} /> {ws._count?.members || 0}{" "}
                           {plural(ws._count?.members, "member", "members")}
                         </button>
                         <span className="flex items-center gap-1">
-                          <LayoutGrid size={12} /> {ws._count?.boards || 0}{" "}
+                          <LayoutGrid size={16} /> {ws._count?.boards || 0}{" "}
                           {plural(ws._count?.boards, "board", "boards")}
                         </span>
                         <button
@@ -782,7 +760,7 @@ export default function DashboardPage() {
                           className="flex min-w-0 items-center gap-1 rounded py-1 transition hover:text-brand-600"
                         >
                           <GitBranch
-                            size={12}
+                            size={16}
                             className={`shrink-0 ${
                               ws.giteaRepoOwner ? "text-emerald-500" : ""
                             }`}
@@ -802,14 +780,14 @@ export default function DashboardPage() {
                       variant="secondary"
                       onClick={() => navigate(`/wiki/${ws.id}`)}
                     >
-                      <FileText size={14} /> Wiki
+                      <FileText size={16} /> Wiki
                     </Button>
                     {canManage && (
                       <Button
                         variant="secondary"
                         onClick={() => openMembersModal(ws)}
                       >
-                        <UserPlus size={14} /> Member
+                        <UserPlus size={16} /> Member
                       </Button>
                     )}
                     <Button
@@ -819,14 +797,14 @@ export default function DashboardPage() {
                         setShowBoardModal(true);
                       }}
                     >
-                      <Plus size={14} /> Board
+                      <Plus size={16} /> Board
                     </Button>
                     {canManage && (
                       <IconButton
                         title="Edit workspace"
                         onClick={() => openEditModal(ws)}
                       >
-                        <Pencil size={15} />
+                        <Pencil size={16} />
                       </IconButton>
                     )}
                     {ws.role === "owner" && (
@@ -837,9 +815,9 @@ export default function DashboardPage() {
                         className="hover:bg-red-50 hover:text-red-600"
                       >
                         {deletingWorkspaceId === ws.id ? (
-                          <Loader2 size={15} className="animate-spin" />
+                          <Loader2 size={16} className="animate-spin" />
                         ) : (
-                          <Trash2 size={15} />
+                          <Trash2 size={16} />
                         )}
                       </IconButton>
                     )}
@@ -852,14 +830,14 @@ export default function DashboardPage() {
                       {ws.boards.map((board) => (
                         <div
                           key={board.id}
-                          className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white p-3.5 pl-4 shadow-sm transition duration-200 ease-smooth hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-card-hover"
+                          className="group relative flex items-center gap-3 overflow-hidden rounded-lg border border-slate-200 bg-white p-3.5 pl-4 transition duration-200 hover:border-slate-400"
                         >
                           <span
                             className="absolute inset-y-0 left-0 w-1"
                             style={{ backgroundColor: board.color }}
                           />
                           <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white shadow-sm"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold text-white"
                             style={{ backgroundColor: board.color }}
                           >
                             {board.title.slice(0, 2).toUpperCase()}
@@ -870,7 +848,7 @@ export default function DashboardPage() {
                                 aksi jadi nested di dalam <a> (HTML invalid). */}
                             <Link
                               to={`/board/${board.id}`}
-                              className="block truncate text-sm font-semibold text-slate-800 transition-colors after:absolute after:inset-0 after:rounded-xl group-hover:text-brand-700"
+                              className="block truncate text-sm font-semibold text-slate-800 transition-colors after:absolute after:inset-0 after:rounded-lg group-hover:text-brand-700"
                             >
                               {board.title}
                             </Link>
@@ -890,7 +868,7 @@ export default function DashboardPage() {
                                   aria-label={`Edit board ${board.title}`}
                                   className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                                 >
-                                  <Pencil size={13} />
+                                  <Pencil size={16} />
                                 </button>
                                 <button
                                   type="button"
@@ -902,17 +880,17 @@ export default function DashboardPage() {
                                 >
                                   {deletingBoardId === board.id ? (
                                     <Loader2
-                                      size={13}
+                                      size={16}
                                       className="animate-spin"
                                     />
                                   ) : (
-                                    <Trash2 size={13} />
+                                    <Trash2 size={16} />
                                   )}
                                 </button>
                               </>
                             )}
                             <ArrowRight
-                              size={15}
+                              size={16}
                               className="ml-0.5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500"
                             />
                           </div>
@@ -926,14 +904,15 @@ export default function DashboardPage() {
                         setSelectedWorkspaceId(ws.id);
                         setShowBoardModal(true);
                       }}
-                      className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 py-6 text-center transition hover:border-brand-300 hover:bg-brand-50/40"
+                      className="flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-200 py-6 text-center transition hover:border-slate-400"
                     >
-                      <LayoutGrid size={20} className="text-slate-300" />
+                      <LayoutGrid size={16} className="text-slate-300" />
                       <p className="mt-2 text-sm text-slate-500">
-                        Belum ada board di workspace ini
+                        Belum ada board. Tambahkan board pertama di workspace
+                        ini.
                       </p>
                       <span className="mt-0.5 text-xs font-medium text-brand-600">
-                        + Buat board pertama
+                        Buat board pertama
                       </span>
                     </button>
                   )}
@@ -1174,9 +1153,9 @@ export default function DashboardPage() {
                       }
                     >
                       {removingUserId === m.userId ? (
-                        <Loader2 size={14} className="animate-spin" />
+                        <Loader2 size={16} className="animate-spin" />
                       ) : (
-                        <X size={14} />
+                        <X size={16} />
                       )}
                     </button>
                   )}
@@ -1217,7 +1196,7 @@ export default function DashboardPage() {
                       <div className="absolute z-10 mt-1 w-full origin-top animate-slide-in rounded-lg border border-slate-200 bg-white shadow-pop">
                         {searchingInvite ? (
                           <div className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400">
-                            <Loader2 size={12} className="animate-spin" />{" "}
+                            <Loader2 size={16} className="animate-spin" />{" "}
                             Mencari...
                           </div>
                         ) : inviteResults.length === 0 ? (
@@ -1266,7 +1245,7 @@ export default function DashboardPage() {
                     loading={inviting}
                     disabled={!inviteForm.email}
                   >
-                    <UserPlus size={14} /> Undang
+                    <UserPlus size={16} /> Undang
                   </Button>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-400">
@@ -1288,7 +1267,7 @@ export default function DashboardPage() {
         {giteaRepoWorkspace?.giteaRepoOwner ? (
           <div>
             <div className="mb-4 flex items-center gap-3 rounded-lg border border-slate-200 p-3">
-              <GitBranch size={18} className="shrink-0 text-slate-400" />
+              <GitBranch size={16} className="shrink-0 text-slate-400" />
               <div className="min-w-0 flex-1">
                 <p className="break-all text-sm font-medium text-slate-700">
                   {giteaRepoWorkspace.giteaRepoOwner}/
@@ -1325,7 +1304,7 @@ export default function DashboardPage() {
             </p>
             {reposLoading ? (
               <div className="flex items-center gap-2 py-4 text-sm text-slate-400">
-                <Loader2 size={14} className="animate-spin" /> Memuat daftar
+                <Loader2 size={16} className="animate-spin" /> Memuat daftar
                 repo dari Gitea...
               </div>
             ) : reposError ? (
@@ -1351,7 +1330,7 @@ export default function DashboardPage() {
               disabled={!selectedRepoFullName}
               className="w-full"
             >
-              <Link2 size={14} /> Hubungkan Repo
+              <Link2 size={16} /> Hubungkan Repo
             </Button>
           </form>
         )}

@@ -10,8 +10,7 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
     overflow-wrap: break-word;
     -webkit-tap-highlight-color: transparent;
   }
@@ -30,60 +29,41 @@
 
 @layer components {
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition duration-150 ease-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow active:shadow-none;
+    @apply btn bg-slate-900 text-white hover:bg-slate-800;
   }
   .btn-secondary {
-    @apply btn border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 active:shadow-none;
+    @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100;
   }
   .btn-danger {
-    @apply btn bg-red-600 text-white shadow-sm hover:bg-red-700 active:shadow-none;
+    @apply btn bg-red-600 text-white hover:bg-red-700;
   }
   .btn-ghost {
     @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
   }
 
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition duration-150 placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition duration-150 placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25;
   }
   .label {
     @apply mb-1.5 block text-sm font-medium text-slate-700;
   }
   .card {
-    @apply rounded-xl border border-slate-200 bg-white p-4 shadow-card transition-shadow duration-200;
+    @apply rounded-lg border border-slate-200 bg-white p-4;
   }
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-slate-900/5;
+    @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium;
+  }
+  .mono-id {
+    @apply font-mono text-xs tabular-nums;
   }
 
-  /* Skeleton loading: blok abu dengan kilau bergerak. */
+  /* Skeleton loading: blok abu rata dengan denyut halus. */
   .skeleton {
-    @apply relative overflow-hidden rounded-md bg-slate-200/80;
+    @apply relative animate-pulse overflow-hidden rounded-md bg-slate-200/80;
   }
-  .skeleton::after {
-    content: '';
-    @apply absolute inset-0 -translate-x-full;
-    background-image: linear-gradient(
-      90deg,
-      transparent,
-      rgb(255 255 255 / 0.65),
-      transparent
-    );
-    animation: shimmer 1.6s infinite;
-  }
-}
-
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-/* Tombol agak membal saat ditekan — umpan balik halus tanpa menggeser layout. */
-.btn:not(:disabled):active {
-  transform: scale(0.97);
 }
 
 /* Tinggi shell aplikasi. Pakai dvh supaya header/footer nggak ketutup

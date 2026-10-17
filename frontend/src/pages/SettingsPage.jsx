@@ -92,14 +92,16 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
-      <h1 className="mb-1 text-xl font-bold text-slate-900 sm:text-2xl">Pengaturan</h1>
+      <h1 className="mb-1 text-xl font-semibold tracking-tight text-slate-900">Pengaturan</h1>
       <p className="mb-6 text-sm text-slate-500 sm:mb-8">
         Kelola akun dan integrasi Gitea kamu
       </p>
 
       {/* Profile Section */}
       <div className="mb-6 card">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800">Profil</h2>
+        <h2 className="mb-4 text-base font-semibold tracking-tight text-slate-800">
+          Profil
+        </h2>
 
         <div className="mb-5">
           <label className="label">Foto Profil</label>
@@ -129,12 +131,12 @@ export default function SettingsPage() {
       {/* Gitea Section */}
       <div className="card">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-800">
+          <h2 className="text-base font-semibold tracking-tight text-slate-800">
             Integrasi Gitea
           </h2>
           {isConnected ? (
-            <span className="badge bg-green-100 text-green-700">
-              <CheckCircle2 size={12} className="mr-1 inline" /> Terhubung
+            <span className="badge bg-green-50 text-green-700">
+              <CheckCircle2 size={16} className="mr-1 inline" /> Terhubung
             </span>
           ) : (
             <span className="badge bg-slate-100 text-slate-500">Terputus</span>
@@ -165,7 +167,7 @@ export default function SettingsPage() {
               loading={disconnecting}
               className="text-xs"
             >
-              <Unlink size={14} /> Putuskan
+              <Unlink size={16} /> Putuskan
             </Button>
           </div>
         )}

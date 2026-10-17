@@ -70,16 +70,16 @@ export default function GiteaActivityFeed({ boardId }) {
         >
           <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
             <span
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${latestIsRecent ? "bg-green-500 text-white" : "bg-slate-200 text-slate-500"}`}
+              className={`flex h-5 w-5 shrink-0 items-center justify-center ${latestIsRecent ? "text-green-600" : "text-slate-400"}`}
             >
-              <GitCommit size={12} />
+              <GitCommit size={16} />
             </span>
             <span className="truncate">
               Push Terbaru dari Gitea{" "}
               {events.length > 0 && `(${events.length})`}
             </span>
             {latestIsRecent && (
-              <span className="rounded-full bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+              <span className="rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-green-700">
                 Baru
               </span>
             )}
@@ -96,7 +96,7 @@ export default function GiteaActivityFeed({ boardId }) {
             }}
             className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={16} />
           </button>
           <button
             type="button"
@@ -106,7 +106,7 @@ export default function GiteaActivityFeed({ boardId }) {
             aria-label={collapsed ? "Buka riwayat push" : "Tutup riwayat push"}
             className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
           >
-            {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+            {collapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
           </button>
         </span>
       </div>
@@ -115,7 +115,7 @@ export default function GiteaActivityFeed({ boardId }) {
         <div className="max-h-40 overflow-y-auto px-3 pb-2 sm:px-6">
           {loading ? (
             <div className="flex items-center gap-2 py-3 text-xs text-slate-400">
-              <Loader2 size={12} className="animate-spin" /> Memuat...
+              <Loader2 size={16} className="animate-spin" /> Memuat...
             </div>
           ) : (
             <div className="space-y-2">
@@ -126,7 +126,7 @@ export default function GiteaActivityFeed({ boardId }) {
                 return (
                   <div
                     key={ev.id}
-                    className={`rounded-md p-2 text-xs ${isRecent ? "bg-green-100/70 ring-1 ring-green-200" : "bg-slate-50"}`}
+                    className={`rounded-md p-2 text-xs ${isRecent ? "bg-green-50" : "bg-slate-50"}`}
                   >
                     <div className="flex items-center justify-between gap-2 text-slate-500">
                       <span className="min-w-0 truncate font-medium text-slate-700">
@@ -135,12 +135,12 @@ export default function GiteaActivityFeed({ boardId }) {
                           {ev.branch}
                         </span>
                         {isRecent && (
-                          <span className="ml-1 rounded bg-green-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                          <span className="ml-1 rounded bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-green-700">
                             Baru
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0">
+                      <span className="shrink-0 font-mono tabular-nums">
                         {formatDistanceToNow(new Date(ev.createdAt), {
                           addSuffix: true,
                           locale: idLocale,
@@ -150,7 +150,7 @@ export default function GiteaActivityFeed({ boardId }) {
                     <ul className="mt-1 space-y-0.5 text-slate-600">
                       {(ev.commits || []).slice(0, 3).map((c, i) => (
                         <li key={i} className="truncate">
-                          <span className="font-mono text-slate-400">
+                          <span className="font-mono tabular-nums text-slate-400">
                             {c.id}
                           </span>{" "}
                           {c.message} —{" "}

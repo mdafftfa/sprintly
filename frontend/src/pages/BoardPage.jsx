@@ -313,7 +313,7 @@ export default function BoardPage() {
           className="h-4 w-1 shrink-0 rounded"
           style={{ backgroundColor: board.color }}
         />
-        <h1 className="min-w-0 truncate text-base font-semibold text-slate-900 sm:text-lg">
+        <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight text-slate-900">
           {board.title}
         </h1>
       </div>
@@ -324,7 +324,7 @@ export default function BoardPage() {
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
         <div className="relative w-full sm:w-auto">
           <Search
-            size={14}
+            size={16}
             className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
           />
           <input
@@ -382,7 +382,7 @@ export default function BoardPage() {
             onClick={resetFilters}
             className="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-100"
           >
-            <X size={12} /> Reset filter
+            <X size={16} /> Reset filter
           </button>
         )}
 
@@ -399,13 +399,13 @@ export default function BoardPage() {
             title="Cara kerja board & integrasi Gitea"
             className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:flex-none"
           >
-            <HelpCircle size={12} /> Cara kerja
+            <HelpCircle size={16} /> Cara kerja
           </button>
           <button
             onClick={() => setShowImportModal(true)}
             className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:flex-none"
           >
-            <Download size={12} /> Import dari Gitea
+            <Download size={16} /> Import dari Gitea
           </button>
         </div>
       </div>
@@ -436,7 +436,7 @@ export default function BoardPage() {
         </div>
         <DragOverlay>
           {activeCard ? (
-            <div className="rotate-3 rounded-lg border border-brand-300 bg-white p-3 shadow-lg">
+            <div className="rotate-3 rounded-lg border border-brand-300 bg-white p-3">
               <p className="text-sm font-medium text-slate-800">
                 {activeCard.title}
               </p>

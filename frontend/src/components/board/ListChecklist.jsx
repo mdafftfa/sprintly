@@ -172,15 +172,8 @@ export default function ListChecklist({
           {/* Panduan singkat kalau masih kosong */}
           {items.length === 0 && (
             <div className="mx-1 mb-1 rounded-md border border-dashed border-slate-300 bg-white/70 p-2.5">
-              <p className="text-[11px] font-medium text-slate-600">
-                Belum ada item checklist.
-              </p>
-              <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-                Checklist kolom dipakai sebagai kriteria selesai (Definition of
-                Done) untuk tahap ini.
-                {giteaRepo
-                  ? ` Tautkan item ke issue ${giteaRepo.owner}/${giteaRepo.repo} supaya otomatis tercentang saat ada commit yang menyebut nomor issue-nya.`
-                  : " Hubungkan workspace ke repo Gitea dari Dashboard supaya item bisa ditautkan ke issue."}
+              <p className="text-[11px] leading-relaxed text-slate-600">
+                Belum ada item checklist. Tambahkan item pertama di bawah.
               </p>
             </div>
           )}
@@ -217,29 +210,29 @@ export default function ListChecklist({
                         target="_blank"
                         rel="noreferrer"
                         title={`Issue Gitea: ${item.giteaIssueTitle || ""} (status: ${item.giteaIssueState || "tidak diketahui"})`}
-                        className="inline-flex items-center gap-0.5 rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 transition hover:bg-slate-300/80"
+                        className="inline-flex items-center gap-0.5 rounded bg-slate-200/80 px-1.5 py-0.5 font-mono tabular-nums text-[10px] font-medium text-slate-600 transition hover:bg-slate-300/80"
                       >
-                        <GitBranch size={9} className="shrink-0" />#
+                        <GitBranch size={16} className="shrink-0" />#
                         {item.giteaIssueId}
                         {item.giteaIssueState && (
                           <span
                             className={
                               item.giteaIssueState === "open"
                                 ? "text-emerald-600"
-                                : "text-purple-600"
+                                : "text-slate-500"
                             }
                           >
                             · {item.giteaIssueState}
                           </span>
                         )}
-                        <ExternalLink size={8} className="shrink-0" />
+                        <ExternalLink size={16} className="shrink-0" />
                       </a>
                       {item.isDone && item.autoDoneAt && (
                         <span
-                          className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700"
+                          className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700"
                           title="Dicentang otomatis oleh commit/PR Gitea, bukan manual"
                         >
-                          <Zap size={9} /> auto
+                          <Zap size={16} /> auto
                         </span>
                       )}
                     </div>
@@ -258,7 +251,7 @@ export default function ListChecklist({
                       }
                       className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-brand-600"
                     >
-                      <Link2 size={11} />
+                      <Link2 size={16} />
                     </button>
                   )}
                   {item.giteaIssueId && (
@@ -268,7 +261,7 @@ export default function ListChecklist({
                       title="Lepas tautan issue"
                       className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-amber-600"
                     >
-                      <X size={11} />
+                      <X size={16} />
                     </button>
                   )}
                   <button
@@ -279,9 +272,9 @@ export default function ListChecklist({
                     className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-red-500"
                   >
                     {removingId === item.id ? (
-                      <Loader2 size={11} className="animate-spin" />
+                      <Loader2 size={16} className="animate-spin" />
                     ) : (
-                      <Trash2 size={11} />
+                      <Trash2 size={16} />
                     )}
                   </button>
                 </div>
@@ -316,9 +309,9 @@ export default function ListChecklist({
                 className="btn-secondary shrink-0 px-2 py-1.5"
               >
                 {adding ? (
-                  <Loader2 size={13} className="animate-spin" />
+                  <Loader2 size={16} className="animate-spin" />
                 ) : (
-                  <Plus size={13} />
+                  <Plus size={16} />
                 )}
               </button>
             </div>
@@ -331,7 +324,7 @@ export default function ListChecklist({
                     onClick={() => openPicker("new")}
                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-brand-600"
                   >
-                    <Link2 size={10} />
+                    <Link2 size={16} />
                     {newIssueNumber
                       ? `Issue #${newIssueNumber}`
                       : "Tautkan ke issue Gitea"}
@@ -359,7 +352,7 @@ export default function ListChecklist({
               </>
             ) : (
               <p className="mt-1.5 flex items-start gap-1 text-[10px] leading-relaxed text-amber-600">
-                <AlertTriangle size={10} className="mt-0.5 shrink-0" />
+                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                 Workspace belum terhubung ke repo Gitea. Item tetap bisa
                 ditambah, tapi belum bisa ditautkan ke issue.
               </p>
@@ -378,7 +371,7 @@ function IssuePicker({ value, onChange, issues, loading, notConnected }) {
   if (loading) {
     return (
       <div className="mt-1.5 flex items-center gap-1.5 px-1 text-[11px] text-slate-400">
-        <Loader2 size={11} className="animate-spin" /> Memuat issue...
+        <Loader2 size={16} className="animate-spin" /> Memuat issue...
       </div>
     );
   }

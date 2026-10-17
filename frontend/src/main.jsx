@@ -6,6 +6,11 @@ import { Toaster } from "react-hot-toast";
 import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ConfirmProvider } from "./contexts/ConfirmContext";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./index.css";
 import { TimerProvider } from "./hooks/useTimer.jsx";
 
@@ -23,7 +28,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
               toastOptions={{
                 duration: 3000,
                 className:
-                  "!rounded-xl !border !border-slate-200 !bg-white !px-4 !py-3 !text-sm !font-medium !text-slate-700 !shadow-pop",
+                  "!rounded-lg !border !border-slate-200 !bg-white !px-4 !py-3 !text-sm !font-medium !text-slate-700 !shadow-pop",
                 success: {
                   iconTheme: { primary: "#16a34a", secondary: "#ffffff" },
                 },

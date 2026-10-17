@@ -69,7 +69,7 @@ const LEGEND = [
       "Item ditautkan ke issue Gitea #12. open/closed = status issue saat terakhir disinkronkan.",
   },
   {
-    sample: "⚡ auto",
+    sample: "auto",
     meaning:
       "Item dicentang otomatis oleh commit/PR, bukan diklik manual oleh orang.",
   },
@@ -100,12 +100,12 @@ export default function BoardGuideModal({ open, onClose }) {
           <ol className="space-y-3">
             {STEPS.map(({ icon: Icon, title, desc }, index) => (
               <li key={title} className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-slate-100 text-[11px] font-semibold text-slate-600">
                   {index + 1}
                 </span>
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 font-medium text-slate-800">
-                    <Icon size={13} className="shrink-0 text-slate-400" />
+                    <Icon size={16} className="shrink-0 text-slate-400" />
                     {title}
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
@@ -127,7 +127,7 @@ export default function BoardGuideModal({ open, onClose }) {
                 key={where}
                 className="flex gap-3 rounded-lg border border-slate-200 p-2.5"
               >
-                <Icon size={15} className="mt-0.5 shrink-0 text-slate-400" />
+                <Icon size={16} className="mt-0.5 shrink-0 text-slate-400" />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-800">
                     {where}
@@ -166,7 +166,7 @@ export default function BoardGuideModal({ open, onClose }) {
 
         <section className="rounded-lg bg-slate-50 p-3">
           <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-            <Zap size={13} className="text-emerald-500" /> Contoh commit yang
+            <Zap size={16} className="text-emerald-500" /> Contoh commit yang
             mencentang item otomatis
           </h3>
           <pre className="overflow-x-auto rounded bg-slate-900 p-2.5 text-[11px] leading-relaxed text-slate-100">

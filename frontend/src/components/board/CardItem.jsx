@@ -41,7 +41,7 @@ export default function CardItem({ card, onClick, dragDisabled }) {
       {...(dragDisabled ? {} : attributes)}
       {...(dragDisabled ? {} : listeners)}
       onClick={onClick}
-      className={`rounded-lg border-l-4 bg-white p-2 shadow-sm transition duration-150 ease-smooth hover:-translate-y-0.5 hover:shadow-card-hover ${isDragging ? "shadow-lg ring-1 ring-brand-200" : ""} ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${priorityColors[card.priority] || "border-l-blue-400"}`}
+      className={`rounded-lg border border-slate-200 border-l-4 bg-white p-2 transition-colors duration-100 hover:border-slate-400 ${isDragging ? "ring-1 ring-brand-200" : ""} ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${priorityColors[card.priority] || "border-l-blue-400"}`}
     >
       {/* Labels */}
       {card.labels?.length > 0 && (
@@ -63,24 +63,24 @@ export default function CardItem({ card, onClick, dragDisabled }) {
       {/* Meta */}
       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
         {card.dueDate && (
-          <span className="flex items-center gap-0.5">
-            <Calendar size={11} />
+          <span className="flex items-center gap-0.5 font-mono tabular-nums">
+            <Calendar size={16} />
             {format(new Date(card.dueDate), "d MMM", { locale: id })}
           </span>
         )}
         {card._count?.comments > 0 && (
           <span className="flex items-center gap-0.5">
-            <MessageSquare size={11} /> {card._count.comments}
+            <MessageSquare size={16} /> {card._count.comments}
           </span>
         )}
         {card._count?.giteaLinks > 0 && (
           <span className="flex items-center gap-0.5">
-            <Paperclip size={11} /> Gitea
+            <Paperclip size={16} /> Gitea
           </span>
         )}
         {card.checklistItems?.length > 0 && (
           <span className="flex items-center gap-0.5">
-            <CheckSquare size={11} />
+            <CheckSquare size={16} />
             {card.checklistItems.filter((i) => i.isDone).length}/
             {card.checklistItems.length}
           </span>

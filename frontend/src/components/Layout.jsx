@@ -17,13 +17,13 @@ export default function Layout() {
 
   return (
     <div className="app-shell flex flex-col overflow-hidden">
-      <header className="safe-top flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1 shadow-sm sm:px-6">
+      <header className="safe-top flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1 sm:px-6">
         <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-2 rounded-md p-1 text-lg font-bold text-brand-700"
+            className="flex min-w-0 items-center gap-2 rounded-md p-1 text-lg font-semibold text-brand-700"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-brand-600 text-xs font-bold text-white">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs font-semibold text-white">
               A
             </span>
             <span className="hidden truncate sm:inline">
@@ -37,7 +37,7 @@ export default function Layout() {
               title="Dashboard"
               className={`flex items-center gap-1.5 rounded-md p-2.5 text-sm font-medium transition sm:px-3 sm:py-1.5 ${
                 location.pathname === "/"
-                  ? "bg-brand-50 text-brand-700"
+                  ? "bg-slate-100 text-slate-900"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
@@ -49,7 +49,7 @@ export default function Layout() {
               title="Pengaturan"
               className={`flex items-center gap-1.5 rounded-md p-2.5 text-sm font-medium transition sm:px-3 sm:py-1.5 ${
                 location.pathname === "/settings"
-                  ? "bg-brand-50 text-brand-700"
+                  ? "bg-slate-100 text-slate-900"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >

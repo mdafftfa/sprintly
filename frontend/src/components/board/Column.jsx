@@ -79,7 +79,7 @@ export default function Column({
   return (
     <div className="flex min-h-0 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
       <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700">
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-slate-700">
           {list.title}
         </h3>
         <span
@@ -108,9 +108,9 @@ export default function Column({
               : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
           }`}
         >
-          <ListChecks size={12} />
+          <ListChecks size={16} />
           <ChevronDown
-            size={10}
+            size={16}
             className={`transition-transform ${activePanel === "checklist" ? "" : "rotate-[-90deg]"}`}
           />
         </button>
@@ -129,9 +129,9 @@ export default function Column({
                 : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
             }`}
           >
-            <GitCommit size={12} />
+            <GitCommit size={16} />
             <ChevronDown
-              size={10}
+              size={16}
               className={`transition-transform ${activePanel === "push" ? "" : "rotate-[-90deg]"}`}
             />
           </button>
@@ -227,7 +227,7 @@ export default function Column({
             onClick={() => setShowAdd(true)}
             className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-200"
           >
-            <Plus size={14} /> Tambah card
+            <Plus size={16} /> Tambah card
           </button>
         )}
       </div>

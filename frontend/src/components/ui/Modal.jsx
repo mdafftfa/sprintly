@@ -97,7 +97,7 @@ export default function Modal({ open, onClose, title, children, size = "md" }) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-3 pb-6 backdrop-blur-[2px] sm:p-4 sm:pt-[10vh] ${
+      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-3 pb-6 sm:p-4 sm:pt-[10vh] ${
         visible ? "animate-fade-in" : "animate-fade-out"
       }`}
       onMouseDown={(e) => {
@@ -112,7 +112,7 @@ export default function Modal({ open, onClose, title, children, size = "md" }) {
         tabIndex={-1}
         className={`relative w-full ${
           sizes[size] || sizes.md
-        } rounded-2xl bg-white shadow-modal outline-none ${
+        } rounded-lg border border-slate-200 bg-white shadow-modal outline-none ${
           visible ? "animate-scale-in" : "animate-scale-out"
         }`}
       >
@@ -122,7 +122,7 @@ export default function Modal({ open, onClose, title, children, size = "md" }) {
           </h2>
           <button
             onClick={onClose}
-            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="shrink-0 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             title="Tutup"
             aria-label="Tutup"
           >

@@ -154,7 +154,7 @@ export default function WikiPage() {
         <div className="border-b border-slate-100 p-3">
           <div className="relative">
             <Search
-              size={14}
+              size={16}
               className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
@@ -190,7 +190,7 @@ export default function WikiPage() {
 
         <div className="p-2">
           <Button onClick={() => createDoc(null)} className="w-full text-xs">
-            <Plus size={14} /> Doc Baru
+            <Plus size={16} /> Doc Baru
           </Button>
         </div>
 
@@ -208,7 +208,7 @@ export default function WikiPage() {
       <main className="flex-1 overflow-y-auto p-6">
         {!activeDoc ? (
           <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
-            <FileText size={48} />
+            <FileText size={16} />
             <p className="mt-3 text-sm">
               Pilih doc dari sidebar, atau buat baru
             </p>
@@ -222,10 +222,10 @@ export default function WikiPage() {
                   onChange={(e) =>
                     setDraft({ ...draft, title: e.target.value })
                   }
-                  className="input text-xl font-bold"
+                  className="input text-xl font-semibold"
                 />
               ) : (
-                <h1 className="text-2xl font-bold text-slate-900">
+                <h1 className="text-xl font-semibold tracking-tight text-slate-900">
                   {activeDoc.title}
                 </h1>
               )}
@@ -237,7 +237,7 @@ export default function WikiPage() {
                       onClick={syncToGitea}
                       loading={syncing}
                     >
-                      <RotateCcw size={14} /> Sinkron ke Gitea Wiki
+                      <RotateCcw size={16} /> Sinkron ke Gitea Wiki
                     </Button>
                     <Button
                       variant="secondary"
@@ -258,7 +258,7 @@ export default function WikiPage() {
                       Edit
                     </Button>
                     <Button variant="danger" onClick={deleteDoc}>
-                      <Trash2 size={14} />
+                      <Trash2 size={16} />
                     </Button>
                   </>
                 )}
@@ -319,7 +319,7 @@ function DocTree({ nodes, activeId, onSelect, onAddChild, depth = 0 }) {
               className="shrink-0 rounded p-1 opacity-0 transition hover:bg-slate-200 group-hover:opacity-100"
               title="Tambah sub-doc"
             >
-              <Plus size={12} />
+              <Plus size={16} />
             </button>
           </div>
           {node.children?.length > 0 && (

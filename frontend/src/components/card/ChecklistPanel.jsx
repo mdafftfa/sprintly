@@ -61,7 +61,7 @@ export default function ChecklistPanel({ cardId, items = [], onReload }) {
     <div className="mb-4">
       <div className="mb-2 flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
-          <CheckSquare size={14} /> Checklist
+          <CheckSquare size={16} /> Checklist
         </p>
         {total > 0 && (
           <span className="text-xs text-slate-400">
@@ -103,7 +103,7 @@ export default function ChecklistPanel({ cardId, items = [], onReload }) {
               title="Hapus item"
               className="shrink-0 p-1.5 opacity-60 text-slate-400 hover:text-red-500 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
             >
-              <X size={14} />
+              <X size={16} />
             </button>
           </div>
         ))}

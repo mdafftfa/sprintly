@@ -93,7 +93,7 @@ export default function TimeTrackingPanel({ cardId }) {
     <div className="mb-4">
       <div className="mb-2 flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
-          <Clock size={14} /> Pelacakan Waktu
+          <Clock size={16} /> Pelacakan Waktu
         </p>
         <span className="text-xs text-slate-400">
           Total: {formatDuration(totalSeconds)}
@@ -107,7 +107,7 @@ export default function TimeTrackingPanel({ cardId }) {
             loading={timerLoading}
             className="flex-1"
           >
-            <Square size={14} fill="currentColor" /> Hentikan Timer
+            <Square size={16} fill="currentColor" /> Hentikan Timer
           </Button>
         ) : (
           <Button
@@ -117,11 +117,11 @@ export default function TimeTrackingPanel({ cardId }) {
             className="flex-1"
             title={running ? "Hentikan timer lain dulu" : "Mulai timer"}
           >
-            <Play size={14} fill="currentColor" /> Mulai Timer
+            <Play size={16} fill="currentColor" /> Mulai Timer
           </Button>
         )}
         <Button variant="secondary" onClick={() => setShowManual(true)}>
-          <Plus size={14} /> Manual
+          <Plus size={16} /> Manual
         </Button>
       </div>
 
@@ -130,7 +130,7 @@ export default function TimeTrackingPanel({ cardId }) {
           <p className="py-2 text-center text-xs text-slate-400">Memuat...</p>
         ) : entries.length === 0 ? (
           <p className="py-2 text-center text-xs text-slate-400">
-            Belum ada catatan waktu
+            Belum ada catatan waktu. Mulai timer atau tambah manual.
           </p>
         ) : (
           entries.map((entry) => (
@@ -148,7 +148,7 @@ export default function TimeTrackingPanel({ cardId }) {
                   {entry.user.name}
                   {entry.billable && (
                     <DollarSign
-                      size={10}
+                      size={16}
                       className="ml-1 inline text-emerald-500"
                     />
                   )}
@@ -163,7 +163,7 @@ export default function TimeTrackingPanel({ cardId }) {
                 <p className="font-mono text-xs tabular-nums text-slate-700">
                   {entry.endedAt ? formatDuration(entry.duration) : "berjalan"}
                 </p>
-                <p className="text-[10px] text-slate-400">
+                <p className="font-mono tabular-nums text-[10px] text-slate-400">
                   {formatDistanceToNow(new Date(entry.startedAt), {
                     addSuffix: true,
                     locale: idLocale,
@@ -176,7 +176,7 @@ export default function TimeTrackingPanel({ cardId }) {
                   className="rounded p-1 text-slate-300 transition hover:bg-red-50 hover:text-red-500"
                   title="Hapus entry"
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={16} />
                 </button>
               )}
             </div>

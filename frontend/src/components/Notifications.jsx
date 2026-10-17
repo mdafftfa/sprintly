@@ -94,7 +94,7 @@ export default function Notifications() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200 bg-white shadow-pop">
+        <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-lg border border-slate-200 bg-white shadow-pop">
           <p className="border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">
             Notifikasi dan undangan
           </p>
@@ -127,7 +127,7 @@ export default function Notifications() {
                     }
                     className="mt-2 flex items-center gap-1 text-xs font-medium text-brand-600"
                   >
-                    <Eye size={12} /> Lihat workspace
+                    <Eye size={16} /> Lihat workspace
                   </button>
                   {previewId === invite.id && (
                     <p className="mt-2 rounded-md bg-slate-50 px-2.5 py-2 text-xs text-slate-600">
@@ -147,7 +147,7 @@ export default function Notifications() {
                       disabled={processingId === invite.id}
                       className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 py-1.5 text-xs font-medium text-slate-600 disabled:opacity-50"
                     >
-                      <X size={12} /> Tolak
+                      <X size={16} /> Tolak
                     </button>
                   </div>
                 </div>
@@ -160,7 +160,7 @@ export default function Notifications() {
                     notification.readAt ? "" : "bg-brand-50/40"
                   }`}
                 >
-                  <Check size={14} className="mt-0.5 shrink-0 text-brand-600" />
+                  <Check size={16} className="mt-0.5 shrink-0 text-brand-600" />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-slate-800">
                       {notification.title}

@@ -80,7 +80,7 @@ export default function ActivityTimeline({ cardId }) {
   if (logs.length === 0) {
     return (
       <p className="py-4 text-center text-sm text-slate-400">
-        Belum ada aktivitas tercatat.
+        Belum ada aktivitas. Aktivitas card akan muncul di sini.
       </p>
     );
   }
@@ -93,10 +93,10 @@ export default function ActivityTimeline({ cardId }) {
             <Avatar name={log.user.name} src={log.user.avatarUrl} size="sm" />
           ) : (
             <div
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400"
+              className="flex h-6 w-6 shrink-0 items-center justify-center text-slate-400"
               title="Dipicu otomatis oleh webhook Gitea"
             >
-              <Bot size={12} />
+              <Bot size={16} />
             </div>
           )}
           <div className="flex-1 text-sm">
@@ -106,8 +106,8 @@ export default function ActivityTimeline({ cardId }) {
               </span>{" "}
               <span className="text-slate-500">{describeActivity(log)}</span>
             </p>
-            <p className="flex items-center gap-1 text-xs text-slate-400">
-              <Clock size={10} />
+            <p className="flex items-center gap-1 font-mono tabular-nums text-xs text-slate-400">
+              <Clock size={16} />
               {formatDistanceToNow(new Date(log.createdAt), {
                 addSuffix: true,
                 locale: idLocale,
