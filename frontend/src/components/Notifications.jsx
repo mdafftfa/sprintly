@@ -11,12 +11,55 @@ export default function Notifications() {
   const [processingId, setProcessingId] = useState(null);
   const [previewId, setPreviewId] = useState(null);
   const containerRef = useRef(null);
+  const seenIdsRef = useRef(null);
+  const [permission, setPermission] = useState(() =>
+    "Notification" in window ? Notification.permission : "unsupported",
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const { data } = await api.get("/workspaces/notifications/mine");
       setNotifications(data.notifications);
+
+      if (seenIdsRef.current === null) {
+        // Baseline saat halaman dimuat: semua notifikasi lama dianggap
+        // sudah dilihat supaya tidak muncul sebagai spam browser notification.
+        seenIdsRef.current = new Set(
+          data.notifications.map((notification) => notification.id),
+        );
+      } else {
+        for (const notification of data.notifications) {
+          if (
+            notification.type !== "gitea_push" ||
+            notification.readAt ||
+            seenIdsRef.current.has(notification.id)
+          ) {
+            continue;
+          }
+          seenIdsRef.current.add(notification.id);
+
+          if (
+            !("Notification" in window) ||
+            Notification.permission !== "granted"
+          ) {
+            continue;
+          }
+          try {
+            const browserNotification = new Notification(notification.title, {
+              body: notification.message,
+              tag: notification.id,
+            });
+            browserNotification.onclick = () => {
+              window.focus();
+              browserNotification.close();
+            };
+          } catch {
+            // Browser menolak menampilkan notifikasi; abaikan.
+          }
+        }
+      }
+
       const inviteResponse = await api.get("/workspaces/invites/mine");
       setInvites(inviteResponse.data.invites);
     } finally {
@@ -78,6 +121,16 @@ export default function Notifications() {
     }
   };
 
+  const enableBrowserNotifications = async () => {
+    if (!("Notification" in window)) return;
+    try {
+      const result = await Notification.requestPermission();
+      setPermission(result);
+    } catch {
+      // Permintaan izin gagal; biarkan status apa adanya.
+    }
+  };
+
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -98,6 +151,25 @@ export default function Notifications() {
           <p className="border-b border-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">
             Notifikasi dan undangan
           </p>
+          {permission === "default" && (
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
+              <span className="text-xs text-slate-500">
+                Aktifkan notifikasi browser untuk push baru
+              </span>
+              <button
+                onClick={enableBrowserNotifications}
+                className="shrink-0 text-xs font-medium text-brand-600"
+              >
+                Aktifkan
+              </button>
+            </div>
+          )}
+          {permission === "denied" && (
+            <p className="border-b border-slate-100 px-3 py-2 text-xs text-slate-500">
+              Notifikasi browser diblokir. Izinkan lewat pengaturan situs di
+              browser.
+            </p>
+          )}
           {loading ? (
             <div className="flex justify-center py-6">
               <Loader2 size={16} className="animate-spin text-slate-400" />

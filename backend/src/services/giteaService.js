@@ -4,6 +4,7 @@ const env = require("../config/env");
 const prisma = require("../config/prisma");
 const permissionService = require("../services/permissionService");
 const authService = require("../services/authService");
+const notificationService = require("../services/notificationService");
 const ApiError = require("../utils/apiError");
 
 /**
@@ -492,6 +493,18 @@ async function handleWebhook(payload, signature, rawBody) {
         })),
       },
     });
+
+    try {
+      await notificationService.createForPush({
+        repoOwner,
+        repoName,
+        branch,
+        pusher: payload.pusher?.login || payload.sender?.login || null,
+        commits: payload.commits,
+      });
+    } catch (err) {
+      console.warn("[gitea] push notification failed:", err.message);
+    }
 
     const links = await prisma.giteaLink.findMany({
       where: { giteaRepoOwner: repoOwner, giteaRepoName: repoName },
