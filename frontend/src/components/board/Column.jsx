@@ -5,17 +5,27 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { ChevronDown, GitCommit, ListChecks, Plus } from "lucide-react";
+import {
+  ChevronDown,
+  GitCommit,
+  ListChecks,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import CardItem from "./CardItem";
 import ListChecklist from "./ListChecklist";
 import ListPushTracker from "./ListPushTracker";
 import api from "../../services/api";
 import toast from "react-hot-toast";
+import { useConfirm } from "../../contexts/ConfirmContext";
 
 export default function Column({
   list,
   labels,
   onCardClick,
+  onListUpdated,
+  onListDeleted,
   onCardAdded,
   onChecklistAdded,
   onChecklistUpdated,
@@ -31,6 +41,14 @@ export default function Column({
   const [showAdd, setShowAdd] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [adding, setAdding] = useState(false);
+  // Rename inline di header kolom.
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState("");
+  const [savingTitle, setSavingTitle] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const titleSavingRef = useRef(false);
+  const cancelTitleRef = useRef(false);
+  const confirm = useConfirm();
   // Panel bantu di bawah card: null | "checklist" | "push"
   const [activePanel, setActivePanel] = useState(null);
 
@@ -51,6 +69,60 @@ export default function Column({
       toast.error("Gagal menambah card");
     } finally {
       setAdding(false);
+    }
+  };
+
+  const startEditTitle = () => {
+    setTitleDraft(list.title);
+    cancelTitleRef.current = false;
+    setEditingTitle(true);
+  };
+
+  const saveTitle = async () => {
+    // Enter dan blur bisa sama-sama memicu save — cukup satu request.
+    if (titleSavingRef.current) return;
+    const nextTitle = titleDraft.trim();
+    if (!nextTitle || nextTitle === list.title) {
+      setEditingTitle(false);
+      return;
+    }
+
+    titleSavingRef.current = true;
+    setSavingTitle(true);
+    try {
+      await api.patch(`/lists/${list.id}`, { title: nextTitle });
+      onListUpdated?.(list.id, { title: nextTitle });
+      setEditingTitle(false);
+    } catch {
+      toast.error("Gagal mengganti nama kolom");
+    } finally {
+      titleSavingRef.current = false;
+      setSavingTitle(false);
+    }
+  };
+
+  const deleteList = async () => {
+    const ok = await confirm({
+      title: `Hapus kolom "${list.title}"?`,
+      description: `${list.cards.length} card di dalamnya akan ikut terhapus permanen. Tindakan ini tidak bisa dibatalkan.`,
+    });
+    if (!ok) return;
+
+    setDeleting(true);
+    try {
+      await api.delete(`/lists/${list.id}`);
+      onListDeleted?.(list.id);
+      toast.success("Kolom dihapus");
+    } catch (err) {
+      if (err.response?.status === 403) {
+        toast.error(
+          "Hanya admin atau owner workspace yang bisa menghapus kolom",
+        );
+      } else {
+        toast.error("Gagal menghapus kolom");
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -79,9 +151,37 @@ export default function Column({
   return (
     <div className="flex min-h-0 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
       <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-slate-700">
-          {list.title}
-        </h3>
+        {editingTitle ? (
+          <input
+            autoFocus
+            value={titleDraft}
+            onChange={(e) => setTitleDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                saveTitle();
+              } else if (e.key === "Escape") {
+                // Jangan simpan lewat onBlur setelah Escape.
+                cancelTitleRef.current = true;
+                setEditingTitle(false);
+              }
+            }}
+            onBlur={() => {
+              if (cancelTitleRef.current) {
+                cancelTitleRef.current = false;
+                return;
+              }
+              saveTitle();
+            }}
+            disabled={savingTitle}
+            aria-label="Nama kolom"
+            className="input min-w-0 flex-1 px-1.5 py-1 text-sm"
+          />
+        ) : (
+          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-slate-700">
+            {list.title}
+          </h3>
+        )}
         <span
           className="shrink-0 text-xs text-slate-400"
           title={
@@ -94,6 +194,27 @@ export default function Column({
             ? `${visibleCount}/${list.cards.length} card`
             : `${list.cards.length} card`}
         </span>
+
+        <button
+          type="button"
+          onClick={startEditTitle}
+          title="Ganti nama kolom"
+          aria-label="Ganti nama kolom"
+          className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-600"
+        >
+          <Pencil size={12} />
+        </button>
+
+        <button
+          type="button"
+          onClick={deleteList}
+          disabled={deleting}
+          title="Hapus kolom"
+          aria-label="Hapus kolom"
+          className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-200 hover:text-red-600 disabled:opacity-50"
+        >
+          <Trash2 size={12} />
+        </button>
 
         {/* Ikon checklist kolom — chevron menandai panel terbuka */}
         <button

@@ -12,12 +12,13 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Search, X, Download, HelpCircle } from "lucide-react";
+import { Search, X, Download, HelpCircle, Tag } from "lucide-react";
 import api from "../services/api";
 import BoardView from "../components/board/BoardView";
 import GiteaActivityFeed from "../components/board/GiteaActivityFeed";
 import ImportIssuesModal from "../components/board/ImportIssuesModal";
 import BoardGuideModal from "../components/board/BoardGuideModal";
+import LabelManagerModal from "../components/board/LabelManagerModal";
 import CardModal from "../components/card/CardModal";
 import Spinner from "../components/ui/Spinner";
 import toast from "react-hot-toast";
@@ -39,6 +40,7 @@ export default function BoardPage() {
   const [assigneeFilter, setAssigneeFilter] = useState("");
   const [showImportModal, setShowImportModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [showLabelManager, setShowLabelManager] = useState(false);
 
   // Mouse: drag mulai setelah geser 5px. Touch: tahan 250ms dulu supaya
   // scroll vertikal di dalam kolom tetap bisa dilakukan di HP.
@@ -56,6 +58,13 @@ export default function BoardPage() {
     try {
       const { data } = await api.get(`/boards/${boardId}`);
       setBoard(data.board);
+      // Kalau label yang sedang difilter sudah tidak ada (mis. dihapus lewat
+      // modal Kelola label), filter-nya ikut direset supaya board tidak tampil kosong.
+      setLabelFilter((prev) =>
+        prev && !data.board.labels?.some((label) => label.id === prev)
+          ? ""
+          : prev,
+      );
     } catch (err) {
       toast.error("Gagal memuat board");
     } finally {
@@ -226,6 +235,22 @@ export default function BoardPage() {
     }));
   };
 
+  const handleListUpdated = (listId, patch) => {
+    setBoard((prev) => ({
+      ...prev,
+      lists: prev.lists.map((list) =>
+        list.id === listId ? { ...list, ...patch } : list,
+      ),
+    }));
+  };
+
+  const handleListDeleted = (listId) => {
+    setBoard((prev) => ({
+      ...prev,
+      lists: prev.lists.filter((list) => list.id !== listId),
+    }));
+  };
+
   // --- Checklist level list (kolom) ---
   // Update-nya diarahkan ke list yang bersangkutan supaya tidak perlu refetch
   // seluruh board tiap kali satu item dicentang.
@@ -362,6 +387,15 @@ export default function BoardPage() {
           </select>
         )}
 
+        <button
+          type="button"
+          onClick={() => setShowLabelManager(true)}
+          title="Kelola label board"
+          className="btn-secondary gap-1 px-2 py-2 text-xs"
+        >
+          <Tag size={14} /> Label
+        </button>
+
         {assigneeOptions.length > 0 && (
           <select
             value={assigneeFilter}
@@ -422,6 +456,8 @@ export default function BoardPage() {
               board={board}
               onCardClick={setSelectedCard}
               onListAdded={handleListAdded}
+              onListUpdated={handleListUpdated}
+              onListDeleted={handleListDeleted}
               onCardAdded={handleCardAdded}
               onChecklistAdded={handleChecklistItemAdded}
               onChecklistUpdated={handleChecklistItemUpdated}
@@ -461,6 +497,14 @@ export default function BoardPage() {
       />
 
       <BoardGuideModal open={showGuide} onClose={() => setShowGuide(false)} />
+
+      <LabelManagerModal
+        open={showLabelManager}
+        onClose={() => setShowLabelManager(false)}
+        boardId={board.id}
+        labels={board.labels || []}
+        onChanged={fetchBoard}
+      />
     </div>
   );
 }

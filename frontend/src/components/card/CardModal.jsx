@@ -450,11 +450,11 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                   );
                 })()}
               </div>
-              {board?.labels?.length > 0 && (
-                <div>
-                  <p className="label">
-                    <Tag size={16} className="mr-1 inline" /> Label Tersedia
-                  </p>
+              <div>
+                <p className="label">
+                  <Tag size={16} className="mr-1 inline" /> Label Tersedia
+                </p>
+                {board?.labels?.length > 0 ? (
                   <div className="flex flex-wrap gap-1">
                     {board.labels.map((label) => {
                       const isAttached = detail.labels?.some(
@@ -475,8 +475,12 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
                       );
                     })}
                   </div>
-                </div>
-              )}
+                ) : (
+                  <p className="text-sm text-slate-400">
+                    Belum ada label. Buat lewat tombol Label di board.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>

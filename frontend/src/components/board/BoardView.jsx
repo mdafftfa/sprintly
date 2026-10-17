@@ -13,6 +13,8 @@ export default function BoardView({
   board,
   onCardClick,
   onListAdded,
+  onListUpdated,
+  onListDeleted,
   onCardAdded,
   onChecklistAdded,
   onChecklistUpdated,
@@ -36,6 +38,8 @@ export default function BoardView({
             list={list}
             labels={board.labels}
             onCardClick={onCardClick}
+            onListUpdated={onListUpdated}
+            onListDeleted={onListDeleted}
             onCardAdded={onCardAdded}
             onChecklistAdded={onChecklistAdded}
             onChecklistUpdated={onChecklistUpdated}
