@@ -1,4 +1,5 @@
 // src/components/auth/AuthLayout.jsx
+import logo from "../../assets/logo.png";
 
 const EXAMPLES = [
   { id: "#128", title: "Perbaiki redirect login", status: "selesai" },
@@ -22,9 +23,7 @@ export default function AuthLayout({
     <div className="flex min-h-screen bg-slate-50">
       <aside className="hidden w-1/2 flex-col justify-between bg-slate-900 p-12 lg:flex">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-white text-lg font-semibold text-slate-900">
-            A
-          </span>
+          <img src={logo} alt="Logo AGSATU" className="h-10 w-10 shrink-0 object-contain" />
           <span className="text-lg font-semibold text-white">
             AGSATU Task Manager
           </span>
@@ -58,9 +57,7 @@ export default function AuthLayout({
       <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
         <div className={`w-full ${maxWidth} animate-fade-in-up`}>
           <div className="mb-6 flex items-center gap-2 lg:hidden">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-900 text-sm font-semibold text-white">
-              A
-            </span>
+            <img src={logo} alt="Logo AGSATU" className="h-9 w-9 shrink-0 object-contain" />
             <span className="text-sm font-semibold text-slate-700">
               AGSATU Task Manager
             </span>
