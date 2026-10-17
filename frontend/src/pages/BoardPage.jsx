@@ -173,6 +173,10 @@ export default function BoardPage() {
       }
     }
 
+    // Abaikan drop di area "Tambah List" (droppable ber-id "add-list-..."):
+    // itu bukan kolom nyata, jadi tidak ada list yang cocok.
+    if (!board.lists.some((list) => list.id === targetListId)) return;
+
     // Find source list
     for (const list of board.lists) {
       if (list.cards.find((c) => c.id === activeCardId)) {
@@ -210,7 +214,13 @@ export default function BoardPage() {
     try {
       await api.patch(`/cards/${activeCardId}`, {
         listId: targetListId,
-        position: targetIndex,
+        // Drop di area kosong kolom sendiri menaruh card di paling bawah,
+        // jadi posisi yang dikirim harus sama dengan hasil optimistic update.
+        position:
+          over.data.current?.type === "list" && sourceListId === targetListId
+            ? board.lists.find((list) => list.id === targetListId).cards
+                .length - 1
+            : targetIndex,
       });
     } catch (err) {
       toast.error("Gagal memindahkan card");

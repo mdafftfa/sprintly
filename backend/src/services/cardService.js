@@ -2,6 +2,7 @@
 const prisma = require("../config/prisma");
 const permissionService = require("../services/permissionService");
 const ApiError = require("../utils/apiError");
+const { computeInsertOrder } = require("../utils/cardOrder");
 
 async function create(listId, userId, data) {
   const workspaceId = await permissionService.getWorkspaceIdFromList(listId);
@@ -69,20 +70,100 @@ async function update(cardId, userId, data) {
   const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
   await permissionService.requireMembership(userId, workspaceId);
 
-  const { title, description, priority, dueDate, position, listId } = data;
-  const card = await prisma.card.update({
+  const current = await prisma.card.findUnique({
     where: { id: cardId },
-    data: {
-      ...(title !== undefined && { title }),
-      ...(description !== undefined && { description }),
-      ...(priority !== undefined && { priority }),
-      ...(dueDate !== undefined && {
-        dueDate: dueDate ? new Date(dueDate) : null,
-      }),
-      ...(position !== undefined && { position }),
-      ...(listId !== undefined && { listId }),
-    },
+    select: { listId: true, list: { select: { boardId: true } } },
   });
+  if (!current) throw ApiError.notFound("Card not found");
+
+  const { title, description, priority, dueDate, position, listId } = data;
+  const targetListId = listId ?? current.listId;
+
+  if (listId != null && listId !== current.listId) {
+    const targetList = await prisma.list.findUnique({
+      where: { id: listId },
+      select: { boardId: true },
+    });
+    if (!targetList) throw ApiError.notFound("List tujuan tidak ditemukan");
+    if (targetList.boardId !== current.list.boardId) {
+      throw ApiError.badRequest(
+        "List tujuan harus berada di board yang sama",
+      );
+    }
+  }
+
+  const isMove = position !== undefined || targetListId !== current.listId;
+
+  let card;
+  if (!isMove) {
+    // Bukan perpindahan: perilaku sama seperti sebelumnya.
+    card = await prisma.card.update({
+      where: { id: cardId },
+      data: {
+        ...(title !== undefined && { title }),
+        ...(description !== undefined && { description }),
+        ...(priority !== undefined && { priority }),
+        ...(dueDate !== undefined && {
+          dueDate: dueDate ? new Date(dueDate) : null,
+        }),
+        ...(position !== undefined && { position }),
+        ...(listId !== undefined && { listId }),
+      },
+    });
+  } else {
+    // Perpindahan: hitung ulang posisi seluruh sibling supaya tidak ada
+    // posisi duplikat dan urutan setelah reload sama dengan hasil drag.
+    card = await prisma.$transaction(async (tx) => {
+      const siblings = await tx.card.findMany({
+        where: { listId: targetListId, NOT: { id: cardId } },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+        select: { id: true },
+      });
+
+      const order = computeInsertOrder(
+        siblings.map((sibling) => sibling.id),
+        cardId,
+        position,
+      );
+
+      const updatedCard = await tx.card.update({
+        where: { id: cardId },
+        data: {
+          ...(title !== undefined && { title }),
+          ...(description !== undefined && { description }),
+          ...(priority !== undefined && { priority }),
+          ...(dueDate !== undefined && {
+            dueDate: dueDate ? new Date(dueDate) : null,
+          }),
+          listId: targetListId,
+          position: order.indexOf(cardId),
+        },
+      });
+
+      for (let index = 0; index < order.length; index += 1) {
+        const id = order[index];
+        if (id === cardId) continue;
+        await tx.card.update({ where: { id }, data: { position: index } });
+      }
+
+      if (targetListId !== current.listId) {
+        // Rapikan posisi card yang tersisa di list asal jadi 0..n-1.
+        const sourceCards = await tx.card.findMany({
+          where: { listId: current.listId, NOT: { id: cardId } },
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+          select: { id: true },
+        });
+        for (let index = 0; index < sourceCards.length; index += 1) {
+          await tx.card.update({
+            where: { id: sourceCards[index].id },
+            data: { position: index },
+          });
+        }
+      }
+
+      return updatedCard;
+    });
+  }
 
   await prisma.activityLog.create({
     data: { cardId, userId, action: "card_updated", metadata: data },
@@ -100,6 +181,19 @@ async function remove(cardId, userId) {
 async function addLabel(cardId, userId, labelId) {
   const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
   await permissionService.requireMembership(userId, workspaceId);
+
+  const card = await prisma.card.findUnique({
+    where: { id: cardId },
+    select: { list: { select: { boardId: true } } },
+  });
+  const label = await prisma.label.findUnique({
+    where: { id: labelId },
+    select: { boardId: true },
+  });
+  if (!label || label.boardId !== card?.list?.boardId) {
+    throw ApiError.badRequest("Label tidak ada di board ini");
+  }
+
   return prisma.cardLabel.create({
     data: { cardId, labelId },
   });
@@ -116,6 +210,24 @@ async function removeLabel(cardId, userId, labelId) {
 async function addAssignee(cardId, userId, assigneeUserId) {
   const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
   await permissionService.requireMembership(userId, workspaceId);
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: {
+      ownerId: true,
+      members: {
+        where: { userId: assigneeUserId, status: "accepted" },
+        select: { id: true },
+      },
+    },
+  });
+  if (
+    !workspace ||
+    (assigneeUserId !== workspace.ownerId && workspace.members.length === 0)
+  ) {
+    throw ApiError.badRequest("User bukan anggota workspace ini");
+  }
+
   return prisma.cardAssignment.create({
     data: { cardId, userId: assigneeUserId },
   });
