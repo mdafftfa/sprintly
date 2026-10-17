@@ -5,6 +5,9 @@ dotenv.config();
 const env = {
   port: parseInt(process.env.PORT, 10) || 5000,
   nodeEnv: process.env.NODE_ENV || "development",
+  // Jumlah hop reverse proxy (mis. 1 di belakang nginx) supaya req.ip/
+  // req.secure membaca X-Forwarded-* dengan benar. Kosong = tidak di-set.
+  trustProxy: process.env.TRUST_PROXY,
   databaseUrl: process.env.DATABASE_URL,
   jwt: {
     secret: process.env.JWT_SECRET,

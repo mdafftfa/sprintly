@@ -48,7 +48,7 @@ async function login({ email, password }) {
   }
 
   const { passwordHash, giteaPat, ...safe } = user;
-  return safe;
+  return { ...safe, hasGiteaPat: !!giteaPat };
 }
 
 async function updateGiteaPat(userId, pat, username) {
@@ -67,7 +67,7 @@ async function updateGiteaPat(userId, pat, username) {
   }
 
   const encrypted = encrypt(pat);
-  return prisma.user.update({
+  const user = await prisma.user.update({
     where: { id: userId },
     data: {
       giteaPat: encrypted,
@@ -75,6 +75,7 @@ async function updateGiteaPat(userId, pat, username) {
     },
     select: { id: true, email: true, name: true, giteaUsername: true },
   });
+  return { ...user, hasGiteaPat: true };
 }
 
 async function updateAvatar(userId, avatarUrl) {
@@ -92,11 +93,12 @@ async function updateAvatar(userId, avatarUrl) {
 }
 
 async function removeGiteaPat(userId) {
-  return prisma.user.update({
+  const user = await prisma.user.update({
     where: { id: userId },
     data: { giteaPat: null, giteaUsername: null },
     select: { id: true, email: true, name: true, giteaUsername: true },
   });
+  return { ...user, hasGiteaPat: false };
 }
 
 function getDecryptedPat(userRecord) {

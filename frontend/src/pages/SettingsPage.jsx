@@ -18,7 +18,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
 
-  const isConnected = !!user?.giteaUsername;
+  const isConnected = !!user?.hasGiteaPat;
 
   // Berapa banyak tautan yang bergantung pada akun Gitea ini — dipakai buat
   // peringatan sebelum diputuskan. Hanya diambil kalau akunnya memang aktif.

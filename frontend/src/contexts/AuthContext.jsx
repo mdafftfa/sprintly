@@ -24,9 +24,13 @@ export function AuthProvider({ children }) {
       const { data } = await api.get("/auth/me");
       setUser(data.user);
       localStorage.setItem("user", JSON.stringify(data.user));
-    } catch {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+    } catch (err) {
+      // Hanya sesi yang benar-benar ditolak (401) yang dihapus. Error jaringan
+      // atau 5xx sementara tidak boleh memaksa user logout.
+      if (err.response?.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+      }
     } finally {
       setLoading(false);
     }
@@ -73,8 +77,11 @@ export function AuthProvider({ children }) {
   };
 
   const updateUser = (updated) => {
-    setUser(updated);
-    localStorage.setItem("user", JSON.stringify(updated));
+    setUser((prev) => {
+      const merged = { ...prev, ...updated };
+      localStorage.setItem("user", JSON.stringify(merged));
+      return merged;
+    });
   };
 
   return (

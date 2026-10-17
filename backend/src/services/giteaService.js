@@ -112,7 +112,9 @@ class GiteaClient {
 async function getClientForUser(userId) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || !user.giteaPat) {
-    throw ApiError.unauthorized("Gitea account not connected");
+    throw ApiError.forbidden(
+      "Akun Gitea belum terhubung. Tambahkan Personal Access Token di Settings.",
+    );
   }
   const pat = authService.getDecryptedPat(user);
   return { client: new GiteaClient(pat), giteaUsername: user.giteaUsername };
@@ -354,9 +356,12 @@ async function getCardGiteaDetails(cardId, userId) {
  * Verifies signature if GITEA_WEBHOOK_SECRET is set.
  */
 async function handleWebhook(payload, signature, rawBody) {
+  const crypto = require("crypto");
   // Verify signature if configured
-  if (env.gitea.webhookSecret && signature) {
-    const crypto = require("crypto");
+  if (env.gitea.webhookSecret) {
+    if (!signature) {
+      throw ApiError.unauthorized("Missing webhook signature");
+    }
     // HMAC HARUS dihitung dari body mentah (byte asli yang dikirim Gitea),
     // bukan JSON.stringify(payload) — hasil stringify ulang bisa beda format
     // (urutan key, spasi) dari body asli sehingga hash-nya nggak akan pernah cocok.
@@ -365,9 +370,23 @@ async function handleWebhook(payload, signature, rawBody) {
       .createHmac("sha256", env.gitea.webhookSecret)
       .update(bodyForHash)
       .digest("hex");
-    if (signature !== expected && signature !== `sha256=${expected}`) {
+    const provided = String(signature).startsWith("sha256=")
+      ? String(signature).slice(7)
+      : String(signature);
+    const providedBuf = Buffer.from(provided, "hex");
+    const expectedBuf = Buffer.from(expected, "hex");
+    // Panjang beda berarti signature jelas tidak valid — jangan panggil
+    // timingSafeEqual dengan buffer yang panjangnya beda (dia melempar error).
+    if (
+      providedBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(providedBuf, expectedBuf)
+    ) {
       throw ApiError.unauthorized("Invalid webhook signature");
     }
+  } else {
+    console.warn(
+      "[gitea] GITEA_WEBHOOK_SECRET not set, webhook signature not verified",
+    );
   }
 
   const eventType = payload.action || payload.ref_type || "unknown";

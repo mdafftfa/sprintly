@@ -18,6 +18,12 @@ const docRoutes = require("./routes/docRoutes");
 
 const app = express();
 
+// Di belakang reverse proxy (nginx, dsb.) butuh ini supaya req.ip dan
+// req.secure membaca X-Forwarded-For / X-Forwarded-Proto, bukan IP proxy.
+if (env.trustProxy) {
+  app.set("trust proxy", Number(env.trustProxy) || env.trustProxy);
+}
+
 app.use(cors({ origin: env.frontendUrl, credentials: true }));
 app.use(
   express.json({

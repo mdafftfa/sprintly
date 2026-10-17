@@ -16,14 +16,22 @@ async function authenticate(req, res, next) {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, name: true, avatarUrl: true, giteaUsername: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        avatarUrl: true,
+        giteaUsername: true,
+        giteaPat: true,
+      },
     });
 
     if (!user) {
       throw ApiError.unauthorized('User no longer exists');
     }
 
-    req.user = user;
+    const { giteaPat, ...rest } = user;
+    req.user = { ...rest, hasGiteaPat: !!giteaPat };
     next();
   } catch (err) {
     if (err instanceof ApiError) return next(err);
