@@ -93,9 +93,20 @@ async function updateAvatar(userId, avatarUrl) {
 }
 
 async function removeGiteaPat(userId) {
+  // Untuk akun hasil OAuth Gitea, giteaUsername adalah identitas login-nya
+  // (dipakai juga untuk mengecualikan pusher dari notifikasi push). Jadi hanya
+  // dihapus kalau akun ini tidak terhubung lewat OAuth.
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { giteaOAuthId: true },
+  });
+
   const user = await prisma.user.update({
     where: { id: userId },
-    data: { giteaPat: null, giteaUsername: null },
+    data: {
+      giteaPat: null,
+      ...(!existing?.giteaOAuthId && { giteaUsername: null }),
+    },
     select: { id: true, email: true, name: true, giteaUsername: true },
   });
   return { ...user, hasGiteaPat: false };
