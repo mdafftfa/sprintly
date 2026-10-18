@@ -1,7 +1,7 @@
 // src/components/Layout.jsx
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import logo from "../assets/logo.png";
+import logoMark from "../assets/logo-mark.png";
 import { LayoutDashboard, Settings, LogOut } from "lucide-react";
 import Avatar from "./ui/Avatar";
 import Notifications from "./Notifications";
@@ -22,11 +22,12 @@ export default function Layout() {
         <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-2 rounded-md p-1 text-lg font-semibold text-brand-700"
+            className="flex min-w-0 items-center gap-2 rounded-md p-1 text-lg font-semibold text-slate-900"
           >
-            <img src={logo} alt="Logo AGSATU" className="h-8 w-8 shrink-0 object-contain" />
+            <img src={logoMark} alt="Logo AGSATU" className="h-8 w-8 shrink-0" />
             <span className="hidden truncate sm:inline">
-              AGSATU Task Manager
+              <span className="font-semibold text-slate-900">AGSATU</span>{" "}
+              <span className="font-normal text-slate-500">Task Manager</span>
             </span>
           </Link>
 

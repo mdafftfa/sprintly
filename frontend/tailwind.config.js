@@ -11,26 +11,32 @@ export default {
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
+        // Palet dari logo: navy sebagai ink/primary, blue sebagai accent.
         brand: {
-          50: '#F0FDFA',
-          100: '#CCFBF1',
-          500: '#14B8A6',
-          600: '#0F766E',
-          700: '#115E59',
-          900: '#134E4A',
+          50: '#EEF5FF',
+          100: '#DCEBFF',
+          500: '#2790FC',
+          600: '#1565D8',
+          700: '#0F52B5',
+          900: '#092055',
         },
-        // Netral hangat menggantikan slate bawaan Tailwind.
+        // Netral dingin bernuansa navy menggantikan slate bawaan Tailwind.
         slate: {
-          50: '#FAFAF9',
-          100: '#F5F5F4',
-          200: '#E7E5E4',
-          300: '#D6D3D1',
-          400: '#8A847E',
-          500: '#78716C',
-          600: '#57534E',
-          700: '#44403C',
-          800: '#292524',
-          900: '#1C1917',
+          50: '#F6F8FC',
+          100: '#EDF1F7',
+          200: '#E0E6EF',
+          300: '#CAD3E1',
+          400: '#7A869C',
+          500: '#5B677D',
+          600: '#465169',
+          700: '#2F3A52',
+          800: '#142A63',
+          900: '#092055',
+        },
+        // Aksen kecil saja: dot, swatch, penanda prioritas.
+        accent: {
+          green: '#48CD96',
+          orange: '#FCAB3E',
         },
       },
       boxShadow: {
