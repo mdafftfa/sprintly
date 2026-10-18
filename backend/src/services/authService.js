@@ -112,6 +112,17 @@ async function removeGiteaPat(userId) {
   return { ...user, hasGiteaPat: false };
 }
 
+// Helper lokal (tidak diekspor): nama user bisa dipilih sendiri saat register,
+// jadi harus di-escape sebelum ditempel ke HTML email.
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function getDecryptedPat(userRecord) {
   if (!userRecord.giteaPat) return null;
   return decrypt(userRecord.giteaPat);
@@ -142,12 +153,16 @@ async function requestPasswordReset(email) {
   });
 
   const resetUrl = `${env.frontendUrl.replace(/\/+$/, "")}/reset-password?token=${rawToken}`;
-  await sendMail({
+  // Sengaja TIDAK di-await: kalau SMTP gagal, respons tetap generic & cepat
+  // sama seperti email yang tidak terdaftar (hindari account enumeration).
+  sendMail({
     to: user.email,
     subject: "Reset Password — AGSATU Task Manager",
     text: `Halo ${user.name},\n\nAda permintaan reset password untuk akun ini. Klik link berikut untuk membuat password baru (berlaku 1 jam):\n${resetUrl}\n\nKalau kamu tidak meminta ini, abaikan saja email ini.`,
-    html: `<p>Halo ${user.name},</p><p>Ada permintaan reset password untuk akun ini. Klik link berikut untuk membuat password baru (berlaku 1 jam):</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>Kalau kamu tidak meminta ini, abaikan saja email ini.</p>`,
-  });
+    html: `<p>Halo ${escapeHtml(user.name)},</p><p>Ada permintaan reset password untuk akun ini. Klik link berikut untuk membuat password baru (berlaku 1 jam):</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>Kalau kamu tidak meminta ini, abaikan saja email ini.</p>`,
+  }).catch((err) =>
+    console.warn("[mailer] gagal kirim email reset password:", err.message),
+  );
 }
 
 async function resetPassword(rawToken, newPassword) {

@@ -117,7 +117,7 @@ async function update(cardId, userId, data) {
       const siblings = await tx.card.findMany({
         where: { listId: targetListId, NOT: { id: cardId } },
         orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-        select: { id: true },
+        select: { id: true, position: true },
       });
 
       const order = computeInsertOrder(
@@ -140,9 +140,15 @@ async function update(cardId, userId, data) {
         },
       });
 
+      // Lewati card yang posisinya sudah benar — cuma nulis yang beneran geser,
+      // biar nggak ada ratusan UPDATE sia-sia di list besar.
+      const siblingPositions = new Map(
+        siblings.map((sibling) => [sibling.id, sibling.position]),
+      );
       for (let index = 0; index < order.length; index += 1) {
         const id = order[index];
         if (id === cardId) continue;
+        if (siblingPositions.get(id) === index) continue;
         await tx.card.update({ where: { id }, data: { position: index } });
       }
 
@@ -151,11 +157,13 @@ async function update(cardId, userId, data) {
         const sourceCards = await tx.card.findMany({
           where: { listId: current.listId, NOT: { id: cardId } },
           orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-          select: { id: true },
+          select: { id: true, position: true },
         });
         for (let index = 0; index < sourceCards.length; index += 1) {
+          const sourceCard = sourceCards[index];
+          if (sourceCard.position === index) continue;
           await tx.card.update({
-            where: { id: sourceCards[index].id },
+            where: { id: sourceCard.id },
             data: { position: index },
           });
         }

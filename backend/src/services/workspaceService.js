@@ -377,9 +377,20 @@ async function removeMember(workspaceId, userId, targetUserId) {
   });
   if (!membership) throw ApiError.notFound("Membership not found");
 
-  await prisma.workspaceMember.delete({
-    where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
-  });
+  // Hapus membership SEKALIGUS lepas semua assignment user ini di card mana pun
+  // yang berada di workspace ini — kalau tidak, nama/avatar-nya masih nempel
+  // di card walaupun dia sudah bukan member.
+  await prisma.$transaction([
+    prisma.cardAssignment.deleteMany({
+      where: {
+        userId: targetUserId,
+        card: { list: { board: { workspaceId } } },
+      },
+    }),
+    prisma.workspaceMember.delete({
+      where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
+    }),
+  ]);
 }
 
 module.exports = {
