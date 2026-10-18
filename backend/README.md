@@ -9,13 +9,16 @@ REST API untuk aplikasi task manager (Trello-like) dengan integrasi Gitea, diban
 - **Auth**: JWT + bcrypt, plus OAuth2 ke Gitea instance perusahaan
 - **File upload**: Multer (avatar, disimpan lokal di `uploads/`)
 - **Email**: Nodemailer (fallback ke console log kalau SMTP belum dikonfigurasi)
+- **Testing**: Jest + Supertest
 
 ## Fitur
 
 - **Auth**: register/login manual, login/register via akun Gitea (OAuth2), lupa password (email reset link), rate limiting di endpoint sensitif
-- **Workspace**: CRUD, invite member dengan autocomplete pencarian user, alur accept/decline undangan, role owner/admin/member
+- **Workspace**: CRUD, invite member dengan autocomplete pencarian user, alur accept/decline undangan, role owner/admin/member, ringkasan dampak sebelum hapus
 - **Board & List & Card**: drag-and-drop (dnd-kit), due date, priority, assignee, label, checklist/subtask, komentar, search & filter (debounced)
 - **Activity log**: timeline per-card (siapa ngapain kapan), termasuk event otomatis dari webhook Gitea
+- **Notifikasi**: in-app + browser untuk undangan workspace dan event Gitea (via `notificationService`)
+- **Wiki internal** per workspace (model `Doc`): tree, editor markdown, pencarian, soft delete, push satu arah ke Gitea Wiki
 - **Integrasi Gitea** (1 workspace = 1 repo):
   - Link card ke issue Gitea (pilih issue yang ada atau buat baru langsung dari card)
   - Import banyak issue sekaligus jadi card baru
@@ -23,6 +26,7 @@ REST API untuk aplikasi task manager (Trello-like) dengan integrasi Gitea, diban
   - Push tracker — histori push commit muncul di board
   - PAT terenkripsi (AES-256-GCM) buat akses API Gitea atas nama user
 - **Foto profil**: upload dengan crop (frontend), disimpan di backend
+- **Time tracking**: model `TimeEntry` + endpoint timer/entri manual/laporan — **belum ada UI-nya** (lihat bagian "Yang Belum Ada")
 
 ## Struktur Folder
 
@@ -32,8 +36,10 @@ di-install dari **root** (`npm install` / `npm run setup`) dan di-hoist ke
 
 ```
 backend/
+├── Dockerfile              # Build context di root monorepo (lihat bagian Docker)
 ├── prisma/
 │   ├── schema.prisma       # Skema database
+│   ├── migrations/         # Riwayat migrasi (10 migrasi, lihat daftarnya di bawah)
 │   └── seed.js             # Data awal (opsional)
 ├── src/
 │   ├── config/             # env.js, prisma client
@@ -41,8 +47,9 @@ backend/
 │   ├── middlewares/        # auth, upload, rateLimit, errorHandler, validate
 │   ├── routes/             # Definisi endpoint per resource
 │   ├── services/           # Business logic (dipisah dari controller)
-│   ├── utils/               # jwt, crypto, apiError, mailer, avatarStorage
+│   ├── utils/              # jwt, crypto, apiError, asyncHandler, cardOrder, mailer, avatarStorage
 │   └── validators/         # express-validator schema per resource
+├── tests/                  # Jest + Supertest (jest.config.js, globalSetup.js, *.test.js)
 ├── uploads/                # Avatar user (di-gitignore, dibuat otomatis)
 └── .env                    # Konfigurasi lokal (JANGAN di-commit)
 ```
@@ -78,6 +85,7 @@ Isi tiap variabel sesuai tabel di bawah. Yang **wajib** diisi supaya server bisa
 | ----------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PORT`                                                | -                       | Default `5000`                                                                                                                                                                                |
 | `NODE_ENV`                                            | -                       | `development` / `production`                                                                                                                                                                  |
+| `TRUST_PROXY`                                         | -                       | Jumlah hop reverse proxy (mis. `1` di belakang nginx) supaya `req.ip`/`req.secure` membaca `X-Forwarded-*` dengan benar. Kosong = tidak di-set.                                                |
 | `BACKEND_URL`                                         | Wajib untuk fitur Gitea | URL publik backend ini. **Harus bisa diakses dari server Gitea**, bukan `localhost` — kalau dev lokal, pakai tunnel (ngrok/devtunnels) dan pastikan visibility-nya **Public**, bukan Private. |
 | `DATABASE_URL`                                        | **Wajib**               | Connection string PostgreSQL                                                                                                                                                                  |
 | `JWT_SECRET`                                          | **Wajib**               | String rahasia buat sign JWT. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`                                                                            |
@@ -100,6 +108,33 @@ npx prisma migrate dev
 ```bash
 npm run dev
 ```
+
+## Pengujian
+
+Test otomatis pakai **Jest + Supertest** dan dijalankan dari root repo (atau dari folder ini):
+
+```bash
+npm test              # dari root — menyasar workspace backend
+npm test -w backend   # bentuk eksplisit
+npx jest --config tests/jest.config.js   # dari dalam folder backend/
+```
+
+Yang perlu diketahui:
+
+- Test **selalu** menyasar database terpisah: nama database di `DATABASE_URL`
+  ditambah akhiran `_test` (`agsatu_taskmanager` → `agsatu_taskmanager_test`),
+  atau diisi manual lewat `TEST_DATABASE_URL`. Kalau nama database hasilnya tidak
+  berakhiran `_test`, test dibatalkan sebelum jalan — database development tidak
+  akan tersentuh.
+- `tests/globalSetup.js` menyiapkan skema database test otomatis dengan
+  `prisma db push --skip-generate` sebelum test pertama. Jadi PostgreSQL harus
+  hidup dan database test-nya bisa diakses, tapi tidak perlu migrasi manual.
+- `tests/setupEnv.js` mengarahkan `PrismaClient` ke database test dan mengisi
+  fallback `JWT_SECRET` / `PAT_ENCRYPTION_KEY` supaya test tetap jalan walau
+  `.env` belum lengkap.
+- Cakupan saat ini masih terbatas: `tests/cardOrder.test.js` (logika urutan card)
+  dan `tests/auth.test.js` (endpoint register & login). Selebihnya masih
+  divalidasi manual.
 
 ## Setup Integrasi Gitea
 
@@ -129,28 +164,63 @@ Sejak refactor terakhir, **1 workspace = 1 repo Gitea** (bukan per-card lagi). A
 
 ## Migrasi Database (riwayat)
 
-Kalau clone project ini dan database masih kosong, cukup `npx prisma migrate dev` sekali, semua migrasi bakal jalan berurutan otomatis. Beberapa migrasi penting yang pernah ditambahkan:
+Kalau clone project ini dan database masih kosong, cukup `npx prisma migrate dev` sekali, semua migrasi bakal jalan berurutan otomatis. Migrasi yang sudah ada:
 
-- `invite_status_gitea_oauth_push_tracker` — status pending/accepted di invite, field OAuth Gitea, tabel push event
-- `password_reset_and_rate_limit` — token reset password
-- `checklist_items_and_permission_fixes` — tabel checklist, perbaikan permission hapus list/komentar
-- `workspace_gitea_repo_link` — field repo Gitea di level workspace
+- `20260908064231_init` — skema awal (users, workspaces, boards, lists, cards, labels, comments, gitea_links, activity_log)
+- `20260909013544_make_activity_log_user_optional` — `ActivityLog.userId` boleh kosong (event dari webhook Gitea)
+- `20260909073747_invite_status_gitea_oauth_push_tracker` — status pending/accepted di invite, field OAuth Gitea, tabel push event
+- `20260910013217_password_reset_and_rate_limit` — token reset password
+- `20260910050133_checklist_items_and_permission_fixes` — tabel checklist, perbaikan permission hapus list/komentar
+- `20260910091457_workspace_gitea_repo_link` — field repo Gitea di level workspace
+- `20260913120000_list_checklist_gitea_push_tracker` — checklist kolom + tautan issue Gitea + push tracker
+- `20260914032626_notifications_and_invite_sender` — tabel notifikasi + pencatat pengundang
+- `20260914120000_time_tracking` — tabel `time_entries` (belum ada UI)
+- `20260914130000_wiki_docs` — tabel dokumen wiki internal
+
+## Daftar Endpoint
+
+Semua endpoint ada di bawah prefix `/api` (lihat mounting di `src/index.js`):
+
+| Prefix               | Isi                                                                                          | File                        |
+| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------- |
+| `GET /api/health`    | Cek server hidup                                                                              | `src/index.js`              |
+| `/api/auth`          | register, login, profil (`/me`), avatar, PAT Gitea, OAuth Gitea, lupa & reset password        | `src/routes/authRoutes.js`  |
+| `/api/workspaces`    | CRUD workspace + impact, member (cari/undang/keluarkan), undangan masuk, notifikasi, kelola repo Gitea | `src/routes/workspaceRoutes.js` |
+| `/api/boards`        | CRUD board + impact                                                                           | `src/routes/boardRoutes.js` |
+| `/api/lists`         | buat/ubah/hapus kolom, checklist kolom, push tracker                                          | `src/routes/listRoutes.js`  |
+| `/api/cards`         | CRUD card + reorder, label, assignee, checklist card, activity                                 | `src/routes/cardRoutes.js`  |
+| `/api/labels`        | CRUD label di level board                                                                      | `src/routes/labelRoutes.js` |
+| `/api/comments`      | daftar/buat/hapus komentar per card                                                            | `src/routes/commentRoutes.js` |
+| `/api/gitea`         | webhook, daftar repo, issue (link/sync/unlink), push events, import issue                      | `src/routes/giteaRoutes.js` |
+| `/api/time-tracking` | timer, entri manual, laporan — endpoint ada, UI belum                                         | `src/routes/timeTrackingRoutes.js` |
+| `/api`               | wiki/docs: `/workspaces/:id/docs`, `/docs/:id` (+ `/restore`, `/push-to-gitea`)                | `src/routes/docRoutes.js`   |
+| `/uploads/*`         | File statis avatar (`src/index.js` men-serve folder `uploads/`)                                | `src/index.js`              |
 
 ## Keamanan
 
 - Password di-hash pakai bcrypt (12 rounds)
 - PAT Gitea dienkripsi AES-256-GCM sebelum disimpan
-- Rate limiting di endpoint login/register/reset-password (in-memory, per IP)
+- Rate limiting di endpoint login/register/reset-password/oauth (in-memory, per IP)
 - Permission role: `member` biasa **tidak bisa** hapus board/list (destruktif → wajib admin/owner) atau hapus komentar orang lain (hanya penulis atau admin/owner)
 - Webhook Gitea diverifikasi pakai HMAC signature (kalau `GITEA_WEBHOOK_SECRET` diisi)
+- Nama user di-escape sebelum ditempel ke HTML email reset password (nama dipilih sendiri saat register)
+- Permintaan reset password tidak menunggu proses kirim email, jadi respons dan waktunya sama baik email terdaftar maupun tidak (mencegah account enumeration)
+- Keluarkan member satu transaksi dengan pelepasan semua assignment-nya di workspace itu, supaya tidak ada nama yang nempel di card setelah dia bukan anggota lagi
 
 ## Yang Belum Ada (known limitations)
 
-- Belum ada automated test — semua fitur sejauh ini divalidasi manual
 - Belum ada real-time update (WebSocket) — perubahan dari user lain butuh refresh manual
 - Belum ada verifikasi kepemilikan email saat register manual
+- Time tracking: model + endpoint sudah ada, UI-nya belum (lihat `FEATURE_AUDIT.md` di root)
+- Kelola label (buat/ubah/hapus) & ubah/hapus kolom: endpoint ada, UI-nya belum
+- Restore dokumen wiki bisa lewat API, tapi belum ada daftar "terhapus" di UI
+- Belum ada arsip/soft delete untuk card/board/list — hapus sekarang permanen (cascade)
+- Belum ada attachment file di card (upload yang ada baru avatar)
+- Notifikasi email hanya untuk reset password — undangan & penugasan belum dikirim via email
 - Push tracker & activity log cuma nyimpen di database, belum ada retention/cleanup policy buat data lama
 - Rate limiter in-memory — kalau nanti backend di-deploy multi-instance, perlu diganti ke store bersama (mis. Redis)
+- Cakupan test otomatis masih terbatas (urutan card & endpoint auth); sisanya validasi manual
+- Belum ada CI, Dockerfile frontend, dan runbook backup/restore database
 
 ## Setup dengan Docker
 
