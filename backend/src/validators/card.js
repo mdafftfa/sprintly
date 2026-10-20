@@ -51,6 +51,10 @@ const updateSchema = [
     .optional()
     .isISO8601()
     .withMessage("dueDate must be a valid ISO 8601 date"),
+  body("isDone")
+    .optional()
+    .isBoolean()
+    .withMessage("isDone must be a boolean"),
   body("position").optional().isInt({ min: 0 }),
   body("listId")
     .optional()

@@ -132,6 +132,11 @@ model Card {
   position    Int       @default(0)
   dueDate     DateTime? @map("due_date")
   priority    String    @default("normal") // low, normal, high, urgent
+  // Penanda selesai per card (menggantikan checklist level list sebagai
+  // indikator progres kolom). completedAt diisi saat isDone true, dikosongkan
+  // lagi saat di-uncheck.
+  isDone      Boolean   @default(false) @map("is_done")
+  completedAt DateTime? @map("completed_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 

@@ -1,21 +1,12 @@
 // src/components/board/Column.jsx
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import {
-  ChevronDown,
-  GitCommit,
-  ListChecks,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import CardItem from "./CardItem";
-import ListChecklist from "./ListChecklist";
-import ListPushTracker from "./ListPushTracker";
 import api from "../../services/api";
 import toast from "react-hot-toast";
 import { useConfirm } from "../../contexts/ConfirmContext";
@@ -27,10 +18,7 @@ export default function Column({
   onListUpdated,
   onListDeleted,
   onCardAdded,
-  onChecklistAdded,
-  onChecklistUpdated,
-  onChecklistRemoved,
-  giteaRepo,
+  onCardToggledDone,
   visibleCardIds,
   dragDisabled,
 }) {
@@ -49,8 +37,6 @@ export default function Column({
   const titleSavingRef = useRef(false);
   const cancelTitleRef = useRef(false);
   const confirm = useConfirm();
-  // Panel bantu di bawah card: null | "checklist" | "push"
-  const [activePanel, setActivePanel] = useState(null);
 
   const addCard = async (e) => {
     e.preventDefault();
@@ -132,22 +118,6 @@ export default function Column({
     ? list.cards.filter((c) => visibleCardIds.has(c.id)).length
     : list.cards.length;
 
-  const checklistItems = list.checklistItems || [];
-  const doneCount = checklistItems.filter((i) => i.isDone).length;
-  const linkedCount = checklistItems.filter((i) => i.giteaIssueId).length;
-
-  const togglePanel = (panel) =>
-    setActivePanel((current) => (current === panel ? null : panel));
-
-  // Setelah panel dibuka, gulirkan area kolom sampai panel kelihatan —
-  // user tidak perlu scroll manual dulu.
-  const panelRef = useRef(null);
-  useEffect(() => {
-    if (activePanel && panelRef.current) {
-      panelRef.current.scrollIntoView({ block: "nearest" });
-    }
-  }, [activePanel]);
-
   return (
     <div className="flex min-h-0 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
       <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
@@ -216,47 +186,6 @@ export default function Column({
           <Trash2 size={12} />
         </button>
 
-        {/* Ikon checklist kolom — chevron menandai panel terbuka */}
-        <button
-          type="button"
-          onClick={() => togglePanel("checklist")}
-          title="Checklist kolom (kriteria selesai tahap ini)"
-          aria-label="Checklist kolom"
-          aria-expanded={activePanel === "checklist"}
-          className={`flex shrink-0 items-center gap-0.5 rounded p-1 transition ${
-            activePanel === "checklist"
-              ? "bg-brand-100 text-brand-700"
-              : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
-          }`}
-        >
-          <ListChecks size={16} />
-          <ChevronDown
-            size={16}
-            className={`transition-transform ${activePanel === "checklist" ? "" : "rotate-[-90deg]"}`}
-          />
-        </button>
-
-        {/* Ikon push tracker — hanya kalau ada item bertaut issue */}
-        {linkedCount > 0 && (
-          <button
-            type="button"
-            onClick={() => togglePanel("push")}
-            title="Push tracker: commit/PR yang menyebut issue kolom ini"
-            aria-label="Push tracker kolom"
-            aria-expanded={activePanel === "push"}
-            className={`flex shrink-0 items-center gap-0.5 rounded p-1 transition ${
-              activePanel === "push"
-                ? "bg-brand-100 text-brand-700"
-                : "text-slate-400 hover:bg-slate-200 hover:text-slate-600"
-            }`}
-          >
-            <GitCommit size={16} />
-            <ChevronDown
-              size={16}
-              className={`transition-transform ${activePanel === "push" ? "" : "rotate-[-90deg]"}`}
-            />
-          </button>
-        )}
       </div>
 
       <div
@@ -277,6 +206,7 @@ export default function Column({
                 card={card}
                 labels={labels}
                 onClick={() => onCardClick(card)}
+                onToggleDone={onCardToggledDone}
                 dragDisabled={dragDisabled}
               />
             );
@@ -289,24 +219,6 @@ export default function Column({
           </p>
         )}
 
-        {activePanel === "checklist" && (
-          <div ref={panelRef} className="mt-1">
-            <ListChecklist
-              listId={list.id}
-              items={checklistItems}
-              giteaRepo={giteaRepo}
-              onAdded={(item) => onChecklistAdded?.(list.id, item)}
-              onUpdated={(item) => onChecklistUpdated?.(list.id, item)}
-              onRemoved={(itemId) => onChecklistRemoved?.(list.id, itemId)}
-            />
-          </div>
-        )}
-
-        {activePanel === "push" && linkedCount > 0 && (
-          <div ref={panelRef} className="mt-1">
-            <ListPushTracker listId={list.id} />
-          </div>
-        )}
       </div>
 
       <div className="px-2 pb-1.5">

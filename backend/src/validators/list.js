@@ -39,51 +39,7 @@ const updateSchema = [
     .withMessage("position must be a non-negative integer"),
 ];
 
-// --- Checklist level list ---
-const checklistItemCreateSchema = [
-  param("id")
-    .matches(/^c[a-z0-9]{24}$/)
-    .withMessage("id must be a valid list id"),
-  body("content")
-    .exists({ checkFalsy: true })
-    .withMessage("content is required")
-    .bail()
-    .isString()
-    .withMessage("content must be a string")
-    .bail()
-    .trim()
-    .isLength({ min: 1, max: 300 })
-    .withMessage("content must be between 1 and 300 characters"),
-  // null = item tanpa tautan Gitea (default), angka = langsung tautkan ke issue.
-  body("giteaIssueId")
-    .optional({ nullable: true })
-    .isInt({ min: 1 })
-    .withMessage("giteaIssueId must be a positive integer"),
-];
-
-const checklistItemUpdateSchema = [
-  param("id")
-    .matches(/^c[a-z0-9]{24}$/)
-    .withMessage("id must be a valid list id"),
-  param("itemId")
-    .matches(/^c[a-z0-9]{24}$/)
-    .withMessage("itemId must be a valid checklist item id"),
-  body("content")
-    .optional()
-    .trim()
-    .isLength({ min: 1, max: 300 })
-    .withMessage("content must be between 1 and 300 characters"),
-  body("isDone").optional().isBoolean().withMessage("isDone must be a boolean"),
-  // null = lepas tautan, angka = tautkan/ganti issue.
-  body("giteaIssueId")
-    .optional({ nullable: true })
-    .isInt({ min: 1 })
-    .withMessage("giteaIssueId must be a positive integer"),
-];
-
 module.exports = {
   createSchema,
   updateSchema,
-  checklistItemCreateSchema,
-  checklistItemUpdateSchema,
 };

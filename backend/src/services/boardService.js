@@ -37,9 +37,6 @@ async function getById(boardId, userId) {
       lists: {
         orderBy: { position: "asc" },
         include: {
-          // Checklist level list (kolom) — dibawa sekalian di payload board
-          // supaya kolom nggak perlu request terpisah saat render.
-          checklistItems: { orderBy: { position: "asc" } },
           cards: {
             orderBy: { position: "asc" },
             include: {

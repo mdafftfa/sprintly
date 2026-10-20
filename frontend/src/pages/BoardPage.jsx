@@ -241,7 +241,7 @@ export default function BoardPage() {
   const handleListAdded = (list) => {
     setBoard((prev) => ({
       ...prev,
-      lists: [...prev.lists, { ...list, cards: [], checklistItems: [] }],
+      lists: [...prev.lists, { ...list, cards: [] }],
     }));
   };
 
@@ -261,50 +261,35 @@ export default function BoardPage() {
     }));
   };
 
-  // --- Checklist level list (kolom) ---
-  // Update-nya diarahkan ke list yang bersangkutan supaya tidak perlu refetch
-  // seluruh board tiap kali satu item dicentang.
-  const handleChecklistItemAdded = (listId, item) => {
-    setBoard((prev) => ({
-      ...prev,
-      lists: prev.lists.map((list) =>
-        list.id === listId
-          ? { ...list, checklistItems: [...(list.checklistItems || []), item] }
-          : list,
-      ),
-    }));
-  };
+  // Toggle selesai per card: optimistic update dulu, rollback kalau request
+  // gagal. Progress bar kolom ikut berubah langsung karena dihitung dari
+  // list.cards yang sama.
+  const handleCardToggledDone = async (card, nextDone) => {
+    const applyDone = (done) => {
+      setBoard((prev) => ({
+        ...prev,
+        lists: prev.lists.map((list) => ({
+          ...list,
+          cards: list.cards.map((existing) =>
+            existing.id === card.id
+              ? {
+                  ...existing,
+                  isDone: done,
+                  completedAt: done ? new Date().toISOString() : null,
+                }
+              : existing,
+          ),
+        })),
+      }));
+    };
 
-  const handleChecklistItemUpdated = (listId, item) => {
-    setBoard((prev) => ({
-      ...prev,
-      lists: prev.lists.map((list) =>
-        list.id === listId
-          ? {
-              ...list,
-              checklistItems: (list.checklistItems || []).map((existing) =>
-                existing.id === item.id ? item : existing,
-              ),
-            }
-          : list,
-      ),
-    }));
-  };
-
-  const handleChecklistItemRemoved = (listId, itemId) => {
-    setBoard((prev) => ({
-      ...prev,
-      lists: prev.lists.map((list) =>
-        list.id === listId
-          ? {
-              ...list,
-              checklistItems: (list.checklistItems || []).filter(
-                (existing) => existing.id !== itemId,
-              ),
-            }
-          : list,
-      ),
-    }));
+    applyDone(nextDone);
+    try {
+      await api.patch(`/cards/${card.id}`, { isDone: nextDone });
+    } catch {
+      applyDone(!nextDone);
+      toast.error("Gagal mengubah status card");
+    }
   };
 
   const handleCardAdded = (card) => {
@@ -332,14 +317,6 @@ export default function BoardPage() {
     );
   if (!board)
     return <div className="p-8 text-center">Board tidak ditemukan</div>;
-
-  // Repo Gitea workspace — dipakai kolom buat nunjukin asal issue-nya.
-  const giteaRepo = board.workspace?.giteaRepoOwner
-    ? {
-        owner: board.workspace.giteaRepoOwner,
-        repo: board.workspace.giteaRepoName,
-      }
-    : null;
 
   return (
     <div className="flex h-full flex-col">
@@ -469,10 +446,7 @@ export default function BoardPage() {
               onListUpdated={handleListUpdated}
               onListDeleted={handleListDeleted}
               onCardAdded={handleCardAdded}
-              onChecklistAdded={handleChecklistItemAdded}
-              onChecklistUpdated={handleChecklistItemUpdated}
-              onChecklistRemoved={handleChecklistItemRemoved}
-              giteaRepo={giteaRepo}
+              onCardToggledDone={handleCardToggledDone}
               visibleCardIds={visibleCardIds}
               dragDisabled={isFilterActive}
             />

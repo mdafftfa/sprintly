@@ -76,7 +76,8 @@ async function update(cardId, userId, data) {
   });
   if (!current) throw ApiError.notFound("Card not found");
 
-  const { title, description, priority, dueDate, position, listId } = data;
+  const { title, description, priority, dueDate, isDone, position, listId } =
+    data;
   const targetListId = listId ?? current.listId;
 
   if (listId != null && listId !== current.listId) {
@@ -106,6 +107,10 @@ async function update(cardId, userId, data) {
         ...(dueDate !== undefined && {
           dueDate: dueDate ? new Date(dueDate) : null,
         }),
+        ...(isDone !== undefined && {
+          isDone,
+          completedAt: isDone ? new Date() : null,
+        }),
         ...(position !== undefined && { position }),
         ...(listId !== undefined && { listId }),
       },
@@ -134,6 +139,10 @@ async function update(cardId, userId, data) {
           ...(priority !== undefined && { priority }),
           ...(dueDate !== undefined && {
             dueDate: dueDate ? new Date(dueDate) : null,
+          }),
+          ...(isDone !== undefined && {
+            isDone,
+            completedAt: isDone ? new Date() : null,
           }),
           listId: targetListId,
           position: order.indexOf(cardId),
