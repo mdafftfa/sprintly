@@ -132,7 +132,7 @@ export default function Column({
     "flex h-10 w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 sm:h-7 sm:w-7";
 
   return (
-    <div className="flex min-h-0 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
+    <div className="flex min-h-0 w-[85vw] max-w-[19rem] shrink-0 snap-start flex-col rounded-lg bg-slate-100 md:w-72 md:max-w-none">
       <div className="group flex items-center gap-1.5 px-2.5 pt-2">
         {editingTitle ? (
           <input
@@ -323,7 +323,7 @@ export default function Column({
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="flex w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-slate-500 hover:bg-slate-200/60 hover:text-slate-700"
+            className="flex min-h-10 w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-slate-500 hover:bg-slate-200/60 hover:text-slate-700 sm:min-h-0"
           >
             <Plus size={16} /> Tambah card
           </button>

@@ -329,7 +329,7 @@ export default function BoardPage() {
       <GiteaActivityFeed boardId={board.id} />
 
       {/* Toolbar search & filter */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
         <div className="relative w-full sm:w-auto">
           <Search
             size={16}
@@ -339,14 +339,14 @@ export default function BoardPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari judul card..."
-            className="input w-full pl-8 text-sm sm:w-56"
+            className="input max-w-full pl-8 text-sm sm:w-56"
           />
         </div>
 
         <select
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="input w-[calc(50%-0.25rem)] text-sm sm:w-32"
+          className="input w-[calc(50%-0.25rem)] max-w-full text-sm sm:w-32"
         >
           <option value="">Semua Prioritas</option>
           <option value="low">Rendah</option>
@@ -359,7 +359,7 @@ export default function BoardPage() {
           <select
             value={labelFilter}
             onChange={(e) => setLabelFilter(e.target.value)}
-            className="input w-[calc(50%-0.25rem)] text-sm sm:w-36"
+            className="input w-[calc(50%-0.25rem)] max-w-full text-sm sm:w-36"
           >
             <option value="">Semua Label</option>
             {board.labels.map((label) => (
@@ -383,7 +383,7 @@ export default function BoardPage() {
           <select
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="input w-[calc(50%-0.25rem)] text-sm sm:w-40"
+            className="input w-[calc(50%-0.25rem)] max-w-full text-sm sm:w-40"
           >
             <option value="">Semua Assignee</option>
             {assigneeOptions.map((u) => (
@@ -434,7 +434,7 @@ export default function BoardPage() {
         onDragEnd={handleDragEnd}
       >
         <div className="relative min-h-0 flex-1 overflow-hidden">
-          <div className="h-full min-h-0 overflow-auto p-2 pb-3 sm:p-4">
+          <div className="h-full min-h-0 snap-x snap-mandatory overflow-auto p-2 pb-3 sm:p-4 sm:snap-none">
             <BoardView
               board={board}
               onCardClick={setSelectedCard}

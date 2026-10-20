@@ -83,7 +83,7 @@ function AddList({ boardId, onListAdded }) {
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-[80vw] max-w-[19rem] shrink-0 flex-col justify-center rounded-lg border border-dashed transition sm:w-72 sm:max-w-none ${
+      className={`flex w-[85vw] max-w-[19rem] shrink-0 snap-start flex-col justify-center rounded-lg border border-dashed transition md:w-72 md:max-w-none ${
         isOver
           ? "border-brand-500 bg-brand-50"
           : "border-slate-200 bg-transparent text-slate-400"

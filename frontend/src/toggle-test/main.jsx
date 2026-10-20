@@ -1,7 +1,7 @@
 // src/toggle-test/main.jsx
-// Harness uji manual untuk toggle board (feed atas, checklist kolom,
-// push tracker kolom). Menjalankan BoardPage ASLI dengan modul API dimock.
-// Hasil tiap skenario ditulis ke DOM sebagai elemen <div class="result">.
+// Harness uji manual untuk board (feed atas, toggle selesai per card, progress
+// bar kolom). Menjalankan BoardPage ASLI dengan modul API dimock. Hasil tiap
+// skenario ditulis ke DOM sebagai elemen <div class="result">.
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
@@ -11,6 +11,7 @@ import BoardPage from "../pages/BoardPage";
 import "../index.css";
 
 // ---- Mock modul api (axios instance) ------------------------------------
+window.__patchCalls = [];
 setupMockApi();
 
 function setupMockApi() {
@@ -33,6 +34,7 @@ function setupMockApi() {
             listId: "list-1",
             title: "Card pertama",
             priority: "normal",
+            isDone: false,
             _count: { comments: 2, giteaLinks: 0 },
             assignees: [],
             labels: [],
@@ -42,28 +44,10 @@ function setupMockApi() {
             listId: "list-1",
             title: "Card kedua",
             priority: "high",
+            isDone: false,
             _count: { comments: 0, giteaLinks: 1 },
             assignees: [],
             labels: [],
-          },
-        ],
-        checklistItems: [
-          {
-            id: "item-1",
-            content: "Unit test lulus",
-            isDone: false,
-            giteaIssueId: 12,
-            giteaRepoOwner: "tim",
-            giteaRepoName: "proyek",
-            giteaIssueTitle: "Fix login",
-            giteaIssueState: "open",
-          },
-          {
-            id: "item-2",
-            content: "Review selesai",
-            isDone: true,
-            autoDoneAt: "2026-09-20T00:00:00Z",
-            giteaIssueId: null,
           },
         ],
       },
@@ -71,7 +55,6 @@ function setupMockApi() {
         id: "list-2",
         title: "Done",
         cards: [],
-        checklistItems: [],
       },
     ],
   };
@@ -97,22 +80,6 @@ function setupMockApi() {
         },
       ],
     },
-    "GET /lists/list-1/push-tracker": {
-      entries: [
-        {
-          source: "commit",
-          refKey: "abc1234def5678",
-          message: "fix: login (#12)",
-          author: "budi",
-          branch: "main",
-          url: "https://gitea.agsatu.net/tim/proyek/commit/abc1234",
-          createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-          issueNumbers: [12],
-          items: [{ id: "item-1", content: "Unit test lulus" }],
-        },
-      ],
-    },
-    "GET /lists/list-2/push-tracker": { entries: [] },
   };
 
   // Patch instance axios SETELAH modul dimuat — BoardPage baru dirender
@@ -122,10 +89,14 @@ function setupMockApi() {
     api.get = async (url) => {
       const key = `GET ${url}`;
       if (responses[key]) return { data: responses[key] };
+      if (url.startsWith("/cards/")) return { data: { card: {} } };
       throw new Error(`Unhandled GET ${url}`);
     };
     api.post = async (url) => ({ data: { ok: true } });
-    api.patch = async (url, body) => ({ data: { ...body } });
+    api.patch = async (url, body) => {
+      window.__patchCalls.push({ url, body });
+      return { data: { ok: true } };
+    };
     api.delete = async () => ({ data: { ok: true } });
     window.__apiMockReady = true;
     renderApp();
@@ -140,7 +111,6 @@ localStorage.setItem(
 );
 
 // ---- Skenario uji ---------------------------------------------------------
-// Dipanggil dari driver test di luar (window.__runToggleTests).
 window.__toggleLog = [];
 function log(step, pass, detail = "") {
   const entry = { step, pass, detail };
@@ -152,32 +122,13 @@ function log(step, pass, detail = "") {
   document.getElementById("toggle-results").appendChild(el);
 }
 
-async function clickByText(selector, text, root = document) {
-  const els = Array.from(root.querySelectorAll(selector));
-  const el = els.find(
-    (n) => (n.textContent || "").toLowerCase().includes(text.toLowerCase()),
-  );
-  if (!el) throw new Error(`Tidak ketemu ${selector} berisi "${text}"`);
-  el.click();
-  return el;
-}
-
 function feedPanelVisible() {
   // Panel feed: wadah dengan max-h-40 di dalam section feed
   return !!document.querySelector("div.max-h-40");
 }
 
-function columnPanel(kind) {
-  // Panel push tracker: berisi teks "Commit/PR yang menyebut"
-  // Panel checklist: berisi teks "selesai" + progress bar
-  const panels = Array.from(
-    document.querySelectorAll("div[class*='ring-1']"),
-  );
-  if (kind === "push")
-    return panels.find((p) =>
-      p.textContent.includes("Commit/PR yang menyebut"),
-    );
-  return panels.find((p) => p.textContent.includes("selesai"));
+function progressBar(listTitle) {
+  return document.querySelector(`[role="progressbar"][aria-label="Progres ${listTitle}"]`);
 }
 
 window.__runToggleTests = async function runToggleTests() {
@@ -209,102 +160,90 @@ window.__runToggleTests = async function runToggleTests() {
     chev?.click();
     await new Promise((r) => setTimeout(r, 200));
     log("Feed panah menutup panel", !feedPanelVisible());
-    // 4. Klik teks feed -> terbuka lagi (toggle lewat teks juga jalan)
-    await clickByText("button", "Push Terbaru dari Gitea");
-    await new Promise((r) => setTimeout(r, 200));
-    log("Feed teks membuka panel", feedPanelVisible());
-    // Tutup lagi supaya kondisi bersih
-    document.querySelector("button[title='Tutup riwayat push']")?.click();
-    await new Promise((r) => setTimeout(r, 200));
   }
 
-  // sessionStorage feed tersimpan
+  // 4. Progress awal: Backlog 0/2, Done 0/0 tanpa NaN
+  const backlogBar = progressBar("Backlog");
+  const doneBar = progressBar("Done");
   log(
-    "Feed state persist sessionStorage",
-    sessionStorage.getItem("giteaFeedCollapsed") !== null,
+    "Progress awal Backlog 0/2",
+    backlogBar?.getAttribute("aria-valuenow") === "0" &&
+      backlogBar?.getAttribute("aria-valuemax") === "2",
+  );
+  log(
+    "Progress kolom kosong tidak NaN (0/0)",
+    doneBar?.getAttribute("aria-valuenow") === "0" &&
+      doneBar?.getAttribute("aria-valuemax") === "0" &&
+      doneBar?.firstElementChild?.style.width === "0%",
+    doneBar?.firstElementChild?.style.width,
   );
 
-  // 5. Checklist kolom: ikon di header kolom Backlog
+  // 5. Toggle selesai card pertama
+  const cardTitle = Array.from(document.querySelectorAll("p")).find(
+    (p) => p.textContent.trim() === "Card pertama",
+  );
+  const checkbox = cardTitle
+    ?.closest("div.flex.items-start")
+    ?.querySelector("button[role='checkbox']");
+  if (!checkbox) {
+    log("Checkbox card menandai selesai", false, "checkbox tidak ditemukan");
+    log("Progress ikut berubah setelah toggle", false);
+  } else {
+    checkbox.click();
+    await new Promise((r) => setTimeout(r, 200));
+    log(
+      "Checkbox card menandai selesai",
+      checkbox.getAttribute("aria-checked") === "true" &&
+        cardTitle.className.includes("line-through"),
+    );
+    log(
+      "Progress Backlog jadi 1/2 setelah toggle",
+      progressBar("Backlog")?.getAttribute("aria-valuenow") === "1" &&
+        progressBar("Backlog")?.firstElementChild?.style.width === "50%",
+    );
+    log(
+      "PATCH card mengirim isDone=true",
+      window.__patchCalls.some(
+        (call) => call.url === "/cards/card-1" && call.body.isDone === true,
+      ),
+      JSON.stringify(window.__patchCalls),
+    );
+
+    // 6. Toggle balik -> belum selesai, progress kembali 0/2
+    checkbox.click();
+    await new Promise((r) => setTimeout(r, 200));
+    log(
+      "Toggle balik mengembalikan progress 0/2",
+      checkbox.getAttribute("aria-checked") === "false" &&
+        progressBar("Backlog")?.getAttribute("aria-valuenow") === "0",
+    );
+  }
+
+  // 7. Checkbox tidak membuka modal card
+  log(
+    "Checkbox tidak membuka modal card",
+    !document.body.textContent.includes("Belum ada assignee."),
+  );
+
+  // 8. Cek responsif: halaman tidak overflow horizontal, lebar kolom wajar
+  const overflow =
+    document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  log(
+    `Tidak ada overflow horizontal pada ${window.innerWidth}px`,
+    overflow <= 0,
+    `${overflow}px`,
+  );
   const backlogHeader = Array.from(document.querySelectorAll("h3")).find(
     (h) => h.textContent === "Backlog",
   );
-  const backlogColumn = backlogHeader?.closest("div.flex.flex-col");
-  if (!backlogColumn) {
-    log("Checklist ikon membuka panel", false, "kolom Backlog tidak ketemu");
-    log("Checklist ikon menutup panel", false, "kolom Backlog tidak ketemu");
-  } else {
-    const checkBtn = backlogColumn.querySelector("button[aria-label='Checklist kolom']");
-    if (!checkBtn) {
-      log("Checklist ikon membuka panel", false, "tombol checklist tidak ketemu");
-    } else {
-      checkBtn.click();
-      await new Promise((r) => setTimeout(r, 250));
-      const opened = columnPanel("checklist");
-      log(
-        "Checklist ikon membuka panel",
-        !!opened && backlogColumn.contains(opened),
-      );
-      const expandState = checkBtn.getAttribute("aria-expanded");
-      log("Checklist aria-expanded=true saat terbuka", expandState === "true");
-
-      // 6. Klik lagi -> tutup
-      checkBtn.click();
-      await new Promise((r) => setTimeout(r, 250));
-      log("Checklist ikon menutup panel", !columnPanel("checklist"));
-
-      // 7. Buka lagi, lalu buka push tracker -> checklist menutup (eksklusif)
-      checkBtn.click();
-      await new Promise((r) => setTimeout(r, 250));
-      const pushBtn = backlogColumn.querySelector(
-        "button[aria-label='Push tracker kolom']",
-      );
-      if (!pushBtn) {
-        log(
-          "Push tracker ikon membuka panel",
-          false,
-          "tombol push tracker tidak ketemu (linkedCount=0?)",
-        );
-      } else {
-        pushBtn.click();
-        await new Promise((r) => setTimeout(r, 350));
-        log(
-          "Push tracker ikon membuka panel",
-          !!columnPanel("push"),
-        );
-        log(
-          "Panel eksklusif: buka push menutup checklist",
-          !columnPanel("checklist"),
-        );
-        const pushExpand = pushBtn.getAttribute("aria-expanded");
-        log("Push tracker aria-expanded=true saat terbuka", pushExpand === "true");
-
-        // 8. Push tracker menutup
-        pushBtn.click();
-        await new Promise((r) => setTimeout(r, 250));
-        log("Push tracker ikon menutup panel", !columnPanel("push"));
-      }
-      // Pastikan checklist tertutup di akhir
-      checkBtn.click();
-      await new Promise((r) => setTimeout(r, 200));
-    }
-  }
-
-  // 9. Kolom tanpa item tertaut: ikon push tracker tidak dirender
-  const doneHeader = Array.from(document.querySelectorAll("h3")).find(
-    (h) => h.textContent === "Done",
+  const columnWidth = Math.round(
+    backlogHeader?.parentElement?.parentElement?.getBoundingClientRect()
+      .width || 0,
   );
-  const doneColumn = doneHeader?.closest("div.flex.flex-col");
-  const doneHasPushBtn = !!doneColumn?.querySelector(
-    "button[aria-label='Push tracker kolom']",
-  );
-  log("Kolom tanpa item tertaut tidak punya ikon push", !doneHasPushBtn);
-
-  // 10. Refresh state: feed tetap collapsed dari sessionStorage
   log(
-    "Feed tetap collapsed setelah toggle (persist)",
-    sessionStorage.getItem("giteaFeedCollapsed") === "1" ||
-      sessionStorage.getItem("giteaFeedCollapsed") === "0",
-    `nilai: ${sessionStorage.getItem("giteaFeedCollapsed")}`,
+    `Lebar kolom wajar pada ${window.innerWidth}px`,
+    columnWidth >= 280 && columnWidth <= 340,
+    `${columnWidth}px`,
   );
 
   const total = window.__toggleLog.length;

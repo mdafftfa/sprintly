@@ -175,8 +175,8 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-3 pt-3 sm:p-4 sm:pt-[8vh]">
-      <div className="relative w-full max-w-4xl rounded-lg border border-slate-200 bg-white shadow-modal">
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center overflow-y-auto overscroll-contain bg-slate-900/40 p-0 sm:items-start sm:p-4 sm:pt-[8vh]">
+      <div className="relative flex min-h-full w-full max-w-4xl flex-col bg-white sm:min-h-0 sm:rounded-lg sm:border sm:border-slate-200 sm:shadow-modal">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
           <div className="min-w-0 flex-1">
@@ -214,12 +214,17 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
           <div className="flex items-center gap-1">
             <button
               onClick={deleteCard}
-              className="btn-ghost p-2 text-red-500 hover:bg-red-50"
+              className="flex h-10 w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-red-500"
+              aria-label="Hapus card"
             >
               <Trash2 size={16} />
             </button>
-            <button onClick={onClose} className="btn-ghost p-2">
-              <X size={16} />
+            <button
+              onClick={onClose}
+              className="flex h-10 w-10 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              aria-label="Tutup"
+            >
+              <X size={18} />
             </button>
           </div>
         </div>
