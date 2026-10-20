@@ -39,12 +39,20 @@ const env = {
   },
 };
 
-// Validate required env vars on startup
-const required = ["DATABASE_URL", "JWT_SECRET", "PAT_ENCRYPTION_KEY"];
-const missing = required.filter((k) => !env[k] && !process.env[k]);
+// Validasi env wajib saat start — gagal cepat dengan pesan jelas, bukan
+// error membingungkan saat request pertama masuk.
+const required = [
+  { key: "DATABASE_URL", value: env.databaseUrl },
+  { key: "JWT_SECRET", value: env.jwt.secret },
+  { key: "PAT_ENCRYPTION_KEY", value: env.patEncryptionKey },
+];
+const missing = required.filter((item) => !item.value).map((item) => item.key);
 if (missing.length > 0) {
-  console.error(`Missing required env vars: ${missing.join(", ")}`);
-  if (env.nodeEnv !== "development") process.exit(1);
+  console.error(
+    `[env] Variabel wajib belum diisi: ${missing.join(", ")}. ` +
+      "Isi di backend/.env (lihat backend/.env.example) lalu jalankan ulang.",
+  );
+  process.exit(1);
 }
 
 module.exports = env;

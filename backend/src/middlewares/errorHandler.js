@@ -27,8 +27,18 @@ function errorHandler(err, req, res, next) {
     return res.status(404).json({ error: "Resource not found" });
   }
 
-  console.error("Unhandled error:", err);
-  return res.status(500).json({ error: "Internal server error" });
+  // Log lengkap (termasuk stack) hanya di server; client cukup dapat pesan
+  // umum + request id supaya tidak ada detail internal yang bocor.
+  const requestId = req.id || "-";
+  console.error(
+    `[error] request=${requestId} ${req.method} ${req.originalUrl || req.url}`,
+    err,
+  );
+
+  return res.status(500).json({
+    error: "Internal server error",
+    requestId,
+  });
 }
 
 function notFoundHandler(req, res) {
