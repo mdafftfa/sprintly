@@ -70,9 +70,9 @@ class GiteaClient {
     );
   }
 
-  async listRepos({ page = 1, limit = 50 } = {}) {
+  async listRepos({ page = 1, limit = 50, signal } = {}) {
     // Repo yang bisa diakses PAT user ini (punya sendiri + yang di-share/org)
-    return this._request(`/user/repos?page=${page}&limit=${limit}`);
+    return this._request(`/user/repos?page=${page}&limit=${limit}`, { signal });
   }
 
   async listBranches(owner, repo) {
@@ -158,20 +158,112 @@ async function ensureWebhookRegistered(client, owner, repo) {
   }
 }
 
-/**
- * Daftar repo yang bisa diakses PAT user ini — buat dropdown "Pilih Repo"
- * di frontend, biar user nggak perlu ketik owner/repo manual.
- */
-async function listUserRepos(userId) {
-  const { client } = await getClientForUser(userId);
-  const repos = await client.listRepos({ limit: 50 });
-  return repos.map((r) => ({
+// Cache daftar repo per user selama 60 detik. Isinya hanya metadata repo,
+// bukan PAT/token. Cache ini supaya ketikan beruntun di kotak pencarian repo
+// tidak memukul Gitea berulang kali.
+const REPO_CACHE_TTL_MS = 60 * 1000;
+const REPO_FETCH_PAGE_SIZE = 50;
+const REPO_FETCH_MAX_PAGES = 10;
+const REPO_FETCH_TIMEOUT_MS = 10 * 1000;
+const repoCache = new Map(); // userId -> { fetchedAt, repos }
+
+function mapGiteaRepo(r) {
+  return {
     fullName: r.full_name,
     owner: r.owner?.login,
     name: r.name,
     private: r.private,
     description: r.description,
-  }));
+  };
+}
+
+/**
+ * Ambil SEMUA repo yang bisa diakses PAT user (bukan cuma 50 pertama) dengan
+ * pagination /user/repos, lalu simpan di cache 60 detik. Batas keras 10 halaman
+ * supaya user dengan repo sangat banyak tidak membuat request tak berujung.
+ */
+async function fetchAllUserRepos(userId) {
+  const cached = repoCache.get(userId);
+  if (cached && Date.now() - cached.fetchedAt < REPO_CACHE_TTL_MS) {
+    return cached.repos;
+  }
+
+  const { client } = await getClientForUser(userId);
+  const all = [];
+
+  try {
+    for (let page = 1; page <= REPO_FETCH_MAX_PAGES; page += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(
+        () => controller.abort(),
+        REPO_FETCH_TIMEOUT_MS,
+      );
+      let batch;
+      try {
+        batch = await client.listRepos({
+          page,
+          limit: REPO_FETCH_PAGE_SIZE,
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (!Array.isArray(batch) || batch.length === 0) break;
+      all.push(...batch);
+      // Halaman terakhir ditandai dengan jumlah item kurang dari limit.
+      if (batch.length < REPO_FETCH_PAGE_SIZE) break;
+    }
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (err.name === "AbortError") {
+      throw new ApiError(
+        504,
+        "Gitea tidak merespons tepat waktu saat memuat daftar repo. Coba lagi.",
+      );
+    }
+    // err.message dari client tidak memuat token (header Authorization tidak
+    // ikut dilempar), jadi aman dicatat untuk diagnosis server.
+    console.error("[gitea] gagal memuat daftar repo:", err.message);
+    throw new ApiError(
+      502,
+      "Gagal mengambil daftar repo dari Gitea. Pastikan PAT Gitea masih valid lalu coba lagi.",
+    );
+  }
+
+  const repos = all.map(mapGiteaRepo);
+  repoCache.set(userId, { fetchedAt: Date.now(), repos });
+  return repos;
+}
+
+/**
+ * Daftar repo yang bisa diakses PAT user ini — buat kotak pencarian "Pilih
+ * Repo" di frontend. q dicocokkan case-insensitive ke fullName/owner/name/
+ * description, lalu hasilnya dipotong per halaman.
+ */
+async function listUserRepos(userId, { q = "", page = 1, limit = 20 } = {}) {
+  const repos = await fetchAllUserRepos(userId);
+
+  const term = String(q || "")
+    .trim()
+    .toLowerCase();
+  const filtered = term
+    ? repos.filter((repo) =>
+        [repo.fullName, repo.owner, repo.name, repo.description]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(term)),
+      )
+    : repos;
+
+  const safePage = Number.isInteger(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isInteger(limit) && limit > 0 ? limit : 20;
+  const start = (safePage - 1) * safeLimit;
+  const paged = filtered.slice(start, start + safeLimit);
+
+  return {
+    repos: paged,
+    hasMore: start + safeLimit < filtered.length,
+  };
 }
 
 /**

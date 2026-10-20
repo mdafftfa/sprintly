@@ -49,8 +49,12 @@ exports.webhook = asyncHandler(async (req, res) => {
 });
 
 exports.listRepos = asyncHandler(async (req, res) => {
-  const repos = await giteaService.listUserRepos(req.user.id);
-  res.json({ repos });
+  const result = await giteaService.listUserRepos(req.user.id, {
+    q: req.query.q || "",
+    page: Number(req.query.page) || 1,
+    limit: Number(req.query.limit) || 20,
+  });
+  res.json(result);
 });
 
 exports.listRepoIssues = asyncHandler(async (req, res) => {

@@ -1,5 +1,5 @@
 // src/validators/gitea.js
-const { body } = require("express-validator");
+const { body, query } = require("express-validator");
 
 const linkSchema = [
   // owner/repo TIDAK diminta lagi dari body — selalu ikut repo yang sudah
@@ -9,4 +9,25 @@ const linkSchema = [
   body("body").optional().trim(),
 ];
 
-module.exports = { linkSchema };
+const listReposSchema = [
+  query("q")
+    .optional()
+    .isString()
+    .withMessage("q must be a string")
+    .bail()
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage("q must be at most 100 characters"),
+  query("page")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("page must be a positive integer")
+    .toInt(),
+  query("limit")
+    .optional()
+    .isInt({ min: 1, max: 50 })
+    .withMessage("limit must be between 1 and 50")
+    .toInt(),
+];
+
+module.exports = { linkSchema, listReposSchema };

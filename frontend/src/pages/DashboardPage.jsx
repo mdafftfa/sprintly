@@ -1,5 +1,5 @@
 // src/pages/DashboardPage.jsx
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -16,6 +16,7 @@ import {
   Search,
   ArrowRight,
   FileText,
+  Check,
 } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -147,11 +148,21 @@ export default function DashboardPage() {
   const [showGiteaRepoModal, setShowGiteaRepoModal] = useState(false);
   const [giteaRepoWorkspace, setGiteaRepoWorkspace] = useState(null);
   const [availableRepos, setAvailableRepos] = useState([]);
+  const [repoQuery, setRepoQuery] = useState("");
+  const debouncedRepoQuery = useDebounce(repoQuery, 300);
+  const [repoPage, setRepoPage] = useState(1);
+  const [reposHasMore, setReposHasMore] = useState(false);
   const [reposLoading, setReposLoading] = useState(false);
+  const [reposLoadingMore, setReposLoadingMore] = useState(false);
   const [reposError, setReposError] = useState(null);
+  const [activeRepoIndex, setActiveRepoIndex] = useState(-1);
   const [selectedRepoFullName, setSelectedRepoFullName] = useState("");
   const [connectingRepo, setConnectingRepo] = useState(false);
   const [disconnectingRepo, setDisconnectingRepo] = useState(false);
+  // AbortController + request id: respons lama tidak boleh menimpa hasil
+  // pencarian yang lebih baru. Ref tidak menyimpan token/PAT apa pun.
+  const repoAbortRef = useRef(null);
+  const repoRequestIdRef = useRef(0);
 
   const fetchWorkspaces = async () => {
     try {
@@ -355,28 +366,111 @@ export default function DashboardPage() {
   };
 
   // --- Gitea repo handlers ---
-  const openGiteaRepoModal = async (ws) => {
+  /**
+   * Muat daftar repo (halaman pertama atau "muat lebih banyak"). Setiap
+   * pemanggilan membatalkan request sebelumnya dan memakai request id supaya
+   * respons yang sudah usang tidak menimpa hasil pencarian terbaru.
+   */
+  const loadRepos = async ({ q = "", page = 1, append = false } = {}) => {
+    const requestId = repoRequestIdRef.current + 1;
+    repoRequestIdRef.current = requestId;
+    repoAbortRef.current?.abort();
+    const controller = new AbortController();
+    repoAbortRef.current = controller;
+
+    if (append) {
+      setReposLoadingMore(true);
+    } else {
+      setReposLoading(true);
+      setReposError(null);
+    }
+
+    try {
+      const { data } = await api.get("/gitea/repos", {
+        params: { q: q.trim(), page, limit: 20 },
+        signal: controller.signal,
+      });
+      if (requestId !== repoRequestIdRef.current) return;
+      setAvailableRepos((prev) =>
+        append ? [...prev, ...data.repos] : data.repos,
+      );
+      setReposHasMore(Boolean(data.hasMore));
+      setRepoPage(page);
+      setActiveRepoIndex(-1);
+    } catch (err) {
+      if (requestId !== repoRequestIdRef.current) return;
+      if (err.code === "ERR_CANCELED" || err.name === "CanceledError") return;
+      const message =
+        err.response?.data?.error ||
+        "Gagal memuat daftar repo. Pastikan PAT Gitea sudah terhubung di Settings.";
+      if (append) toast.error(message);
+      else setReposError(message);
+    } finally {
+      if (requestId === repoRequestIdRef.current) {
+        setReposLoading(false);
+        setReposLoadingMore(false);
+      }
+    }
+  };
+
+  // Muat halaman pertama saat modal dibuka atau query (yang sudah di-debounce)
+  // berubah. Selama nilainya belum sinkron dengan input, tunggu dulu supaya
+  // tidak memakai kata kunci lama dari modal sebelumnya.
+  useEffect(() => {
+    if (!showGiteaRepoModal) return;
+    const ws = giteaRepoWorkspace;
+    const canManage = ws?.role === "owner" || ws?.role === "admin";
+    if (!ws || !canManage || ws.giteaRepoOwner) return;
+    if (debouncedRepoQuery !== repoQuery) return;
+    loadRepos({ q: debouncedRepoQuery, page: 1 });
+    // loadRepos sengaja tidak masuk deps: identity-nya baru tiap render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    showGiteaRepoModal,
+    giteaRepoWorkspace?.id,
+    debouncedRepoQuery,
+    repoQuery,
+  ]);
+
+  // Tutup modal = batalkan request yang masih jalan, jangan biarkan respons
+  // telat mengubah state modal yang sudah tidak relevan.
+  useEffect(() => {
+    if (showGiteaRepoModal) return;
+    repoRequestIdRef.current += 1;
+    repoAbortRef.current?.abort();
+  }, [showGiteaRepoModal]);
+
+  const openGiteaRepoModal = (ws) => {
     setGiteaRepoWorkspace(ws);
     setShowGiteaRepoModal(true);
     setSelectedRepoFullName(
       ws.giteaRepoOwner ? `${ws.giteaRepoOwner}/${ws.giteaRepoName}` : "",
     );
-
-    const canManage = ws.role === "owner" || ws.role === "admin";
-    if (!canManage || ws.giteaRepoOwner) return; // sudah connected atau bukan admin, nggak perlu fetch daftar repo
-
-    setReposLoading(true);
+    // Reset pencarian/pagination; pengambilan data ditangani effect di atas.
+    setRepoQuery("");
+    setAvailableRepos([]);
     setReposError(null);
-    try {
-      const { data } = await api.get("/gitea/repos");
-      setAvailableRepos(data.repos);
-    } catch (err) {
-      setReposError(
-        err.response?.data?.error ||
-          "Gagal memuat daftar repo. Pastikan PAT Gitea sudah terhubung di Settings.",
+    setReposHasMore(false);
+    setRepoPage(1);
+    setActiveRepoIndex(-1);
+    repoRequestIdRef.current += 1;
+    repoAbortRef.current?.abort();
+  };
+
+  const handleRepoSearchKeyDown = (e) => {
+    if (availableRepos.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveRepoIndex((index) =>
+        Math.min(index + 1, availableRepos.length - 1),
       );
-    } finally {
-      setReposLoading(false);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveRepoIndex((index) => Math.max(index - 1, 0));
+    } else if (e.key === "Enter" && activeRepoIndex >= 0) {
+      e.preventDefault();
+      const repo = availableRepos[activeRepoIndex];
+      if (repo) setSelectedRepoFullName(repo.fullName);
     }
   };
 
@@ -1373,28 +1467,126 @@ export default function DashboardPage() {
               Pilih satu repo Gitea untuk dihubungkan ke workspace ini. Semua
               card nantinya akan link ke issue dari repo ini saja.
             </p>
-            {reposLoading ? (
-              <div className="flex items-center gap-2 py-4 text-sm text-slate-400">
-                <Loader2 size={16} className="animate-spin" /> Memuat daftar
-                repo dari Gitea...
+            <div className="mb-4">
+              <label htmlFor="repo-search" className="label">
+                Cari repo
+              </label>
+              <div className="relative">
+                <Search
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  id="repo-search"
+                  type="search"
+                  value={repoQuery}
+                  onChange={(e) => {
+                    setRepoQuery(e.target.value);
+                    setActiveRepoIndex(-1);
+                  }}
+                  onKeyDown={handleRepoSearchKeyDown}
+                  placeholder="Cari nama, owner, atau deskripsi repo..."
+                  className="input pl-9"
+                  autoComplete="off"
+                  aria-controls="repo-results"
+                  aria-activedescendant={
+                    activeRepoIndex >= 0
+                      ? `repo-option-${activeRepoIndex}`
+                      : undefined
+                  }
+                />
               </div>
-            ) : reposError ? (
-              <p className="py-4 text-sm text-amber-600">{reposError}</p>
-            ) : (
-              <select
-                value={selectedRepoFullName}
-                onChange={(e) => setSelectedRepoFullName(e.target.value)}
-                className="input mb-4"
-              >
-                <option value="">-- Pilih repo --</option>
-                {availableRepos.map((r) => (
-                  <option key={r.fullName} value={r.fullName}>
-                    {r.fullName}
-                    {r.private ? " (private)" : ""}
-                  </option>
-                ))}
-              </select>
-            )}
+
+              {reposLoading ? (
+                <div className="flex items-center gap-2 py-4 text-sm text-slate-400">
+                  <Loader2 size={16} className="animate-spin" /> Memuat daftar
+                  repo dari Gitea...
+                </div>
+              ) : reposError ? (
+                <p className="py-3 text-sm text-amber-600">{reposError}</p>
+              ) : (
+                <div
+                  id="repo-results"
+                  role="listbox"
+                  aria-label="Hasil pencarian repo"
+                  className="mt-2 max-h-60 overflow-y-auto rounded-lg border border-slate-200"
+                >
+                  {availableRepos.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-sm text-slate-400">
+                      Repo tidak ditemukan
+                    </p>
+                  ) : (
+                    availableRepos.map((r, index) => {
+                      const isSelected = selectedRepoFullName === r.fullName;
+                      const isActive = activeRepoIndex === index;
+                      return (
+                        <button
+                          type="button"
+                          role="option"
+                          id={`repo-option-${index}`}
+                          aria-selected={isSelected}
+                          key={r.fullName}
+                          onMouseEnter={() => setActiveRepoIndex(index)}
+                          onClick={() => setSelectedRepoFullName(r.fullName)}
+                          className={`flex min-h-10 w-full items-start gap-2 border-b border-slate-100 px-3 py-2 text-left transition last:border-b-0 ${
+                            isSelected
+                              ? "bg-brand-50"
+                              : isActive
+                                ? "bg-slate-50"
+                                : "hover:bg-slate-50"
+                          }`}
+                        >
+                          <GitBranch
+                            size={14}
+                            className="mt-0.5 shrink-0 text-slate-400"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex min-w-0 items-center gap-2">
+                              <span className="truncate text-sm font-medium text-slate-800">
+                                {r.fullName}
+                              </span>
+                              {r.private && (
+                                <Badge color="slate">private</Badge>
+                              )}
+                            </span>
+                            {r.description && (
+                              <span className="mt-0.5 block truncate text-xs text-slate-400">
+                                {r.description}
+                              </span>
+                            )}
+                          </span>
+                          {isSelected && (
+                            <Check
+                              size={16}
+                              className="mt-0.5 shrink-0 text-brand-600"
+                            />
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                  {reposHasMore && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        loadRepos({
+                          q: debouncedRepoQuery,
+                          page: repoPage + 1,
+                          append: true,
+                        })
+                      }
+                      disabled={reposLoadingMore}
+                      className="flex min-h-10 w-full items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-brand-700 transition hover:bg-slate-50 disabled:opacity-60"
+                    >
+                      {reposLoadingMore && (
+                        <Loader2 size={14} className="animate-spin" />
+                      )}
+                      Muat lebih banyak
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
             <Button
               type="submit"
               loading={connectingRepo}
