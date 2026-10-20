@@ -24,7 +24,7 @@ export default function BoardView({
   // Konten lebih panjang menggulir di dalam kolom, tidak mendorong tombol
   // "Tambah card" keluar layar.
   return (
-    <div className="board-surface flex h-full gap-3 sm:gap-4">
+    <div className="board-surface flex h-full gap-2 sm:gap-3">
       <SortableContext
         items={board.lists.map((l) => l.id)}
         strategy={verticalListSortingStrategy}
@@ -83,10 +83,10 @@ function AddList({ boardId, onListAdded }) {
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-[80vw] max-w-[19rem] shrink-0 flex-col justify-center rounded-lg border-2 border-dashed transition sm:w-72 sm:max-w-none ${
+      className={`flex w-[80vw] max-w-[19rem] shrink-0 flex-col justify-center rounded-lg border border-dashed transition sm:w-72 sm:max-w-none ${
         isOver
-          ? "border-brand-400 bg-brand-50"
-          : "border-slate-300 bg-slate-50 text-slate-400"
+          ? "border-brand-500 bg-brand-50"
+          : "border-slate-200 bg-transparent text-slate-400"
       }`}
     >
       {showForm ? (

@@ -320,12 +320,8 @@ export default function BoardPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:gap-3 sm:px-6">
-        <div
-          className="h-4 w-1 shrink-0 rounded"
-          style={{ backgroundColor: board.color }}
-        />
-        <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight text-slate-900">
+      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
+        <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">
           {board.title}
         </h1>
       </div>
@@ -378,7 +374,7 @@ export default function BoardPage() {
           type="button"
           onClick={() => setShowLabelManager(true)}
           title="Kelola label board"
-          className="btn-secondary gap-1 px-2 py-2 text-xs"
+          className="btn-ghost gap-1 px-2 py-2 text-xs"
         >
           <Tag size={14} /> Label
         </button>
@@ -418,13 +414,13 @@ export default function BoardPage() {
           <button
             onClick={() => setShowGuide(true)}
             title="Cara kerja board & integrasi Gitea"
-            className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:flex-none"
+            className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
           >
             <HelpCircle size={16} /> Cara kerja
           </button>
           <button
             onClick={() => setShowImportModal(true)}
-            className="flex flex-1 items-center justify-center gap-1 rounded-md border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:flex-none"
+            className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
           >
             <Download size={16} /> Import dari Gitea
           </button>

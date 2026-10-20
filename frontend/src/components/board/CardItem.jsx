@@ -34,13 +34,11 @@ export default function CardItem({ card, onClick, onToggleDone, dragDisabled }) 
   };
 
   const isDone = Boolean(card.isDone);
-
-  const priorityColors = {
-    low: "border-l-slate-300",
-    normal: "border-l-blue-400",
-    high: "border-l-orange-400",
-    urgent: "border-l-red-500",
-  };
+  const hasMeta =
+    Boolean(card.dueDate) ||
+    card._count?.comments > 0 ||
+    card._count?.giteaLinks > 0 ||
+    card.checklistItems?.length > 0;
 
   return (
     <div
@@ -49,7 +47,11 @@ export default function CardItem({ card, onClick, onToggleDone, dragDisabled }) 
       {...(dragDisabled ? {} : attributes)}
       {...(dragDisabled ? {} : listeners)}
       onClick={onClick}
-      className={`rounded-lg border border-slate-200 border-l-4 bg-white p-2 transition-colors duration-100 hover:border-slate-400 ${isDragging ? "ring-1 ring-brand-200" : ""} ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${isDone ? "opacity-60" : ""} ${priorityColors[card.priority] || "border-l-blue-400"}`}
+      className={`mb-1.5 rounded-md border border-slate-200 bg-white p-2 transition-colors duration-100 hover:border-slate-300 ${
+        isDragging ? "ring-1 ring-brand-500/30" : ""
+      } ${dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"} ${
+        isDone ? "opacity-60" : ""
+      }`}
     >
       {/* Labels */}
       {card.labels?.length > 0 && (
@@ -57,7 +59,7 @@ export default function CardItem({ card, onClick, onToggleDone, dragDisabled }) 
           {card.labels.map((cl) => (
             <span
               key={cl.labelId}
-              className="h-1.5 w-8 rounded-full"
+              className="h-1 w-6 rounded-full"
               style={{ backgroundColor: cl.label?.color || "#cbd5e1" }}
             />
           ))}
@@ -100,32 +102,34 @@ export default function CardItem({ card, onClick, onToggleDone, dragDisabled }) 
         </p>
       </div>
 
-      {/* Meta */}
-      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-        {card.dueDate && (
-          <span className="flex items-center gap-0.5 font-mono tabular-nums">
-            <Calendar size={16} />
-            {format(new Date(card.dueDate), "d MMM", { locale: id })}
-          </span>
-        )}
-        {card._count?.comments > 0 && (
-          <span className="flex items-center gap-0.5">
-            <MessageSquare size={16} /> {card._count.comments}
-          </span>
-        )}
-        {card._count?.giteaLinks > 0 && (
-          <span className="flex items-center gap-0.5">
-            <Paperclip size={16} /> Gitea
-          </span>
-        )}
-        {card.checklistItems?.length > 0 && (
-          <span className="flex items-center gap-0.5">
-            <CheckSquare size={16} />
-            {card.checklistItems.filter((i) => i.isDone).length}/
-            {card.checklistItems.length}
-          </span>
-        )}
-      </div>
+      {/* Meta — blok ini tidak dirender kalau semua nilainya kosong. */}
+      {hasMeta && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          {card.dueDate && (
+            <span className="flex items-center gap-0.5 font-mono tabular-nums">
+              <Calendar size={14} />
+              {format(new Date(card.dueDate), "d MMM", { locale: id })}
+            </span>
+          )}
+          {card._count?.comments > 0 && (
+            <span className="flex items-center gap-0.5">
+              <MessageSquare size={14} /> {card._count.comments}
+            </span>
+          )}
+          {card._count?.giteaLinks > 0 && (
+            <span className="flex items-center gap-0.5">
+              <Paperclip size={14} /> Gitea
+            </span>
+          )}
+          {card.checklistItems?.length > 0 && (
+            <span className="flex items-center gap-0.5">
+              <CheckSquare size={14} />
+              {card.checklistItems.filter((i) => i.isDone).length}/
+              {card.checklistItems.length}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Assignees */}
       {card.assignees?.length > 0 && (

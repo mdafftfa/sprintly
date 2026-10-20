@@ -18,7 +18,7 @@ export default function Layout() {
 
   return (
     <div className="app-shell flex flex-col overflow-hidden">
-      <header className="safe-top flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1 sm:px-6">
+      <header className="safe-top flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1 sm:min-h-14 sm:px-6">
         <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <Link
             to="/"
@@ -38,7 +38,7 @@ export default function Layout() {
               className={`flex items-center gap-1.5 rounded-md p-2.5 text-sm font-medium transition sm:px-3 sm:py-1.5 ${
                 location.pathname === "/"
                   ? "bg-slate-100 text-slate-900"
-                  : "text-slate-600 hover:bg-slate-100"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
               <LayoutDashboard size={16} />
@@ -50,7 +50,7 @@ export default function Layout() {
               className={`flex items-center gap-1.5 rounded-md p-2.5 text-sm font-medium transition sm:px-3 sm:py-1.5 ${
                 location.pathname === "/settings"
                   ? "bg-slate-100 text-slate-900"
-                  : "text-slate-600 hover:bg-slate-100"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
               <Settings size={16} />
@@ -69,7 +69,7 @@ export default function Layout() {
           </div>
           <button
             onClick={handleLogout}
-            className="btn-ghost p-2.5"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
             title="Keluar"
           >
             <LogOut size={16} />

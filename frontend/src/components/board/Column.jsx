@@ -5,7 +5,7 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import CardItem from "./CardItem";
 import api from "../../services/api";
 import toast from "react-hot-toast";
@@ -34,6 +34,8 @@ export default function Column({
   const [titleDraft, setTitleDraft] = useState("");
   const [savingTitle, setSavingTitle] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Menu ⋯ di layar kecil — aksi edit/hapus disembunyikan sampai dibuka.
+  const [menuOpen, setMenuOpen] = useState(false);
   const titleSavingRef = useRef(false);
   const cancelTitleRef = useRef(false);
   const confirm = useConfirm();
@@ -59,6 +61,7 @@ export default function Column({
   };
 
   const startEditTitle = () => {
+    setMenuOpen(false);
     setTitleDraft(list.title);
     cancelTitleRef.current = false;
     setEditingTitle(true);
@@ -88,6 +91,7 @@ export default function Column({
   };
 
   const deleteList = async () => {
+    setMenuOpen(false);
     const ok = await confirm({
       title: `Hapus kolom "${list.title}"?`,
       description: `${list.cards.length} card di dalamnya akan ikut terhapus permanen. Tindakan ini tidak bisa dibatalkan.`,
@@ -124,9 +128,12 @@ export default function Column({
   const doneCards = list.cards.filter((card) => card.isDone).length;
   const progressPct = totalCards > 0 ? (doneCards / totalCards) * 100 : 0;
 
+  const actionButtonClass =
+    "flex h-10 w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 sm:h-7 sm:w-7";
+
   return (
     <div className="flex min-h-0 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
-      <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
+      <div className="group flex items-center gap-1.5 px-2.5 pt-2">
         {editingTitle ? (
           <input
             autoFocus
@@ -171,28 +178,63 @@ export default function Column({
             : `${list.cards.length} card`}
         </span>
 
-        <button
-          type="button"
-          onClick={startEditTitle}
-          title="Ganti nama kolom"
-          aria-label="Ganti nama kolom"
-          className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-600"
-        >
-          <Pencil size={12} />
-        </button>
+        <div className="relative shrink-0">
+          {/* Mobile: aksi lewat menu ⋯. Desktop: ikon muncul saat hover/fokus. */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            title="Aksi kolom"
+            aria-label="Aksi kolom"
+            aria-expanded={menuOpen}
+            className={`${actionButtonClass} sm:hidden`}
+          >
+            <MoreHorizontal size={16} />
+          </button>
+          {menuOpen && (
+            <div className="absolute right-0 top-11 z-20 w-40 rounded-md border border-slate-200 bg-white p-1 shadow-pop sm:hidden">
+              <button
+                type="button"
+                onClick={startEditTitle}
+                className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-slate-700 hover:bg-slate-100"
+              >
+                <Pencil size={14} /> Ganti nama
+              </button>
+              <button
+                type="button"
+                onClick={deleteList}
+                disabled={deleting}
+                className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <Trash2 size={14} /> Hapus kolom
+              </button>
+            </div>
+          )}
 
-        <button
-          type="button"
-          onClick={deleteList}
-          disabled={deleting}
-          title="Hapus kolom"
-          aria-label="Hapus kolom"
-          className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-200 hover:text-red-600 disabled:opacity-50"
-        >
-          <Trash2 size={12} />        </button>
+          <div className="hidden items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:flex">
+            <button
+              type="button"
+              onClick={startEditTitle}
+              title="Ganti nama kolom"
+              aria-label="Ganti nama kolom"
+              className={actionButtonClass}
+            >
+              <Pencil size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={deleteList}
+              disabled={deleting}
+              title="Hapus kolom"
+              aria-label="Hapus kolom"
+              className={`${actionButtonClass} disabled:opacity-50`}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 px-2.5 pb-1.5">
+      <div className="flex items-center gap-2 px-2.5 pb-1.5 pt-1">
         <div
           className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200"
           role="progressbar"
@@ -213,7 +255,7 @@ export default function Column({
 
       <div
         ref={setNodeRef}
-        className={`min-h-0 flex-1 overflow-y-auto px-1.5 pb-1.5 transition ${isOver ? "bg-brand-50/50" : ""}`}
+        className={`min-h-0 flex-1 overflow-y-auto px-1.5 pb-1.5 transition ${isOver ? "bg-brand-50/60" : ""}`}
       >
         {/* items tetap array LENGKAP (bukan cuma yang kelihatan) supaya index
             drag-and-drop selalu konsisten dengan data asli di board.lists */}
@@ -241,7 +283,6 @@ export default function Column({
             Tidak ada card yang cocok filter
           </p>
         )}
-
       </div>
 
       <div className="px-2 pb-1.5">
@@ -280,8 +321,9 @@ export default function Column({
           </form>
         ) : (
           <button
+            type="button"
             onClick={() => setShowAdd(true)}
-            className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-200"
+            className="flex w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-slate-500 hover:bg-slate-200/60 hover:text-slate-700"
           >
             <Plus size={16} /> Tambah card
           </button>
