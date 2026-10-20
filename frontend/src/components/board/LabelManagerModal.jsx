@@ -211,7 +211,7 @@ export default function LabelManagerModal({
                     onClick={() => startEdit(label)}
                     title="Ubah label"
                     aria-label={`Ubah label ${label.name}`}
-                    className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
                   >
                     <Pencil size={14} />
                   </button>
@@ -221,7 +221,7 @@ export default function LabelManagerModal({
                     disabled={deletingId === label.id}
                     title="Hapus label"
                     aria-label={`Hapus label ${label.name}`}
-                    className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-red-600 disabled:opacity-50"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-red-600 disabled:opacity-50"
                   >
                     <Trash2 size={14} />
                   </button>
