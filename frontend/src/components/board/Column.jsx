@@ -118,6 +118,12 @@ export default function Column({
     ? list.cards.filter((c) => visibleCardIds.has(c.id)).length
     : list.cards.length;
 
+  // Progres kolom dihitung dari data card yang sudah ada — tanpa query baru.
+  // total 0 dijaga supaya lebar bar 0%, bukan NaN.
+  const totalCards = list.cards.length;
+  const doneCards = list.cards.filter((card) => card.isDone).length;
+  const progressPct = totalCards > 0 ? (doneCards / totalCards) * 100 : 0;
+
   return (
     <div className="flex min-h-0 w-[80vw] max-w-[19rem] shrink-0 flex-col rounded-lg bg-slate-100 sm:w-72 sm:max-w-none">
       <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
@@ -183,9 +189,26 @@ export default function Column({
           aria-label="Hapus kolom"
           className="shrink-0 rounded p-1 text-slate-400 transition hover:bg-slate-200 hover:text-red-600 disabled:opacity-50"
         >
-          <Trash2 size={12} />
-        </button>
+          <Trash2 size={12} />        </button>
+      </div>
 
+      <div className="flex items-center gap-2 px-2.5 pb-1.5">
+        <div
+          className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={totalCards}
+          aria-valuenow={doneCards}
+          aria-label={`Progres ${list.title}`}
+        >
+          <div
+            className="h-full rounded-full bg-brand-600 transition-[width] duration-150"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <span className="shrink-0 font-mono text-[11px] tabular-nums text-slate-500">
+          {doneCards}/{totalCards}
+        </span>
       </div>
 
       <div
