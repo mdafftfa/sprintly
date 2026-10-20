@@ -12,7 +12,16 @@ const sizes = {
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function Modal({ open, onClose, title, children, size = "md" }) {
+export default function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  size = "md",
+  // Panel yang isinya panjang bisa minta tinggi maksimum ~85vh di mobile
+  // (bukan full-screen) lewat prop ini. Default tetap sheet penuh.
+  compact = false,
+}) {
   // Tetap ter-mount sebentar saat menutup supaya animasi keluar bisa jalan.
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(open);
@@ -110,9 +119,11 @@ export default function Modal({ open, onClose, title, children, size = "md" }) {
         aria-modal="true"
         aria-label={typeof title === "string" ? title : undefined}
         tabIndex={-1}
-        className={`relative flex min-h-full w-full flex-col ${
-          sizes[size] || sizes.md
-        } bg-white outline-none sm:min-h-0 sm:rounded-lg sm:border sm:border-slate-200 sm:shadow-modal ${
+        className={`relative flex w-full flex-col ${
+          compact
+            ? "max-h-[85vh] self-center sm:max-h-none sm:self-start"
+            : "min-h-full"
+        } ${sizes[size] || sizes.md} bg-white outline-none sm:min-h-0 sm:rounded-lg sm:border sm:border-slate-200 sm:shadow-modal ${
           visible ? "animate-scale-in" : "animate-scale-out"
         }`}
       >

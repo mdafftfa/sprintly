@@ -31,6 +31,7 @@ import { useWorkspaceMembers } from "../hooks/useWorkspaceMembers";
 import { useDebounce } from "../hooks/useDebounce";
 import { useConfirm } from "../contexts/ConfirmContext";
 import { joinCounts } from "../utils/joinCounts";
+import StatDetailModal from "../components/dashboard/StatDetailModal";
 
 const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
 
@@ -54,21 +55,31 @@ const STAT_TONES = {
   orange: "text-slate-500",
 };
 
-function StatCard({ icon: Icon, label, value, tone = "brand" }) {
+function StatCard({ icon: Icon, label, value, tone = "brand", onClick }) {
   return (
-    <div className="card flex items-center gap-3 p-3.5 sm:p-4">
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="card group flex w-full items-center gap-3 p-3.5 text-left transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:p-4"
+    >
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center ${STAT_TONES[tone]}`}
       >
         <Icon size={16} />
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-lg font-semibold leading-tight text-slate-900 sm:text-xl">
           {value}
         </p>
         <p className="truncate text-xs text-slate-500">{label}</p>
       </div>
-    </div>
+      <ArrowRight
+        size={14}
+        className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500"
+        aria-hidden="true"
+      />
+    </button>
   );
 }
 
@@ -90,6 +101,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const confirm = useConfirm();
+  const [openInfo, setOpenInfo] = useState(null);
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -704,6 +716,10 @@ export default function DashboardPage() {
       .filter(Boolean);
   }, [workspaces, query, roleFilter, repoFilter]);
 
+  // --- Panel detail kartu statistik ---
+  const openDetail = (type) => setOpenInfo(type);
+  const closeDetail = () => setOpenInfo(null);
+
   const firstName = user?.name?.trim().split(/\s+/)[0] || "kamu";
 
   if (loading)
@@ -749,24 +765,28 @@ export default function DashboardPage() {
           label="Workspace"
           value={stats.workspaces}
           tone="brand"
+          onClick={() => openDetail("workspace")}
         />
         <StatCard
           icon={LayoutGrid}
           label="Board"
           value={stats.boards}
           tone="purple"
+          onClick={() => openDetail("board")}
         />
         <StatCard
           icon={Users}
           label="Member"
           value={stats.members}
           tone="emerald"
+          onClick={() => openDetail("member")}
         />
         <StatCard
           icon={GitBranch}
           label="Repo Gitea terhubung"
           value={stats.gitea}
           tone="orange"
+          onClick={() => openDetail("repo")}
         />
       </div>
 
@@ -1598,6 +1618,13 @@ export default function DashboardPage() {
           </form>
         )}
       </Modal>
+
+      <StatDetailModal
+        type={openInfo}
+        open={Boolean(openInfo)}
+        onClose={closeDetail}
+        workspaces={workspaces}
+      />
     </div>
   );
 }
