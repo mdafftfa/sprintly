@@ -92,6 +92,9 @@ export default function DashboardPage() {
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  // Filter dashboard: peran di workspace + status koneksi repo Gitea.
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [repoFilter, setRepoFilter] = useState("all");
 
   const [showWorkspaceModal, setShowWorkspaceModal] = useState(false);
   const [showBoardModal, setShowBoardModal] = useState(false);
@@ -574,12 +577,27 @@ export default function DashboardPage() {
     [workspaces],
   );
 
-  // --- Filter workspace/board berdasarkan kata kunci pencarian ---
+  const isFilterActive = roleFilter !== "all" || repoFilter !== "all";
+
+  const resetFilters = () => {
+    setRoleFilter("all");
+    setRepoFilter("all");
+  };
+
+  // --- Filter workspace/board: pencarian teks AND filter peran AND status repo ---
   const filteredWorkspaces = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return workspaces;
     return workspaces
       .map((ws) => {
+        if (roleFilter !== "all" && ws.role !== roleFilter) return null;
+        if (
+          repoFilter === "connected" &&
+          !ws.giteaRepoOwner
+        )
+          return null;
+        if (repoFilter === "disconnected" && ws.giteaRepoOwner) return null;
+
+        if (!term) return ws;
         const workspaceMatch =
           ws.name.toLowerCase().includes(term) ||
           (ws.description || "").toLowerCase().includes(term);
@@ -590,7 +608,7 @@ export default function DashboardPage() {
         return boards.length ? { ...ws, boards } : null;
       })
       .filter(Boolean);
-  }, [workspaces, query]);
+  }, [workspaces, query, roleFilter, repoFilter]);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || "kamu";
 
@@ -659,27 +677,71 @@ export default function DashboardPage() {
       </div>
 
       {workspaces.length > 0 && (
-        <div className="relative mb-5 max-w-md">
-          <Search
-            size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari workspace atau board..."
-            className="input pl-9 pr-9"
-            aria-label="Cari workspace atau board"
-          />
-          {query && (
-            <button
-              onClick={() => setQuery("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-              aria-label="Bersihkan pencarian"
-            >
-              <X size={16} />
-            </button>
-          )}
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative w-full sm:max-w-xs">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari workspace atau board..."
+              className="input pl-9 pr-9"
+              aria-label="Cari workspace atau board"
+            />
+            {query && (
+              <button
+                onClick={() => setQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Bersihkan pencarian"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="w-[calc(50%-0.25rem)] sm:w-auto">
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="input min-h-10 w-full py-2 text-sm sm:w-36"
+                aria-label="Filter peran workspace"
+              >
+                <option value="all">Semua peran</option>
+                <option value="owner">Owner</option>
+                <option value="admin">Admin</option>
+                <option value="member">Member</option>
+              </select>
+            </div>
+            <div className="w-[calc(50%-0.25rem)] sm:w-auto">
+              <select
+                value={repoFilter}
+                onChange={(e) => setRepoFilter(e.target.value)}
+                className="input min-h-10 w-full py-2 text-sm sm:w-44"
+                aria-label="Filter status repo Gitea"
+              >
+                <option value="all">Semua repo</option>
+                <option value="connected">Terhubung Gitea</option>
+                <option value="disconnected">Belum terhubung</option>
+              </select>
+            </div>
+            {isFilterActive && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="flex min-h-10 items-center gap-1 rounded-md px-2 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={14} /> Reset filter
+              </button>
+            )}
+            {(query.trim() || isFilterActive) && (
+              <span className="text-xs text-slate-500">
+                {filteredWorkspaces.length} dari {workspaces.length} workspace
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -702,14 +764,23 @@ export default function DashboardPage() {
         <div className="flex animate-fade-in flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-6 py-16 text-center">
           <Search size={16} className="text-slate-300" />
           <p className="mt-3 text-sm text-slate-500">
-            Tidak ada workspace atau board yang cocok dengan{" "}
-            <span className="font-medium text-slate-700">"{query}"</span>.
+            {query.trim() ? (
+              <>
+                Tidak ada workspace atau board yang cocok dengan{" "}
+                <span className="font-medium text-slate-700">"{query}"</span>.
+              </>
+            ) : (
+              "Tidak ada workspace yang cocok dengan filter yang dipilih."
+            )}
           </p>
           <button
-            onClick={() => setQuery("")}
+            onClick={() => {
+              resetFilters();
+              setQuery("");
+            }}
             className="mt-2 text-sm font-medium text-brand-600 underline-offset-2 hover:underline"
           >
-            Bersihkan pencarian
+            {query.trim() ? "Bersihkan pencarian" : "Reset filter"}
           </button>
         </div>
       ) : (
