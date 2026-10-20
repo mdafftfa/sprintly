@@ -1,5 +1,5 @@
 // src/components/ui/Modal.jsx
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 const sizes = {
@@ -26,6 +26,7 @@ export default function Modal({
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(open);
   const panelRef = useRef(null);
+  const headingId = useId();
   const previouslyFocused = useRef(null);
   // onClose biasanya dikirim sebagai arrow function inline, jadi identity-nya
   // berubah tiap render. Simpan di ref supaya effect fokus di bawah tidak
@@ -117,7 +118,7 @@ export default function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === "string" ? title : undefined}
+        aria-labelledby={typeof title === "string" ? headingId : undefined}
         tabIndex={-1}
         className={`relative flex w-full flex-col ${
           compact
@@ -128,7 +129,10 @@ export default function Modal({
         }`}
       >
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
-          <h2 className="min-w-0 break-words text-base font-semibold text-slate-900 sm:text-lg">
+          <h2
+            id={headingId}
+            className="min-w-0 break-words text-base font-semibold text-slate-900 sm:text-lg"
+          >
             {title}
           </h2>
           <button

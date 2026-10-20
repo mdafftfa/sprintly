@@ -1,6 +1,6 @@
 // src/pages/DashboardPage.jsx
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Plus,
   FolderKanban,
@@ -34,6 +34,7 @@ import { joinCounts } from "../utils/joinCounts";
 import StatDetailModal from "../components/dashboard/StatDetailModal";
 
 const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
+const INFO_PANEL_TYPES = ["workspace", "board", "member", "repo"];
 
 // "1 board" / "3 boards" — teks Inggris tetap dipakai supaya konsisten.
 const plural = (count, singular, pluralForm) =>
@@ -101,7 +102,11 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const confirm = useConfirm();
-  const [openInfo, setOpenInfo] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const infoParam = searchParams.get("info");
+  const detailType = INFO_PANEL_TYPES.includes(infoParam) ? infoParam : null;
+  const [highlightedWorkspaceId, setHighlightedWorkspaceId] = useState(null);
+  const highlightTimerRef = useRef(null);
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -716,9 +721,61 @@ export default function DashboardPage() {
       .filter(Boolean);
   }, [workspaces, query, roleFilter, repoFilter]);
 
-  // --- Panel detail kartu statistik ---
-  const openDetail = (type) => setOpenInfo(type);
-  const closeDetail = () => setOpenInfo(null);
+  // --- Panel detail kartu statistik (disinkronkan ke ?info=...) ---
+  const openDetail = (type) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("info", type);
+      return next;
+    });
+  };
+
+  const closeDetail = () => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("info");
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  // Klik baris workspace: tutup panel, lalu gulir & sorot kartunya.
+  const handleSelectWorkspace = (ws) => {
+    const isVisible = filteredWorkspaces.some((item) => item.id === ws.id);
+    // Kalau kartunya tersembunyi oleh filter/pencarian, reset dulu supaya
+    // benar-benar ada saat digulir.
+    if (!isVisible) {
+      resetFilters();
+      setQuery("");
+    }
+    closeDetail();
+
+    setHighlightedWorkspaceId(ws.id);
+    clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(
+      () => setHighlightedWorkspaceId(null),
+      1500,
+    );
+    window.setTimeout(() => {
+      document
+        .getElementById(`workspace-card-${ws.id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  };
+
+  const handleOpenBoard = (board) => {
+    closeDetail();
+    navigate(`/board/${board.id}`);
+  };
+
+  useEffect(
+    () => () => {
+      clearTimeout(highlightTimerRef.current);
+    },
+    [],
+  );
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || "kamu";
 
@@ -904,7 +961,12 @@ export default function DashboardPage() {
             return (
               <div
                 key={ws.id}
-                className="card animate-fade-in-up overflow-hidden p-0"
+                id={`workspace-card-${ws.id}`}
+                className={`card animate-fade-in-up overflow-hidden p-0 transition-shadow ${
+                  highlightedWorkspaceId === ws.id
+                    ? "ring-2 ring-brand-500/70"
+                    : ""
+                }`}
                 style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
               >
                 <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
@@ -1620,10 +1682,12 @@ export default function DashboardPage() {
       </Modal>
 
       <StatDetailModal
-        type={openInfo}
-        open={Boolean(openInfo)}
+        type={detailType}
+        open={Boolean(detailType)}
         onClose={closeDetail}
         workspaces={workspaces}
+        onSelectWorkspace={handleSelectWorkspace}
+        onOpenBoard={handleOpenBoard}
       />
     </div>
   );
