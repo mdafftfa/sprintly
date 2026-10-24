@@ -79,10 +79,15 @@ class GiteaClient {
     return this._request(`/repos/${owner}/${repo}/branches`);
   }
 
-  async listCommits(owner, repo, { branch = "main", limit = 10 } = {}) {
-    return this._request(
-      `/repos/${owner}/${repo}/commits?sha=${branch}&limit=${limit}`,
-    );
+  async listCommits(owner, repo, { branch = "main", limit = 10, page = 1 } = {}) {
+    const params = new URLSearchParams({
+      limit: String(limit),
+      page: String(page),
+    });
+    // branch null/kosong = pakai branch default repo (Gitea memakai default
+    // branch kalau parameter sha tidak dikirim).
+    if (branch) params.set("sha", branch);
+    return this._request(`/repos/${owner}/${repo}/commits?${params.toString()}`);
   }
 
   async listPullRequests(owner, repo, { state = "open" } = {}) {
@@ -646,14 +651,112 @@ async function listPushEventsForBoard(boardId, userId) {
   });
   if (!workspace?.giteaRepoOwner || !workspace?.giteaRepoName) return [];
 
+  // Webhook menyimpan owner/name persis seperti yang dikirim Gitea, sedangkan
+  // workspace menyimpan versi yang dipilih dari daftar repo. Kalau casing-nya
+  // beda (repo di-rename / dipilih dari sumber lain), pencarian case-sensitive
+  // membuat push tracker kosong padahal event-nya tersimpan. Samakan dengan
+  // notificationService yang sudah memakai mode "insensitive".
   return prisma.giteaPushEvent.findMany({
     where: {
-      repoOwner: workspace.giteaRepoOwner,
-      repoName: workspace.giteaRepoName,
+      repoOwner: { equals: workspace.giteaRepoOwner, mode: "insensitive" },
+      repoName: { equals: workspace.giteaRepoName, mode: "insensitive" },
     },
     orderBy: { createdAt: "desc" },
     take: 30,
   });
+}
+
+/**
+ * Ambil repo Gitea yang terhubung ke workspace pemilik board ini, sekalian
+ * memastikan user memang anggota workspace-nya. Dipakai endpoint commit
+ * history / daftar cabang di level board.
+ */
+async function getBoardGiteaRepo(boardId, userId) {
+  const board = await prisma.board.findUnique({ where: { id: boardId } });
+  if (!board) throw ApiError.notFound("Board not found");
+  await permissionService.requireMembership(userId, board.workspaceId);
+
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: board.workspaceId },
+  });
+  if (!workspace?.giteaRepoOwner || !workspace?.giteaRepoName) {
+    throw ApiError.badRequest(
+      "Workspace ini belum terhubung ke repo Gitea manapun.",
+    );
+  }
+
+  return { owner: workspace.giteaRepoOwner, repo: workspace.giteaRepoName };
+}
+
+const COMMIT_LIMIT_MAX = 50;
+const COMMIT_LIMIT_DEFAULT = 20;
+
+/** Ambil field yang dipakai panel commit history saja (bukan payload mentah). */
+function mapGiteaCommit(commit, branch) {
+  const sha = String(commit.sha || commit.id || "");
+  const rawMessage = commit.commit?.message || commit.message || "";
+  return {
+    sha,
+    shortSha: sha.slice(0, 7),
+    message: String(rawMessage).split(/\r?\n/)[0].trim(),
+    author:
+      commit.commit?.author?.name ||
+      commit.author?.login ||
+      commit.author?.name ||
+      null,
+    date: commit.commit?.author?.date || commit.created || null,
+    url: commit.html_url || commit.url || null,
+    branch: branch || null,
+  };
+}
+
+/**
+ * Histori commit repo workspace board, diambil langsung dari Gitea memakai PAT
+ * user yang meminta. Dipisah dari push tracker: tracker hanya menampung commit
+ * yang datang lewat webhook, sedangkan ini seluruh isi branch.
+ */
+async function listBoardCommits(boardId, userId, { branch, page, limit } = {}) {
+  const { owner, repo } = await getBoardGiteaRepo(boardId, userId);
+  const { client } = await getClientForUser(userId);
+
+  const requestedLimit = Number(limit) || COMMIT_LIMIT_DEFAULT;
+  const safeLimit = Math.min(
+    Math.max(requestedLimit, 1),
+    COMMIT_LIMIT_MAX,
+  );
+  const safePage = Math.max(Number(page) || 1, 1);
+  const selectedBranch = branch || null;
+
+  const commits = await client.listCommits(owner, repo, {
+    branch: selectedBranch,
+    limit: safeLimit,
+    page: safePage,
+  });
+  const list = Array.isArray(commits) ? commits : [];
+
+  return {
+    owner,
+    repo,
+    branch: selectedBranch,
+    page: safePage,
+    limit: safeLimit,
+    // Gitea tidak mengirim total; halaman penuh berarti kemungkinan masih ada lagi.
+    hasMore: list.length === safeLimit,
+    commits: list.map((commit) => mapGiteaCommit(commit, selectedBranch)),
+  };
+}
+
+/** Daftar nama cabang repo workspace board (buat dropdown di panel commit). */
+async function listBoardBranches(boardId, userId) {
+  const { owner, repo } = await getBoardGiteaRepo(boardId, userId);
+  const { client } = await getClientForUser(userId);
+  const branches = await client.listBranches(owner, repo);
+  const list = Array.isArray(branches) ? branches : [];
+  return {
+    owner,
+    repo,
+    branches: list.map((item) => item.name).filter(Boolean),
+  };
 }
 
 /**
@@ -907,6 +1010,9 @@ module.exports = {
   getCardGiteaDetails,
   handleWebhook,
   listPushEventsForBoard,
+  getBoardGiteaRepo,
+  listBoardCommits,
+  listBoardBranches,
   listImportableIssues,
   importIssuesAsCards,
   extractIssueNumbers,

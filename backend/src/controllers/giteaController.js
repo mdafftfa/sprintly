@@ -87,6 +87,27 @@ exports.listBoardPushEvents = asyncHandler(async (req, res) => {
   res.json({ events });
 });
 
+exports.listBoardCommits = asyncHandler(async (req, res) => {
+  const result = await giteaService.listBoardCommits(
+    req.params.boardId,
+    req.user.id,
+    {
+      branch: req.query.branch || null,
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 20,
+    },
+  );
+  res.json(result);
+});
+
+exports.listBoardBranches = asyncHandler(async (req, res) => {
+  const result = await giteaService.listBoardBranches(
+    req.params.boardId,
+    req.user.id,
+  );
+  res.json(result);
+});
+
 exports.listImportableIssues = asyncHandler(async (req, res) => {
   const result = await giteaService.listImportableIssues(
     req.params.boardId,

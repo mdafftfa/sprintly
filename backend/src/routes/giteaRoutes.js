@@ -2,7 +2,11 @@
 const express = require("express");
 const ctrl = require("../controllers/giteaController");
 const { authenticate } = require("../middlewares/auth");
-const { linkSchema, listReposSchema } = require("../validators/gitea");
+const {
+  linkSchema,
+  listReposSchema,
+  commitListSchema,
+} = require("../validators/gitea");
 const { validate } = require("../middlewares/validate");
 
 const router = express.Router();
@@ -20,6 +24,13 @@ router.post("/cards/:cardId/sync", ctrl.sync);
 router.delete("/cards/:cardId/link/:linkId", ctrl.unlink);
 router.get("/cards/:cardId", ctrl.details);
 router.get("/boards/:boardId/push-events", ctrl.listBoardPushEvents);
+router.get(
+  "/boards/:boardId/commits",
+  commitListSchema,
+  validate,
+  ctrl.listBoardCommits,
+);
+router.get("/boards/:boardId/branches", ctrl.listBoardBranches);
 router.get("/boards/:boardId/importable-issues", ctrl.listImportableIssues);
 router.post("/boards/:boardId/import", ctrl.importIssues);
 

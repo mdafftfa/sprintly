@@ -12,10 +12,11 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Search, X, Download, HelpCircle, Tag } from "lucide-react";
+import { Search, X, Download, HelpCircle, Tag, History } from "lucide-react";
 import api from "../services/api";
 import BoardView from "../components/board/BoardView";
 import GiteaActivityFeed from "../components/board/GiteaActivityFeed";
+import CommitHistoryPanel from "../components/board/CommitHistoryPanel";
 import ImportIssuesModal from "../components/board/ImportIssuesModal";
 import BoardGuideModal from "../components/board/BoardGuideModal";
 import LabelManagerModal from "../components/board/LabelManagerModal";
@@ -41,6 +42,7 @@ export default function BoardPage() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [showLabelManager, setShowLabelManager] = useState(false);
+  const [showCommitHistory, setShowCommitHistory] = useState(false);
 
   // Mouse: drag mulai setelah geser 5px. Touch: tahan 250ms dulu supaya
   // scroll vertikal di dalam kolom tetap bisa dilakukan di HP.
@@ -410,7 +412,8 @@ export default function BoardPage() {
           </span>
         )}
 
-        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+        {/* flex-wrap: di 375px tiga tombol aksi tidak lagi muat satu baris. */}
+        <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
           <button
             onClick={() => setShowGuide(true)}
             title="Cara kerja board & integrasi Gitea"
@@ -419,12 +422,30 @@ export default function BoardPage() {
             <HelpCircle size={16} /> Cara kerja
           </button>
           <button
+            onClick={() => setShowCommitHistory((open) => !open)}
+            aria-expanded={showCommitHistory}
+            aria-controls="board-commit-history"
+            title="Riwayat commit & push dari Gitea"
+            className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
+          >
+            <History size={16} /> Riwayat Gitea
+          </button>
+          <button
             onClick={() => setShowImportModal(true)}
             className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
           >
             <Download size={16} /> Import dari Gitea
           </button>
         </div>
+      </div>
+
+      <div id="board-commit-history">
+        {showCommitHistory && (
+          <CommitHistoryPanel
+            boardId={board.id}
+            onClose={() => setShowCommitHistory(false)}
+          />
+        )}
       </div>
 
       <DndContext
