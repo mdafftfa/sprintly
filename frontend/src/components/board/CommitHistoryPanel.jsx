@@ -158,59 +158,67 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
       aria-label="Riwayat commit dan push tracker"
     >
       <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-6">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-700">
-          <History size={16} className="shrink-0 text-slate-400" />
-          <span className="truncate">Riwayat Gitea</span>
-        </span>
-
-        {repoInfo && (
-          <span className="min-w-0 truncate rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
-            {repoInfo.owner}/{repoInfo.repo}
+        {/* Label dan repo jadi satu grup yang boleh menyusut; tab + tombol
+            tutup dikelompokkan supaya X tidak jatuh sendirian di 375px. */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="flex shrink-0 items-center gap-2 text-sm font-medium text-slate-700">
+            <History size={16} className="shrink-0 text-slate-400" />
+            <span className="whitespace-nowrap">Riwayat Gitea</span>
           </span>
-        )}
-
-        <div
-          role="tablist"
-          aria-label="Jenis riwayat"
-          className="ml-auto flex shrink-0 rounded-md border border-slate-200 p-0.5"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "commit"}
-            onClick={() => setTab("commit")}
-            className={`rounded px-2 py-1 text-xs font-medium transition ${
-              tab === "commit"
-                ? "bg-slate-900 text-white"
-                : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-            }`}
-          >
-            Commit
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "push"}
-            onClick={() => setTab("push")}
-            className={`rounded px-2 py-1 text-xs font-medium transition ${
-              tab === "push"
-                ? "bg-slate-900 text-white"
-                : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-            }`}
-          >
-            Push
-          </button>
+          {repoInfo && (
+            <span
+              title={`${repoInfo.owner}/${repoInfo.repo}`}
+              className="min-w-0 truncate rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600"
+            >
+              {repoInfo.owner}/{repoInfo.repo}
+            </span>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          title="Tutup riwayat Gitea"
-          aria-label="Tutup riwayat Gitea"
-          className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
-        >
-          <X size={16} />
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div
+            role="tablist"
+            aria-label="Jenis riwayat"
+            className="flex shrink-0 rounded-md border border-slate-200 p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "commit"}
+              onClick={() => setTab("commit")}
+              className={`rounded px-2 py-1 text-xs font-medium transition ${
+                tab === "commit"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              }`}
+            >
+              Commit
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "push"}
+              onClick={() => setTab("push")}
+              className={`rounded px-2 py-1 text-xs font-medium transition ${
+                tab === "push"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              }`}
+            >
+              Push
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            title="Tutup riwayat Gitea"
+            aria-label="Tutup riwayat Gitea"
+            className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+          >
+            <X size={16} />
+          </button>
+        </div>
       </div>
 
       {tab === "commit" ? (
