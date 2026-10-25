@@ -215,6 +215,18 @@ Klik salah satu card untuk membukanya.
 | **Assignees**      | Penanggung jawab. Pilih dari anggota workspace yang sudah bergabung.    |
 | **Label Tersedia** | Klik label untuk memasang/melepas dari card.                            |
 
+### Notifikasi saat kamu di-assign atau dikomentari
+
+Ikon 🔔 di header menampilkan notifikasi yang belum dibaca:
+
+| Jenis                  | Kapan muncul                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| **Assign card**        | Kamu ditambahkan sebagai assignee sebuah card (tidak muncul kalau kamu menugaskan dirimu sendiri). |
+| **Komentar card**      | Ada komentar baru di card tempat kamu jadi assignee, kecuali komentar milikmu sendiri.             |
+| **Push Gitea**         | Ada push ke repo Gitea yang terhubung ke workspace-mu.                                             |
+
+Klik sebuah notifikasi untuk menandainya sudah dibaca. Angka merah di lonceng = jumlah notifikasi dan undangan yang belum dibaca.
+
 ---
 
 ## 6. Checklist Kolom & Push Tracker

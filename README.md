@@ -249,7 +249,7 @@ Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau p
 - [x] Label Assignment ke Card
 - [x] Checklist card dan checklist kolom
 - [x] Activity Log per card
-- [x] Notifikasi in-app + browser (undangan, event Gitea)
+- [x] Notifikasi in-app + browser (undangan, event Gitea, assign card, komentar card)
 - [x] Undangan workspace (cari user, accept/decline, keluarkan member + bersihkan assignment-nya)
 - [x] Ringkasan dampak sebelum hapus (workspace/board/putus PAT Gitea)
 - [x] Arsip (soft delete) board & card: `DELETE` mengarsipkan, `POST /:id/restore` memulihkan, `?permanent=true` menghapus permanen

@@ -1,6 +1,7 @@
 // src/services/cardService.js
 const prisma = require("../config/prisma");
 const permissionService = require("../services/permissionService");
+const notificationService = require("./notificationService");
 const ApiError = require("../utils/apiError");
 const { computeInsertOrder } = require("../utils/cardOrder");
 
@@ -292,9 +293,23 @@ async function addAssignee(cardId, userId, assigneeUserId) {
     throw ApiError.badRequest("User bukan anggota workspace ini");
   }
 
-  return prisma.cardAssignment.create({
+  const assignment = await prisma.cardAssignment.create({
     data: { cardId, userId: assigneeUserId },
   });
+
+  // Assignee perlu tahu tanpa harus membuka board. Kegagalan notifikasi tidak
+  // boleh membatalkan assignment yang sudah tersimpan.
+  try {
+    await notificationService.createForCardAssigned({
+      cardId,
+      assigneeId: assigneeUserId,
+      actorId: userId,
+    });
+  } catch (err) {
+    console.warn("[card] notifikasi assign gagal:", err.message);
+  }
+
+  return assignment;
 }
 
 async function removeAssignee(cardId, userId, assigneeUserId) {

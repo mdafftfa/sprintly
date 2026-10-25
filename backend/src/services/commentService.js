@@ -1,6 +1,7 @@
 // src/services/commentService.js
 const prisma = require("../config/prisma");
 const permissionService = require("../services/permissionService");
+const notificationService = require("./notificationService");
 const ApiError = require("../utils/apiError");
 
 async function listByCard(cardId, userId) {
@@ -24,6 +25,19 @@ async function create(cardId, userId, { content }) {
   await prisma.activityLog.create({
     data: { cardId, userId, action: "comment_added" },
   });
+
+  // Assignee card dikabari lewat lonceng; penulis komentar tidak dikirimi
+  // notifikasi untuk komentarnya sendiri. Gagal kirim tidak membatalkan
+  // komentar yang sudah tersimpan.
+  try {
+    await notificationService.createForCardComment({
+      cardId,
+      commenterId: userId,
+      content,
+    });
+  } catch (err) {
+    console.warn("[comment] notifikasi komentar gagal:", err.message);
+  }
 
   return comment;
 }

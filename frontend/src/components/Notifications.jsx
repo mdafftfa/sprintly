@@ -1,7 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BellRing, Check, Eye, Loader2, X } from "lucide-react";
+import {
+  BellRing,
+  Check,
+  Eye,
+  GitBranch,
+  Loader2,
+  MessageSquare,
+  UserPlus,
+  X,
+} from "lucide-react";
 import api from "../services/api";
 import toast from "react-hot-toast";
+
+// Ikon per jenis notifikasi supaya jenisnya kebaca sekilas di daftar.
+const NOTIFICATION_ICONS = {
+  card_assigned: UserPlus,
+  card_comment: MessageSquare,
+  gitea_push: GitBranch,
+};
+
+function NotificationIcon({ type }) {
+  const Icon = NOTIFICATION_ICONS[type] || Check;
+  return <Icon size={16} className="mt-0.5 shrink-0 text-brand-600" />;
+}
 
 export default function Notifications() {
   const [notifications, setNotifications] = useState([]);
@@ -232,7 +253,7 @@ export default function Notifications() {
                     notification.readAt ? "" : "bg-brand-50/40"
                   }`}
                 >
-                  <Check size={16} className="mt-0.5 shrink-0 text-brand-600" />
+                  <NotificationIcon type={notification.type} />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-slate-800">
                       {notification.title}
