@@ -26,9 +26,14 @@ module.exports = async () => {
     `[jest globalSetup] menyiapkan database test: ${maskDatabaseUrl(testDatabaseUrl)}`,
   );
 
+  // --accept-data-loss diperlukan karena `db push` selalu memperingatkan
+  // penambahan unique constraint (mis. notifications(user_id, dedupe_key)),
+  // padahal kolomnya baru & nullable. Aman di sini: URL sudah divalidasi
+  // wajib berakhiran "_test" oleh getTestDatabaseUrl(), jadi yang disentuh
+  // hanya database test yang memang dibuang-buang.
   execFileSync(
     process.execPath,
-    [prismaCli, "db", "push", "--skip-generate"],
+    [prismaCli, "db", "push", "--skip-generate", "--accept-data-loss"],
     {
       cwd: backendRoot,
       env: { ...process.env, DATABASE_URL: testDatabaseUrl },

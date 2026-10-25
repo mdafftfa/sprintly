@@ -17,7 +17,8 @@ REST API untuk aplikasi task manager (Trello-like) dengan integrasi Gitea, diban
 - **Workspace**: CRUD, invite member dengan autocomplete pencarian user, alur accept/decline undangan, role owner/admin/member, ringkasan dampak sebelum hapus
 - **Board & List & Card**: drag-and-drop (dnd-kit), due date, priority, assignee, label, checklist/subtask, komentar, search & filter (debounced)
 - **Activity log**: timeline per-card (siapa ngapain kapan), termasuk event otomatis dari webhook Gitea
-- **Notifikasi**: in-app + browser untuk undangan workspace dan event Gitea (via `notificationService`)
+- **Notifikasi**: in-app + browser untuk undangan workspace, event Gitea, assign/komentar card, dan reminder tenggat (via `notificationService`)
+- **Reminder tenggat**: job in-process tiap 15 menit (`dueReminderService`) mengirim notifikasi sekali saat card jatuh tempo dan sekali saat sudah lewat, ke assignee + owner/admin workspace. `Notification.dedupeKey` mencegah duplikat
 - **Wiki internal** per workspace (model `Doc`): tree, editor markdown, pencarian, soft delete, push satu arah ke Gitea Wiki
 - **Integrasi Gitea** (1 workspace = 1 repo):
   - Link card ke issue Gitea (pilih issue yang ada atau buat baru langsung dari card)
@@ -180,6 +181,7 @@ Kalau clone project ini dan database masih kosong, cukup `npx prisma migrate dev
 - `20261020090000_card_done_flag` — penanda selesai per card (`is_done`, `completed_at`)
 - `20261025090000_gitea_oauth_token` — kolom token OAuth Gitea (access/refresh/expiry, semua nullable; additive)
 - `20261025110000_archive_soft_delete` — kolom `archived_at` di `boards` & `cards` (arsip/soft delete; nullable, additive)
+- `20261025130000_notification_dedupe_key` — kolom `dedupe_key` + unique `(user_id, dedupe_key)` untuk notifikasi otomatis (reminder tenggat; nullable, additive)
 
 ## Daftar Endpoint
 

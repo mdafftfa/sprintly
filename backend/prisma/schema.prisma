@@ -91,11 +91,16 @@ model Notification {
   type      String
   title     String
   message   String
+  // Kunci anti-duplikat untuk notifikasi otomatis (mis. reminder tenggat):
+  // satu user hanya menerima sekali untuk kunci yang sama. NULL = notifikasi
+  // biasa yang tidak perlu dedupe.
+  dedupeKey String?   @map("dedupe_key")
   readAt    DateTime? @map("read_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, dedupeKey])
   @@index([userId, readAt, createdAt])
   @@map("notifications")
 }

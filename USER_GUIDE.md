@@ -225,8 +225,24 @@ Ikon 🔔 di header menampilkan notifikasi yang belum dibaca:
 | **Assign card**        | Kamu ditambahkan sebagai assignee sebuah card (tidak muncul kalau kamu menugaskan dirimu sendiri). |
 | **Komentar card**      | Ada komentar baru di card tempat kamu jadi assignee, kecuali komentar milikmu sendiri.             |
 | **Push Gitea**         | Ada push ke repo Gitea yang terhubung ke workspace-mu.                                             |
+| **Reminder tenggat**   | Card yang kamu kerjakan jatuh tempo hari ini, atau tenggatnya sudah lewat tapi card belum dicentang. |
 
 Klik sebuah notifikasi untuk menandainya sudah dibaca. Angka merah di lonceng = jumlah notifikasi dan undangan yang belum dibaca.
+
+### Reminder tenggat otomatis
+
+Tidak perlu memasang apa pun: server memeriksa tenggat tiap 15 menit dan
+mengirim notifikasi **sekali saat card jatuh tempo** dan **sekali lagi saat
+sudah lewat** — tidak berulang tiap hari, jadi lonceng tidak dibanjiri.
+
+| Yang perlu diketahui | Keterangan |
+| --- | --- |
+| **Siapa yang dikabari** | Assignee card, ditambah **owner & admin** workspace (supaya tenggat yang tidak punya assignee tetap terpantau). |
+| **Yang dilewati** | Card yang sudah dicentang selesai, card/board yang diarsipkan, dan card tanpa due date. |
+| **Bunyinya** | `Jatuh tempo hari ini: "Judul card"` atau `Tenggat lewat: "Judul card"`, dengan tanggal dan lokasi board · kolom di bawahnya. |
+| **Kalau tenggat diubah** | Fase yang sudah dikirim tidak dikirim ulang. Menggeser tenggat ke tanggal lain membuat card itu dikabari lagi saat tanggal barunya tiba. |
+
+Reminder hanya muncul di aplikasi (lonceng). Belum ada email/push ke HP.
 
 ---
 

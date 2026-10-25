@@ -249,7 +249,8 @@ Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau p
 - [x] Label Assignment ke Card
 - [x] Checklist card dan checklist kolom
 - [x] Activity Log per card
-- [x] Notifikasi in-app + browser (undangan, event Gitea, assign card, komentar card)
+- [x] Notifikasi in-app + browser (undangan, event Gitea, assign card, komentar card, reminder tenggat)
+- [x] Reminder tenggat otomatis: job in-process tiap 15 menit mengirim notifikasi sekali saat card jatuh tempo dan sekali saat lewat (assignee + owner/admin), anti-duplikat lewat `dedupeKey`
 - [x] Undangan workspace (cari user, accept/decline, keluarkan member + bersihkan assignment-nya)
 - [x] Ringkasan dampak sebelum hapus (workspace/board/putus PAT Gitea)
 - [x] Arsip (soft delete) board & card: `DELETE` mengarsipkan, `POST /:id/restore` memulihkan, `?permanent=true` menghapus permanen
@@ -292,6 +293,7 @@ Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau p
 - [x] Notifikasi in-app + undangan masuk
 - [x] Search & filter card di board (debounced) — judul, priority, tenggat (lewat / hari ini / 7 hari), label, assignee
 - [x] Badge tenggat di card: merah **LEWAT** untuk yang lewat tenggat, kuning **HARI INI** (card selesai dikecualikan)
+- [x] Reminder tenggat masuk ke lonceng notifikasi (tidak perlu refresh manual — feed di-poll)
 - [x] Rename & hapus kolom dari header kolom (desktop hover / menu ⋯ di mobile)
 - [x] Kelola label board (buat/ubah/hapus) lewat modal **Kelola label**
 - [x] Responsive design
@@ -311,7 +313,7 @@ disambungkan ke antarmuka (detail bukti per file ada di [FEATURE_AUDIT.md](./FEA
 - Attachment file di card (upload yang ada baru avatar)
 - Ubah role anggota / transfer ownership, verifikasi email, penutupan registrasi publik
 - Notifikasi email untuk undangan/penugasan (email hanya dipakai untuk reset password)
-- Reminder tenggat otomatis (notifikasi sebelum/ketika tenggat lewat) — badge visual sudah ada
+- Reminder tenggat lewat email (yang berjalan baru notifikasi in-app)
 - Real-time update (WebSocket) — perubahan dari user lain masih perlu refresh
 - CI, Dockerfile frontend, runbook backup/restore database
 

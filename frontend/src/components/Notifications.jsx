@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BellRing,
+  CalendarClock,
   Check,
   Eye,
   GitBranch,
@@ -16,6 +17,7 @@ import toast from "react-hot-toast";
 const NOTIFICATION_ICONS = {
   card_assigned: UserPlus,
   card_comment: MessageSquare,
+  due_reminder: CalendarClock,
   gitea_push: GitBranch,
 };
 

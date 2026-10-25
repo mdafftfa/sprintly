@@ -20,6 +20,9 @@ const labelRoutes = require("./routes/labelRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const giteaRoutes = require("./routes/giteaRoutes");
 const docRoutes = require("./routes/docRoutes");
+const {
+  startDueReminderScheduler,
+} = require("./services/dueReminderService");
 
 const app = express();
 
@@ -115,6 +118,10 @@ function startServer() {
     console.log(`AGSATU Task Manager API running on port ${env.port}`);
   });
 
+  // Reminder tenggat berjalan di proses ini (tanpa cron eksternal). Dedupe
+  // di database membuat aman walau server restart atau dijalankan berkali-kali.
+  const stopDueReminders = startDueReminderScheduler();
+
   // Batas waktu request yang wajar supaya koneksi macet tidak menahan proses.
   server.requestTimeout = REQUEST_TIMEOUT_MS;
   server.headersTimeout = REQUEST_TIMEOUT_MS;
@@ -128,6 +135,8 @@ function startServer() {
       console.error(`[server] ${signal}:`, error);
     }
     console.log(`[server] ${signal} diterima, menutup server...`);
+
+    stopDueReminders();
 
     const forceExit = setTimeout(() => {
       console.error("[server] shutdown melebihi 10 detik, keluar paksa.");
