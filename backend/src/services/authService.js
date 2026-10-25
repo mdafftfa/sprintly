@@ -47,8 +47,21 @@ async function login({ email, password }) {
     throw ApiError.unauthorized("Invalid email or password");
   }
 
-  const { passwordHash, giteaPat, ...safe } = user;
-  return { ...safe, hasGiteaPat: !!giteaPat };
+  // Token Gitea (PAT & OAuth) tidak boleh ikut ke response/JWT.
+  const {
+    passwordHash,
+    giteaPat,
+    giteaOAuthAccessToken,
+    giteaOAuthRefreshToken,
+    giteaOAuthExpiresAt,
+    ...safe
+  } = user;
+  return {
+    ...safe,
+    hasGiteaPat: !!giteaPat,
+    // true kalau API Gitea bisa dipakai: lewat PAT atau lewat login Gitea (OAuth).
+    hasGiteaAccess: !!(giteaPat || giteaOAuthAccessToken),
+  };
 }
 
 async function updateGiteaPat(userId, pat, username) {
@@ -75,7 +88,7 @@ async function updateGiteaPat(userId, pat, username) {
     },
     select: { id: true, email: true, name: true, giteaUsername: true },
   });
-  return { ...user, hasGiteaPat: true };
+  return { ...user, hasGiteaPat: true, hasGiteaAccess: true };
 }
 
 async function updateAvatar(userId, avatarUrl) {
@@ -98,7 +111,7 @@ async function removeGiteaPat(userId) {
   // dihapus kalau akun ini tidak terhubung lewat OAuth.
   const existing = await prisma.user.findUnique({
     where: { id: userId },
-    select: { giteaOAuthId: true },
+    select: { giteaOAuthId: true, giteaOAuthAccessToken: true },
   });
 
   const user = await prisma.user.update({
@@ -109,7 +122,13 @@ async function removeGiteaPat(userId) {
     },
     select: { id: true, email: true, name: true, giteaUsername: true },
   });
-  return { ...user, hasGiteaPat: false };
+  // Memutus PAT TIDAK menghapus token OAuth: user yang login lewat Gitea tetap
+  // punya akses API sampai dia logout / refresh token-nya mati.
+  return {
+    ...user,
+    hasGiteaPat: false,
+    hasGiteaAccess: !!existing?.giteaOAuthAccessToken,
+  };
 }
 
 // Helper lokal (tidak diekspor): nama user bisa dipilih sendiri saat register,

@@ -109,7 +109,15 @@ exports.giteaCallback = asyncHandler(async (req, res) => {
 
   try {
     const user = await giteaOAuthService.loginOrRegisterViaGitea(code, state);
-    const { passwordHash, giteaPat, ...safeUser } = user;
+    // Token Gitea (PAT & OAuth) tidak boleh masuk JWT/URL callback.
+    const {
+      passwordHash,
+      giteaPat,
+      giteaOAuthAccessToken,
+      giteaOAuthRefreshToken,
+      giteaOAuthExpiresAt,
+      ...safeUser
+    } = user;
     const token = signToken(safeUser);
     res.redirect(
       `${frontendUrl}/auth/gitea/callback?token=${encodeURIComponent(token)}`,

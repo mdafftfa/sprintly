@@ -23,6 +23,7 @@ async function authenticate(req, res, next) {
         avatarUrl: true,
         giteaUsername: true,
         giteaPat: true,
+        giteaOAuthAccessToken: true,
       },
     });
 
@@ -30,8 +31,13 @@ async function authenticate(req, res, next) {
       throw ApiError.unauthorized('User no longer exists');
     }
 
-    const { giteaPat, ...rest } = user;
-    req.user = { ...rest, hasGiteaPat: !!giteaPat };
+    // Kolom token tidak boleh ikut ke req.user (dipakai response /auth/me).
+    const { giteaPat, giteaOAuthAccessToken, ...rest } = user;
+    req.user = {
+      ...rest,
+      hasGiteaPat: !!giteaPat,
+      hasGiteaAccess: !!(giteaPat || giteaOAuthAccessToken),
+    };
     next();
   } catch (err) {
     if (err instanceof ApiError) return next(err);

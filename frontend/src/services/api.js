@@ -20,7 +20,12 @@ api.interceptors.response.use(
   (res) => res,
   (error) => {
     const hadToken = Boolean(error.config?.headers?.Authorization)
-    if (error.response?.status === 401 && hadToken) {
+    // 401 dari backend bisa berarti sesi GITEA yang berakhir, bukan sesi aplikasi.
+    // Kasus itu tidak boleh me-logout user dari ATSATU; pesannya ditampilkan di
+    // komponen yang memanggil (mis. panel Riwayat commit).
+    const giteaSessionExpired =
+      error.response?.data?.details?.code === 'GITEA_SESSION_EXPIRED'
+    if (error.response?.status === 401 && hadToken && !giteaSessionExpired) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       if (window.location.pathname !== '/login') {

@@ -20,6 +20,13 @@ model User {
   giteaUsername String?        @map("gitea_username")
   // Gitea OAuth — dipakai fitur login/register via akun Gitea (beda dari PAT di atas)
   giteaOAuthId  String?        @unique @map("gitea_oauth_id")
+  // Token OAuth hasil login "Masuk dengan Gitea", disimpan terenkripsi
+  // (AES-256-GCM, util encrypt/decrypt) supaya user OAuth bisa akses API
+  // Gitea tanpa memasukkan PAT. Access token Gitea berumur pendek, jadi
+  // refresh token + waktu kedaluwarsa wajib ikut disimpan.
+  giteaOAuthAccessToken  String?   @map("gitea_oauth_access_token")
+  giteaOAuthRefreshToken String?   @map("gitea_oauth_refresh_token")
+  giteaOAuthExpiresAt    DateTime? @map("gitea_oauth_expires_at")
   // Reset password: simpan HASH (sha256) dari token, bukan token mentahnya
   passwordResetToken   String?   @unique @map("password_reset_token")
   passwordResetExpires DateTime? @map("password_reset_expires")

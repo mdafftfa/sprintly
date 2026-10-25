@@ -25,6 +25,7 @@ REST API untuk aplikasi task manager (Trello-like) dengan integrasi Gitea, diban
   - Auto-register webhook saat workspace connect ke repo
   - Riwayat commit & daftar cabang repo workspace di panel "Riwayat commit" board (langsung dari Gitea API)
   - PAT terenkripsi (AES-256-GCM) buat akses API Gitea atas nama user
+  - Login "Masuk dengan Gitea" (OAuth) menyimpan access + refresh token terenkripsi, jadi user OAuth bisa memakai API Gitea tanpa PAT; access token di-refresh otomatis dan PAT tetap diprioritaskan kalau ada
 - **Foto profil**: upload dengan crop (frontend), disimpan di backend
 - **Time tracking**: model `TimeEntry` + endpoint timer/entri manual/laporan — **belum ada UI-nya** (lihat bagian "Yang Belum Ada")
 
@@ -176,6 +177,7 @@ Kalau clone project ini dan database masih kosong, cukup `npx prisma migrate dev
 - `20260914032626_notifications_and_invite_sender` — tabel notifikasi + pencatat pengundang
 - `20260914120000_time_tracking` — tabel `time_entries` (belum ada UI)
 - `20260914130000_wiki_docs` — tabel dokumen wiki internal
+- `20261025090000_gitea_oauth_token` — kolom token OAuth Gitea (access/refresh/expiry, semua nullable; additive)
 
 ## Daftar Endpoint
 

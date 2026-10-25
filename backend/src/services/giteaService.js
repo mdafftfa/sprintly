@@ -4,6 +4,7 @@ const env = require("../config/env");
 const prisma = require("../config/prisma");
 const permissionService = require("../services/permissionService");
 const authService = require("../services/authService");
+const giteaOAuthService = require("../services/giteaOAuthService");
 const notificationService = require("../services/notificationService");
 const ApiError = require("../utils/apiError");
 
@@ -23,20 +24,44 @@ const ApiError = require("../utils/apiError");
  */
 
 class GiteaClient {
-  constructor(token) {
+  /**
+   * @param {string} token PAT atau access token hasil login Gitea
+   * @param {{scheme?: 'token'|'Bearer', onUnauthorized?: () => Promise<string|null>}} options
+   *   `scheme: 'Bearer'` dipakai untuk access token OAuth (gaya OAuth2), PAT
+   *   tetap memakai skema `token` seperti sebelumnya. `onUnauthorized` dipanggil
+   *   sekali kalau Gitea membalas 401 (mis. token OAuth kedaluwarsa): harus
+   *   mengembalikan token baru, lalu request diulang sekali.
+   */
+  constructor(token, { scheme = "token", onUnauthorized = null } = {}) {
     this.token = token;
+    this.scheme = scheme;
+    this.onUnauthorized = onUnauthorized;
     this.baseUrl = env.gitea.baseUrl.replace(/\/+$/, "");
   }
 
-  async _request(path, options = {}) {
+  async _fetch(path, options = {}) {
     const url = `${this.baseUrl}/api/v1${path}`;
     const headers = {
       "Content-Type": "application/json",
-      Authorization: `token ${this.token}`,
+      Authorization: `${this.scheme} ${this.token}`,
       ...(options.headers || {}),
     };
+    return fetch(url, { ...options, headers });
+  }
 
-    const res = await fetch(url, { ...options, headers });
+  async _request(path, options = {}) {
+    let res = await this._fetch(path, options);
+
+    // Token OAuth bisa kedaluwarsa sebelum perkiraan kita; kalau Gitea bilang
+    // 401, minta token baru lalu ulangi request SEKALI dengan body yang sama.
+    if (res.status === 401 && this.onUnauthorized) {
+      const freshToken = await this.onUnauthorized();
+      if (freshToken) {
+        this.token = freshToken;
+        res = await this._fetch(path, options);
+      }
+    }
+
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       throw new Error(`Gitea API ${res.status}: ${body.slice(0, 200)}`);
@@ -115,15 +140,76 @@ class GiteaClient {
   }
 }
 
+// Refresh lebih awal sedikit supaya token tidak mati di tengah request.
+const OAUTH_REFRESH_SKEW_MS = 2 * 60 * 1000;
+
+/** Pesan + kode error saat sesi OAuth Gitea tidak bisa dipulihkan lagi. */
+function giteaSessionExpired() {
+  return ApiError.unauthorized("Sesi Gitea berakhir, login ulang dengan Gitea", {
+    code: "GITEA_SESSION_EXPIRED",
+  });
+}
+
+/**
+ * Tukar refresh token user jadi access token baru, lalu simpan (terenkripsi)
+ * ke database. Gagal => sesi dianggap berakhir (401), bukan 500.
+ */
+async function refreshUserOAuthToken(user) {
+  const { refreshToken } = giteaOAuthService.readTokens(user);
+  if (!refreshToken) throw giteaSessionExpired();
+
+  let tokens;
+  try {
+    tokens = await giteaOAuthService.refreshAccessToken(refreshToken);
+  } catch (err) {
+    console.warn("[gitea] refresh token OAuth gagal:", err.message);
+    throw giteaSessionExpired();
+  }
+
+  await giteaOAuthService.saveTokens(user.id, tokens);
+  return tokens.accessToken;
+}
+
+/**
+ * Buat GiteaClient untuk user: PAT tetap prioritas (perilaku lama), kalau tidak
+ * ada PAT pakai access token hasil login "Masuk dengan Gitea". Token OAuth
+ * di-refresh otomatis saat hampir/sudah kedaluwarsa, atau saat Gitea membalas
+ * 401 (client mengulang request sekali dengan token baru).
+ */
 async function getClientForUser(userId) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || !user.giteaPat) {
+  if (!user) {
     throw ApiError.forbidden(
-      "Akun Gitea belum terhubung. Tambahkan Personal Access Token di Settings.",
+      "Akun Gitea belum terhubung. Login dengan Gitea atau tambahkan Personal Access Token di Settings.",
     );
   }
-  const pat = authService.getDecryptedPat(user);
-  return { client: new GiteaClient(pat), giteaUsername: user.giteaUsername };
+
+  if (user.giteaPat) {
+    const pat = authService.getDecryptedPat(user);
+    return { client: new GiteaClient(pat), giteaUsername: user.giteaUsername };
+  }
+
+  const tokens = giteaOAuthService.readTokens(user);
+  if (!tokens.accessToken) {
+    throw ApiError.forbidden(
+      "Akun Gitea belum terhubung. Login dengan Gitea atau tambahkan Personal Access Token di Settings.",
+    );
+  }
+
+  const expiringSoon =
+    !tokens.expiresAt ||
+    tokens.expiresAt.getTime() - Date.now() <= OAUTH_REFRESH_SKEW_MS;
+  const accessToken = expiringSoon
+    ? await refreshUserOAuthToken(user)
+    : tokens.accessToken;
+
+  return {
+    client: new GiteaClient(accessToken, {
+      scheme: "Bearer",
+      onUnauthorized: () => refreshUserOAuthToken(user),
+    }),
+    giteaUsername: user.giteaUsername,
+  };
 }
 
 /**

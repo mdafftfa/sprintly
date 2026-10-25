@@ -43,6 +43,13 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
   const describeError = (err, fallback) => {
     const status = err.response?.status;
     const message = err.response?.data?.error;
+    const code = err.response?.data?.details?.code;
+    if (status === 401 || code === "GITEA_SESSION_EXPIRED") {
+      return {
+        kind: "gitea-session",
+        message: message || "Sesi Gitea berakhir, login ulang dengan Gitea.",
+      };
+    }
     if (status === 400) {
       return {
         kind: "not-connected",
@@ -56,7 +63,7 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
         kind: "no-pat",
         message:
           message ||
-          "Akun Gitea belum terhubung. Tambahkan Personal Access Token di Settings.",
+          "Akun Gitea belum terhubung. Login dengan Gitea atau tambahkan Personal Access Token di Settings.",
       };
     }
     return { kind: "error", message: message || fallback };
@@ -273,7 +280,9 @@ function ErrorState({ message, kind, onRetry }) {
       ? "Hubungkan repo dari Dashboard, lalu buka panel ini lagi."
       : kind === "no-pat"
         ? "Buka Settings untuk menghubungkan akun Gitea-mu."
-        : null;
+        : kind === "gitea-session"
+          ? "Login ulang dengan Gitea dari halaman login, lalu buka panel ini lagi."
+          : null;
 
   return (
     <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs">

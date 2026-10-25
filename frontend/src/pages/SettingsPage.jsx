@@ -18,13 +18,16 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
 
-  const isConnected = !!user?.hasGiteaPat;
+  // `hasPat` = PAT tersimpan (bisa diganti/diputus manual). `hasGiteaAccess` =
+  // API Gitea bisa dipakai, entah lewat PAT atau lewat login "Masuk dengan Gitea".
+  const hasPat = !!user?.hasGiteaPat;
+  const hasGiteaAccess = !!user?.hasGiteaAccess;
 
   // Berapa banyak tautan yang bergantung pada akun Gitea ini — dipakai buat
   // peringatan sebelum diputuskan. Hanya diambil kalau akunnya memang aktif.
   const [giteaImpact, setGiteaImpact] = useState(null);
   useEffect(() => {
-    if (!isConnected) {
+    if (!hasGiteaAccess) {
       setGiteaImpact(null);
       return;
     }
@@ -38,7 +41,7 @@ export default function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [isConnected]);
+  }, [hasGiteaAccess]);
 
   const saveGitea = async (e) => {
     e.preventDefault();
@@ -134,7 +137,7 @@ export default function SettingsPage() {
           <h2 className="text-base font-semibold tracking-tight text-slate-800">
             Integrasi Gitea
           </h2>
-          {isConnected ? (
+          {hasGiteaAccess ? (
             <span className="badge bg-green-50 text-green-700">
               <CheckCircle2 size={16} className="mr-1 inline" /> Terhubung
             </span>
@@ -143,7 +146,7 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {isConnected && (
+        {hasGiteaAccess && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-green-50 p-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-green-800">
@@ -161,14 +164,20 @@ export default function SettingsPage() {
                   </p>
                 )}
             </div>
-            <Button
-              variant="danger"
-              onClick={disconnectGitea}
-              loading={disconnecting}
-              className="text-xs"
-            >
-              <Unlink size={16} /> Putuskan
-            </Button>
+            {hasPat ? (
+              <Button
+                variant="danger"
+                onClick={disconnectGitea}
+                loading={disconnecting}
+                className="text-xs"
+              >
+                <Unlink size={16} /> Putuskan
+              </Button>
+            ) : (
+              <p className="text-xs text-green-700">
+                Akses lewat login Gitea (token dikelola otomatis)
+              </p>
+            )}
           </div>
         )}
 
@@ -179,7 +188,7 @@ export default function SettingsPage() {
             value={pat}
             onChange={(e) => setPat(e.target.value)}
             placeholder={
-              isConnected ? "Isi untuk mengganti PAT..." : "gpat_xxxxxxxxxxxx"
+              hasPat ? "Isi untuk mengganti PAT..." : "gpat_xxxxxxxxxxxx"
             }
             help="Buat PAT di https://gitea.agsatu.net/user/settings/applications"
           />
@@ -191,7 +200,7 @@ export default function SettingsPage() {
           />
           <Button type="submit" loading={saving} className="mt-2">
             <Save size={16} />{" "}
-            {isConnected ? "Perbarui PAT" : "Hubungkan Gitea"}
+            {hasPat ? "Perbarui PAT" : "Hubungkan Gitea"}
           </Button>
         </form>
 
