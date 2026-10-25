@@ -1,12 +1,11 @@
 // tests/giteaPushTracker.test.js
-// Test integration push tracker lewat HTTP (supertest) memakai database test.
+// Test integration webhook push + riwayat commit/branch lewat HTTP (supertest)
+// memakai database test.
 //
 // Yang dibuktikan:
 //   (a) webhook push dengan signature HMAC valid -> 200 + 1 baris GiteaPushEvent
 //   (b) signature salah / tidak cocok -> 401 dan TIDAK ada baris baru
-//   (c) GET /boards/:boardId/push-events mengembalikan event repo workspace
-//   (d) repo di workspace beda huruf besar/kecil tetap ketemu (matching
-//       case-insensitive, sama seperti notificationService)
+//   (c) commit & branch repo workspace bisa dibaca lewat endpoint board
 //
 // Catatan: secret webhook & JWT di-set di atas sebelum modul aplikasi di-require,
 // karena src/config/env membaca process.env saat modul itu dimuat.
@@ -48,15 +47,10 @@ const REPO_OWNER = "agsatu";
 const REPO_NAME = `demo-push-${runId}`;
 
 let owner;
-// Dua workspace: satu menyimpan repo PERSIS seperti payload webhook, satu lagi
-// menyimpan versi huruf besar.
+// Workspace menyimpan repo PERSIS seperti payload webhook.
 let sameCaseWorkspace;
 let sameCaseBoard;
-let upperCaseWorkspace;
-let upperCaseBoard;
 let token;
-let validEventId;
-let caseEventId;
 
 function makePayload(overrides = {}) {
   return {
@@ -122,22 +116,6 @@ beforeAll(async () => {
     },
   });
 
-  // Skenario (d): owner/name di workspace beda huruf besar/kecil dari payload.
-  upperCaseWorkspace = await prisma.workspace.create({
-    data: {
-      name: `Push Tracker WS Upper ${runId}`,
-      ownerId: owner.id,
-      giteaRepoOwner: REPO_OWNER.toUpperCase(),
-      giteaRepoName: REPO_NAME.toUpperCase(),
-    },
-  });
-  upperCaseBoard = await prisma.board.create({
-    data: {
-      title: `Push Tracker Board Upper ${runId}`,
-      workspaceId: upperCaseWorkspace.id,
-    },
-  });
-
   token = jwt.sign(
     { sub: owner.id, email: owner.email },
     process.env.JWT_SECRET,
@@ -150,11 +128,9 @@ afterAll(async () => {
   await prisma.giteaPushEvent.deleteMany({
     where: { repoName: { equals: REPO_NAME, mode: "insensitive" } },
   });
-  await prisma.board.deleteMany({
-    where: { id: { in: [sameCaseBoard.id, upperCaseBoard.id] } },
-  });
+  await prisma.board.deleteMany({ where: { id: sameCaseBoard.id } });
   await prisma.workspace.deleteMany({
-    where: { id: { in: [sameCaseWorkspace.id, upperCaseWorkspace.id] } },
+    where: { id: sameCaseWorkspace.id },
   });
   await prisma.user.deleteMany({ where: { id: owner.id } });
   await prisma.$disconnect();
@@ -177,7 +153,6 @@ describe("POST /api/gitea/webhook (push)", () => {
     expect(events).toHaveLength(before + 1);
 
     const saved = events[0];
-    validEventId = saved.id;
     expect(saved.branch).toBe("main");
     expect(saved.pusherName).toBe("alice");
     expect(Array.isArray(saved.commits)).toBe(true);
@@ -394,48 +369,5 @@ describe("GET /api/gitea/boards/:boardId/branches", () => {
       branches: ["main", "feat/login"],
     });
     expect(listBranchesSpy).toHaveBeenCalledWith(REPO_OWNER, REPO_NAME);
-  });
-});
-
-describe("GET /api/gitea/boards/:boardId/push-events", () => {
-  test("(c) mengembalikan event push untuk repo workspace yang terhubung", async () => {
-    const res = await api
-      .get(`/api/gitea/boards/${sameCaseBoard.id}/push-events`)
-      .set("Authorization", `Bearer ${token}`);
-
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body.events)).toBe(true);
-    expect(res.body.events.map((e) => e.id)).toContain(validEventId);
-  });
-
-  test("(d) repo beda huruf besar/kecil tetap cocok (case-insensitive)", async () => {
-    // Payload memakai huruf kecil; workspace menyimpan huruf besar.
-    const res = await postWebhook(
-      makePayload({
-        repository: {
-          name: REPO_NAME.toLowerCase(),
-          owner: { login: REPO_OWNER.toLowerCase(), name: "AGSATU" },
-        },
-      }),
-    );
-    expect(res.status).toBe(200);
-
-    const stored = await prisma.giteaPushEvent.findFirst({
-      where: {
-        repoOwner: REPO_OWNER,
-        repoName: REPO_NAME,
-        branch: "main",
-      },
-      orderBy: { createdAt: "desc" },
-    });
-    expect(stored).not.toBeNull();
-    caseEventId = stored.id;
-
-    const list = await api
-      .get(`/api/gitea/boards/${upperCaseBoard.id}/push-events`)
-      .set("Authorization", `Bearer ${token}`);
-
-    expect(list.status).toBe(200);
-    expect(list.body.events.map((e) => e.id)).toContain(caseEventId);
   });
 });

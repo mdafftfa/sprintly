@@ -23,7 +23,7 @@ REST API untuk aplikasi task manager (Trello-like) dengan integrasi Gitea, diban
   - Link card ke issue Gitea (pilih issue yang ada atau buat baru langsung dari card)
   - Import banyak issue sekaligus jadi card baru
   - Auto-register webhook saat workspace connect ke repo
-  - Push tracker — histori push commit muncul di board
+  - Riwayat commit & daftar cabang repo workspace di panel "Riwayat commit" board (langsung dari Gitea API)
   - PAT terenkripsi (AES-256-GCM) buat akses API Gitea atas nama user
 - **Foto profil**: upload dengan crop (frontend), disimpan di backend
 - **Time tracking**: model `TimeEntry` + endpoint timer/entri manual/laporan — **belum ada UI-nya** (lihat bagian "Yang Belum Ada")
@@ -187,11 +187,11 @@ Semua endpoint ada di bawah prefix `/api` (lihat mounting di `src/index.js`):
 | `/api/auth`          | register, login, profil (`/me`), avatar, PAT Gitea, OAuth Gitea, lupa & reset password        | `src/routes/authRoutes.js`  |
 | `/api/workspaces`    | CRUD workspace + impact, member (cari/undang/keluarkan), undangan masuk, notifikasi, kelola repo Gitea | `src/routes/workspaceRoutes.js` |
 | `/api/boards`        | CRUD board + impact                                                                           | `src/routes/boardRoutes.js` |
-| `/api/lists`         | buat/ubah/hapus kolom, checklist kolom, push tracker                                          | `src/routes/listRoutes.js`  |
+| `/api/lists`         | buat/ubah/hapus kolom, checklist kolom                                                        | `src/routes/listRoutes.js`  |
 | `/api/cards`         | CRUD card + reorder, label, assignee, checklist card, activity                                 | `src/routes/cardRoutes.js`  |
 | `/api/labels`        | CRUD label di level board                                                                      | `src/routes/labelRoutes.js` |
 | `/api/comments`      | daftar/buat/hapus komentar per card                                                            | `src/routes/commentRoutes.js` |
-| `/api/gitea`         | webhook, daftar repo, issue (link/sync/unlink), push events, import issue                      | `src/routes/giteaRoutes.js` |
+| `/api/gitea`         | webhook, daftar repo, issue (link/sync/unlink), commit & branch board, import issue            | `src/routes/giteaRoutes.js` |
 | `/api/time-tracking` | timer, entri manual, laporan — endpoint ada, UI belum                                         | `src/routes/timeTrackingRoutes.js` |
 | `/api`               | wiki/docs: `/workspaces/:id/docs`, `/docs/:id` (+ `/restore`, `/push-to-gitea`)                | `src/routes/docRoutes.js`   |
 | `/uploads/*`         | File statis avatar (`src/index.js` men-serve folder `uploads/`)                                | `src/index.js`              |
@@ -217,7 +217,7 @@ Semua endpoint ada di bawah prefix `/api` (lihat mounting di `src/index.js`):
 - Belum ada arsip/soft delete untuk card/board/list — hapus sekarang permanen (cascade)
 - Belum ada attachment file di card (upload yang ada baru avatar)
 - Notifikasi email hanya untuk reset password — undangan & penugasan belum dikirim via email
-- Push tracker & activity log cuma nyimpen di database, belum ada retention/cleanup policy buat data lama
+- Gitea push event (masih disimpan webhook untuk notifikasi & auto-done card) & activity log cuma nyimpen di database, belum ada retention/cleanup policy buat data lama
 - Rate limiter in-memory — kalau nanti backend di-deploy multi-instance, perlu diganti ke store bersama (mis. Redis)
 - Cakupan test otomatis masih terbatas (urutan card & endpoint auth); sisanya validasi manual
 - Belum ada CI, Dockerfile frontend, dan runbook backup/restore database

@@ -40,8 +40,8 @@ frontend/
     │   ├── PendingInvites.jsx  # (tidak dipakai lagi — lihat Catatan)
     │   ├── ui/            # Button, Input, Modal, Avatar, Badge, Skeleton, Spinner
     │   ├── auth/          # AuthLayout (panel brand + form login/register)
-    │   ├── board/         # BoardView, Column, CardItem, ListChecklist, ListPushTracker,
-    │   │                  # GiteaActivityFeed, ImportIssuesModal, LabelManagerModal, BoardGuideModal
+    │   ├── board/         # BoardView, Column, CardItem, CommitHistoryPanel,
+    │   │                  # ImportIssuesModal, LabelManagerModal, BoardGuideModal
     │   ├── card/          # CardModal, ChecklistPanel, CommentList, ActivityTimeline,
     │   │                  # GiteaPanel, TimeTrackingPanel (belum dipakai)
     │   ├── time/          # TimerWidget (belum dipakai)

@@ -23,7 +23,6 @@ router.post("/cards/:cardId/link", linkSchema, validate, ctrl.link);
 router.post("/cards/:cardId/sync", ctrl.sync);
 router.delete("/cards/:cardId/link/:linkId", ctrl.unlink);
 router.get("/cards/:cardId", ctrl.details);
-router.get("/boards/:boardId/push-events", ctrl.listBoardPushEvents);
 router.get(
   "/boards/:boardId/commits",
   commitListSchema,

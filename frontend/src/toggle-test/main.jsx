@@ -1,6 +1,5 @@
 // src/toggle-test/main.jsx
-// Harness uji manual untuk board (feed atas, toggle selesai per card, progress
-// bar kolom). Menjalankan BoardPage ASLI dengan modul API dimock. Hasil tiap
+// Harness uji manual untuk board (toggle selesai per card, progress bar kolom). Menjalankan BoardPage ASLI dengan modul API dimock. Hasil tiap
 // skenario ditulis ke DOM sebagai elemen <div class="result">.
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -61,25 +60,6 @@ function setupMockApi() {
 
   const responses = {
     "GET /boards/board-1": { board },
-    "GET /gitea/boards/board-1/push-events": {
-      events: [
-        {
-          id: "push-1",
-          repoOwner: "tim",
-          repoName: "proyek",
-          branch: "main",
-          pusherName: "budi",
-          createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-          commits: [
-            {
-              id: "abc1234",
-              message: "fix: login (#12)",
-              author: "budi",
-            },
-          ],
-        },
-      ],
-    },
   };
 
   // Patch instance axios SETELAH modul dimuat — BoardPage baru dirender
@@ -122,11 +102,6 @@ function log(step, pass, detail = "") {
   document.getElementById("toggle-results").appendChild(el);
 }
 
-function feedPanelVisible() {
-  // Panel feed: wadah dengan max-h-40 di dalam section feed
-  return !!document.querySelector("div.max-h-40");
-}
-
 function progressBar(listTitle) {
   return document.querySelector(`[role="progressbar"][aria-label="Progres ${listTitle}"]`);
 }
@@ -138,31 +113,7 @@ window.__runToggleTests = async function runToggleTests() {
     await new Promise((r) => setTimeout(r, 100));
   }
 
-  // 1. Feed default collapsed
-  log(
-    "Feed default collapsed",
-    !feedPanelVisible(),
-    feedPanelVisible() ? "panel terlihat saat load" : "",
-  );
-
-  // 2. Klik panah feed -> terbuka
-  const feedChevronBtn = Array.from(
-    document.querySelectorAll("button[title='Buka riwayat push']"),
-  )[0];
-  if (!feedChevronBtn) {
-    log("Feed panah membuka panel", false, "tombol panah tidak ditemukan");
-  } else {
-    feedChevronBtn.click();
-    await new Promise((r) => setTimeout(r, 200));
-    log("Feed panah membuka panel", feedPanelVisible());
-    // 3. Klik lagi -> tertutup
-    const chev = document.querySelector("button[title='Tutup riwayat push']");
-    chev?.click();
-    await new Promise((r) => setTimeout(r, 200));
-    log("Feed panah menutup panel", !feedPanelVisible());
-  }
-
-  // 4. Progress awal: Backlog 0/2, Done 0/0 tanpa NaN
+  // 1. Progress awal: Backlog 0/2, Done 0/0 tanpa NaN
   const backlogBar = progressBar("Backlog");
   const doneBar = progressBar("Done");
   log(
@@ -178,7 +129,7 @@ window.__runToggleTests = async function runToggleTests() {
     doneBar?.firstElementChild?.style.width,
   );
 
-  // 5. Toggle selesai card pertama
+  // 2. Toggle selesai card pertama
   const cardTitle = Array.from(document.querySelectorAll("p")).find(
     (p) => p.textContent.trim() === "Card pertama",
   );
@@ -209,7 +160,7 @@ window.__runToggleTests = async function runToggleTests() {
       JSON.stringify(window.__patchCalls),
     );
 
-    // 6. Toggle balik -> belum selesai, progress kembali 0/2
+    // 3. Toggle balik -> belum selesai, progress kembali 0/2
     checkbox.click();
     await new Promise((r) => setTimeout(r, 200));
     log(
@@ -219,13 +170,13 @@ window.__runToggleTests = async function runToggleTests() {
     );
   }
 
-  // 7. Checkbox tidak membuka modal card
+  // 4. Checkbox tidak membuka modal card
   log(
     "Checkbox tidak membuka modal card",
     !document.body.textContent.includes("Belum ada assignee."),
   );
 
-  // 8. Cek responsif: halaman tidak overflow horizontal, lebar kolom wajar
+  // 5. Cek responsif: halaman tidak overflow horizontal, lebar kolom wajar
   const overflow =
     document.documentElement.scrollWidth - document.documentElement.clientWidth;
   log(

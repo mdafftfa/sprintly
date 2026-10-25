@@ -227,7 +227,7 @@ Aplikasi punya dua jenis checklist:
 - **Checklist Card** — sub-tugas di dalam satu card. Checklist ini dikelola dari detail card dan tidak terhubung ke Gitea.
 - **Checklist Kolom** — kriteria selesai untuk satu kolom/list. Checklist ini dikelola dari bagian bawah kolom dan dapat ditautkan ke issue Gitea.
 
-Checklist Kolom bisa otomatis selesai saat commit atau pull request menyebut nomor issue yang tertaut. Aktivitas tersebut muncul di **Push Tracker**.
+Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau pull request menyebut nomor issue-nya. Commit repo workspace bisa dilihat di panel **Riwayat commit** pada halaman board.
 
 ### Backend
 
@@ -257,7 +257,7 @@ Checklist Kolom bisa otomatis selesai saat commit atau pull request menyebut nom
 - [x] Integrasi Gitea: connect workspace ↔ repo + auto-register webhook
 - [x] Integrasi Gitea: link card ke issue, sync status, dan unlink issue
 - [x] Integrasi Gitea: import banyak issue jadi card
-- [x] Integrasi Gitea: webhook handler (push, issues, PR events) + push tracker
+- [x] Integrasi Gitea: webhook handler (push, issues, PR events) + riwayat commit board
 - [x] Integrasi Gitea: push dokumen wiki internal ke Gitea Wiki
 - [x] Upload avatar (crop di frontend, file disimpan backend)
 - [x] Validasi request (express-validator)
@@ -282,7 +282,7 @@ Checklist Kolom bisa otomatis selesai saat commit atau pull request menyebut nom
 - [x] Edit judul & deskripsi card
 - [x] Tambah/hapus label di card
 - [x] Tambah komentar
-- [x] Checklist kolom + push tracker + feed aktivitas Gitea
+- [x] Checklist kolom + riwayat commit Gitea
 - [x] Import issue Gitea jadi card
 - [x] Panel Gitea di card (link/sync/unlink issue)
 - [x] Halaman Wiki per workspace

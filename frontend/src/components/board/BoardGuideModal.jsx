@@ -5,7 +5,6 @@ import {
   Link2,
   GitCommit,
   CheckSquare,
-  LayoutGrid,
   Zap,
 } from "lucide-react";
 import Modal from "../ui/Modal";
@@ -29,7 +28,7 @@ const STEPS = [
   {
     icon: GitCommit,
     title: "Commit atau PR menyebut nomor issue",
-    desc: "Commit dengan pesan yang menyebut #nomor-issue otomatis mencentang item terkait, dan tercatat di Push Tracker kolom itu.",
+    desc: "Commit dengan pesan yang menyebut #nomor-issue otomatis mencentang item terkait, dan menandai card yang tertaut ke issue itu selesai.",
   },
 ];
 
@@ -47,19 +46,6 @@ const PLACEMENTS = [
     purpose:
       "Kriteria selesai per tahap. Tiap item bisa ditautkan ke issue Gitea.",
   },
-  {
-    icon: GitCommit,
-    where: "Push Tracker",
-    location: "Ikon GitCommit di header kolom",
-    purpose:
-      "Hanya commit/PR yang menyebut issue dari checklist kolom tersebut.",
-  },
-  {
-    icon: LayoutGrid,
-    where: "Push Terbaru",
-    location: "Bar di bawah judul board",
-    purpose: "Semua push ke repo workspace, tanpa filter issue.",
-  },
 ];
 
 const LEGEND = [
@@ -72,10 +58,6 @@ const LEGEND = [
     sample: "auto",
     meaning:
       "Item dicentang otomatis oleh commit/PR, bukan diklik manual oleh orang.",
-  },
-  {
-    sample: "Baru",
-    meaning: "Push yang masuk dalam 1 jam terakhir.",
   },
   {
     sample: "Import dari Gitea",

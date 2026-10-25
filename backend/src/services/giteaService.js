@@ -636,37 +636,6 @@ async function handleWebhook(payload, signature, rawBody) {
 }
 
 /**
- * Ambil histori push event buat repo yang terhubung ke workspace pemilik
- * board ini — dipakai buat "push tracker" di halaman board. Sejak refactor
- * "1 workspace = 1 repo", ini jalan begitu workspace-nya connect ke repo,
- * TANPA perlu ada card yang di-link ke issue dulu.
- */
-async function listPushEventsForBoard(boardId, userId) {
-  const board = await prisma.board.findUnique({ where: { id: boardId } });
-  if (!board) throw ApiError.notFound("Board not found");
-  await permissionService.requireMembership(userId, board.workspaceId);
-
-  const workspace = await prisma.workspace.findUnique({
-    where: { id: board.workspaceId },
-  });
-  if (!workspace?.giteaRepoOwner || !workspace?.giteaRepoName) return [];
-
-  // Webhook menyimpan owner/name persis seperti yang dikirim Gitea, sedangkan
-  // workspace menyimpan versi yang dipilih dari daftar repo. Kalau casing-nya
-  // beda (repo di-rename / dipilih dari sumber lain), pencarian case-sensitive
-  // membuat push tracker kosong padahal event-nya tersimpan. Samakan dengan
-  // notificationService yang sudah memakai mode "insensitive".
-  return prisma.giteaPushEvent.findMany({
-    where: {
-      repoOwner: { equals: workspace.giteaRepoOwner, mode: "insensitive" },
-      repoName: { equals: workspace.giteaRepoName, mode: "insensitive" },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 30,
-  });
-}
-
-/**
  * Ambil repo Gitea yang terhubung ke workspace pemilik board ini, sekalian
  * memastikan user memang anggota workspace-nya. Dipakai endpoint commit
  * history / daftar cabang di level board.
@@ -712,8 +681,7 @@ function mapGiteaCommit(commit, branch) {
 
 /**
  * Histori commit repo workspace board, diambil langsung dari Gitea memakai PAT
- * user yang meminta. Dipisah dari push tracker: tracker hanya menampung commit
- * yang datang lewat webhook, sedangkan ini seluruh isi branch.
+ * user yang meminta.
  */
 async function listBoardCommits(boardId, userId, { branch, page, limit } = {}) {
   const { owner, repo } = await getBoardGiteaRepo(boardId, userId);
@@ -1009,7 +977,6 @@ module.exports = {
   unlinkCard,
   getCardGiteaDetails,
   handleWebhook,
-  listPushEventsForBoard,
   getBoardGiteaRepo,
   listBoardCommits,
   listBoardBranches,

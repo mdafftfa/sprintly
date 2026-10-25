@@ -15,7 +15,6 @@ import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Search, X, Download, HelpCircle, Tag, History } from "lucide-react";
 import api from "../services/api";
 import BoardView from "../components/board/BoardView";
-import GiteaActivityFeed from "../components/board/GiteaActivityFeed";
 import CommitHistoryPanel from "../components/board/CommitHistoryPanel";
 import ImportIssuesModal from "../components/board/ImportIssuesModal";
 import BoardGuideModal from "../components/board/BoardGuideModal";
@@ -328,8 +327,6 @@ export default function BoardPage() {
         </h1>
       </div>
 
-      <GiteaActivityFeed boardId={board.id} />
-
       {/* Toolbar search & filter */}
       <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
         <div className="relative w-full sm:w-auto">
@@ -425,7 +422,7 @@ export default function BoardPage() {
             onClick={() => setShowCommitHistory((open) => !open)}
             aria-expanded={showCommitHistory}
             aria-controls="board-commit-history"
-            title="Riwayat commit & push dari Gitea"
+            title="Riwayat commit dari Gitea"
             className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
           >
             <History size={16} /> Riwayat Gitea

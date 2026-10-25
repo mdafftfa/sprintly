@@ -128,7 +128,7 @@ Klik salah satu board dari Dashboard.
 | Bagian                      | Fungsi                                                                                                                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Judul board                 | Nama board, dengan garis warna sesuai warna board                                                                                                                                          |
-| **Push Terbaru dari Gitea** | Semua push ke repo Gitea workspace. Dibuka otomatis kalau ada push < 24 jam; badge **Baru** = push < 1 jam. Klik header-nya untuk sembunyikan. Kalau belum ada push, bar ini tidak muncul. |
+| **Riwayat commit**          | Commit repo Gitea workspace (bisa pilih cabang). Tombol **Riwayat Gitea** di toolbar membuka panel ini. |
 | Bilah filter                | Pencarian judul card + filter Priority, Label, Assignee                                                                                                                                    |
 | **Cara kerja**              | Panduan singkat alur board & integrasi Gitea (juga menjelaskan arti setiap badge)                                                                                                          |
 | **Import dari Gitea**       | Menarik issue yang belum punya card menjadi card baru                                                                                                                                      |
@@ -272,7 +272,7 @@ Setiap baris menampilkan:
 
 Klik ikon ⟳ untuk memuat ulang.
 
-> **Push Tracker (kolom)** menampilkan aktivitas yang **berkaitan dengan issue di kolom itu**. Sedangkan **Push Terbaru dari Gitea** di atas board menampilkan **semua** push ke repo workspace, tanpa filter issue.
+> Panel **Riwayat commit** di halaman board membaca commit langsung dari Gitea API, jadi akun Gitea-mu (PAT atau token dari login Gitea) harus punya akses ke repo workspace. Daftar push dari webhook tidak lagi ditampilkan di UI.
 
 ---
 
@@ -391,8 +391,8 @@ Periksa berurutan:
 **Tidak bisa drag card**
 Filter sedang aktif — drag sengaja dinonaktifkan. Klik **Reset filter** dulu.
 
-**Push Tracker kosong padahal sudah ada push**
-Tracker hanya menampilkan commit/PR yang **menyebut nomor issue** dari checklist kolom tersebut. Push tanpa nomor issue tetap muncul di **Push Terbaru dari Gitea** di atas board, tapi tidak di tracker.
+**Riwayat commit kosong padahal repo punya commit**
+Pastikan workspace sudah terhubung ke repo Gitea dan akun Gitea-mu (PAT atau login Gitea) masih punya akses ke repo itu. Panel ini memanggil Gitea API langsung, jadi tidak memakai data push dari webhook.
 
 **Gagal login / daftar dengan Gitea**
 Pastikan akun Gitea-mu aktif dan bisa mengakses <https://gitea.agsatu.net>. Kalau masalah berlanjut, gunakan login email & password lalu hubungkan Gitea lewat **Settings**.
