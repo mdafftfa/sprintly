@@ -141,5 +141,12 @@ Harness ini (`scripts/toggle-test.sh`) menyalakan Vite di port `5199`, membuka
 - `frontend/dist` dan cache Vite tidak di-commit; cache dev diarahkan ke
   `node_modules/.vite-frontend` di root supaya tidak muncul `node_modules`
   duplikat di folder ini.
+- Kalau entry `frontend/dist` rusak di level NTFS (`lstat` gagal `EIO`/`EINVAL`,
+  biasanya setelah proses build terputus di mount ntfs-3g), entry itu juga tidak
+  bisa di-rename, di-unlink, atau di-rmdir dari Linux. Selama itu terjadi,
+  `vite.config.js` mematikan file watcher dan mengalihkan output `npm run
+  build` ke `.frontend-build/` di root repo (sudah di-gitignore). Perbaikan
+  permanen: `chkdsk /f <drive>` dari Windows. Setelah entry `dist` pulih, build
+  kembali normal ke `frontend/dist` dan HMR aktif lagi tanpa mengubah config.
 - Daftar fitur yang endpoint-nya ada tapi belum punya UI (ubah/hapus kolom,
   kelola label, time tracking, restore wiki) ada di `FEATURE_AUDIT.md` di root.

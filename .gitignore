@@ -10,6 +10,11 @@ yarn-error.log*
 .env
 .env.local
 
+# Output build frontend saat `frontend/dist` rusak di level NTFS (lihat
+# frontend/vite.config.js). Begitu `dist` bisa ditulis lagi, Vite otomatis
+# kembali menghasilkan `frontend/dist` dan folder ini tidak dipakai lagi.
+.frontend-build/
+
 # Knowledge graph hasil graphify (di-generate ulang kapan saja, ukurannya besar).
 # Folder ini sempat ter-commit sebelum aturan ini ada; setelah di-untrack lewat
 # `git rm -r --cached graphify-out` file-nya berhenti muncul di git status.
