@@ -23,6 +23,7 @@ import CardModal from "../components/card/CardModal";
 import Spinner from "../components/ui/Spinner";
 import toast from "react-hot-toast";
 import { useDebounce } from "../hooks/useDebounce";
+import { DUE_FILTER_OPTIONS, matchesDueFilter } from "../utils/dueDate";
 
 export default function BoardPage() {
   const { boardId } = useParams();
@@ -38,6 +39,7 @@ export default function BoardPage() {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [labelFilter, setLabelFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
+  const [dueFilter, setDueFilter] = useState("");
   const [showImportModal, setShowImportModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [showLabelManager, setShowLabelManager] = useState(false);
@@ -95,7 +97,8 @@ export default function BoardPage() {
     debouncedSearch.trim() ||
     priorityFilter ||
     labelFilter ||
-    assigneeFilter
+    assigneeFilter ||
+    dueFilter
   );
 
   // Set berisi id card yang cocok filter. null = tidak ada filter aktif
@@ -114,7 +117,10 @@ export default function BoardPage() {
         const matchAssignee =
           !assigneeFilter ||
           card.assignees?.some((a) => a.userId === assigneeFilter);
-        if (matchTitle && matchPriority && matchLabel && matchAssignee) {
+        const matchDue = matchesDueFilter(card.dueDate, dueFilter, {
+          isDone: card.isDone,
+        });
+        if (matchTitle && matchPriority && matchLabel && matchAssignee && matchDue) {
           ids.add(card.id);
         }
       });
@@ -126,6 +132,7 @@ export default function BoardPage() {
     priorityFilter,
     labelFilter,
     assigneeFilter,
+    dueFilter,
     isFilterActive,
   ]);
 
@@ -134,6 +141,7 @@ export default function BoardPage() {
     setPriorityFilter("");
     setLabelFilter("");
     setAssigneeFilter("");
+    setDueFilter("");
   };
 
   const handleDragStart = (event) => {
@@ -345,16 +353,32 @@ export default function BoardPage() {
           />
         </div>
 
+        {/* Lebar select dipilih supaya label terpanjangnya ("Semua Prioritas",
+            "Semua Tenggat") tidak terpotong di desktop. */}
         <select
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="input w-[calc(50%-0.25rem)] max-w-full text-sm sm:w-32"
+          className="input w-[calc(50%-0.25rem)] max-w-full text-sm sm:w-40"
         >
           <option value="">Semua Prioritas</option>
           <option value="low">Rendah</option>
           <option value="normal">Normal</option>
           <option value="high">Tinggi</option>
           <option value="urgent">Urgent</option>
+        </select>
+
+        <select
+          value={dueFilter}
+          onChange={(e) => setDueFilter(e.target.value)}
+          aria-label="Filter tenggat"
+          className="input w-[calc(50%-0.25rem)] max-w-full text-sm sm:w-44"
+        >
+          <option value="">Semua Tenggat</option>
+          {DUE_FILTER_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
 
         {board.labels?.length > 0 && (

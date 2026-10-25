@@ -143,7 +143,8 @@ Klik salah satu board dari Dashboard.
 ### Mencari & memfilter
 
 - **Cari judul card** — ketik di kotak pencarian; hasil muncul otomatis setelah berhenti mengetik sejenak.
-- **Filter** Priority / Label / Assignee — bisa digabung.
+- **Filter** Priority / Tenggat / Label / Assignee — bisa digabung.
+- **Filter tenggat**: _Semua Tenggat_, _Lewat tenggat_ (belum selesai dan tanggalnya sudah lewat), _Hari ini_, _7 hari ke depan_, atau _Tanpa tenggat_.
 - Kolom yang tidak punya card cocok akan menampilkan _"Tidak ada card yang cocok filter"_.
 - Klik **Reset filter** untuk membersihkan semuanya.
 
@@ -210,7 +211,7 @@ Klik salah satu card untuk membukanya.
 
 | Field              | Keterangan                                                              |
 | ------------------ | ----------------------------------------------------------------------- |
-| **Due Date**       | Tenggat. Tanggal ini muncul sebagai ikon kalender di card.              |
+| **Due Date**       | Tenggat, tampil sebagai ikon kalender di card. Berubah **merah + label LEWAT** kalau tanggalnya sudah lewat dan card belum selesai, serta **kuning + label HARI INI** kalau jatuh tempo hari ini. |
 | **Priority**       | `low` / `normal` / `high` / `urgent`. Menentukan warna garis kiri card. |
 | **Assignees**      | Penanggung jawab. Pilih dari anggota workspace yang sudah bergabung.    |
 | **Label Tersedia** | Klik label untuk memasang/melepas dari card.                            |

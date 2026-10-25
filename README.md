@@ -290,7 +290,10 @@ Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau p
 - [x] Halaman Wiki per workspace
 - [x] Halaman Settings (connect/disconnect Gitea, upload avatar dengan crop)
 - [x] Notifikasi in-app + undangan masuk
-- [x] Search & filter card di board (debounced)
+- [x] Search & filter card di board (debounced) — judul, priority, tenggat (lewat / hari ini / 7 hari), label, assignee
+- [x] Badge tenggat di card: merah **LEWAT** untuk yang lewat tenggat, kuning **HARI INI** (card selesai dikecualikan)
+- [x] Rename & hapus kolom dari header kolom (desktop hover / menu ⋯ di mobile)
+- [x] Kelola label board (buat/ubah/hapus) lewat modal **Kelola label**
 - [x] Responsive design
 - [x] Toast notifications
 - [x] Tema mengikuti palet logo (lihat bagian Identitas Visual)
@@ -300,18 +303,15 @@ Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau p
 Bagian ini jujur mencatat fitur yang endpoint-nya sudah jalan tapi belum
 disambungkan ke antarmuka (detail bukti per file ada di [FEATURE_AUDIT.md](./FEATURE_AUDIT.md)):
 
-- Ubah/hapus kolom (`PATCH`/`DELETE /api/lists/:id`)
-- Kelola label (buat/ubah/hapus) — label hanya bisa dipasang ke card dari label hasil seed
 - Time tracking (timer, entri manual, laporan) — semua endpoint dan modelnya ada
 - Restore dokumen wiki yang sudah dihapus
 
 ### Belum ada
 
-- Arsip/restore card, board, atau list — hapus saat ini permanen (cascade)
 - Attachment file di card (upload yang ada baru avatar)
 - Ubah role anggota / transfer ownership, verifikasi email, penutupan registrasi publik
 - Notifikasi email untuk undangan/penugasan (email hanya dipakai untuk reset password)
-- Badge overdue + reminder due date
+- Reminder tenggat otomatis (notifikasi sebelum/ketika tenggat lewat) — badge visual sudah ada
 - Real-time update (WebSocket) — perubahan dari user lain masih perlu refresh
 - CI, Dockerfile frontend, runbook backup/restore database
 

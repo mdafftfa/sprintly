@@ -11,6 +11,7 @@ import {
 import Avatar from "../ui/Avatar";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
+import { dueState } from "../../utils/dueDate";
 
 export default function CardItem({ card, onClick, onToggleDone, dragDisabled }) {
   const {
@@ -34,6 +35,9 @@ export default function CardItem({ card, onClick, onToggleDone, dragDisabled }) 
   };
 
   const isDone = Boolean(card.isDone);
+  // Status tenggat untuk badge: lewat / hari ini. Card selesai tidak pernah
+  // dianggap lewat tenggat.
+  const due = dueState(card.dueDate, { isDone });
   const hasMeta =
     Boolean(card.dueDate) ||
     card._count?.comments > 0 ||
@@ -106,9 +110,32 @@ export default function CardItem({ card, onClick, onToggleDone, dragDisabled }) 
       {hasMeta && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
           {card.dueDate && (
-            <span className="flex items-center gap-0.5 font-mono tabular-nums">
+            <span
+              title={
+                due === "overdue"
+                  ? `Lewat tenggat: ${format(new Date(card.dueDate), "d MMMM yyyy", { locale: id })}`
+                  : `Tenggat: ${format(new Date(card.dueDate), "d MMMM yyyy", { locale: id })}`
+              }
+              className={`flex items-center gap-0.5 font-mono tabular-nums ${
+                due === "overdue"
+                  ? "font-medium text-red-600"
+                  : due === "today"
+                    ? "font-medium text-amber-600"
+                    : ""
+              }`}
+            >
               <Calendar size={14} />
               {format(new Date(card.dueDate), "d MMM", { locale: id })}
+              {due === "overdue" && (
+                <span className="rounded bg-red-50 px-1 text-[10px] font-semibold uppercase tracking-wide text-red-600">
+                  Lewat
+                </span>
+              )}
+              {due === "today" && (
+                <span className="rounded bg-amber-50 px-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+                  Hari ini
+                </span>
+              )}
             </span>
           )}
           {card._count?.comments > 0 && (
