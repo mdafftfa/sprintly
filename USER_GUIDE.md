@@ -128,7 +128,7 @@ Klik salah satu board dari Dashboard.
 | Bagian                      | Fungsi                                                                                                                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Judul board                 | Nama board, dengan garis warna sesuai warna board                                                                                                                                          |
-| **Riwayat commit**          | Commit repo Gitea workspace (bisa pilih cabang). Tombol **Riwayat Gitea** di toolbar membuka panel ini. |
+| **Riwayat commit**          | Commit repo Gitea workspace (bisa pilih cabang). Tombol **Riwayat Gitea** di toolbar membuka panel ini. Panel punya area scroll sendiri, fokus pindah ke panel saat dibuka, dan bisa ditutup dengan tombol **Esc** atau **×**. |
 | Bilah filter                | Pencarian judul card + filter Priority, Label, Assignee                                                                                                                                    |
 | **Cara kerja**              | Panduan singkat alur board & integrasi Gitea (juga menjelaskan arti setiap badge)                                                                                                          |
 | **Import dari Gitea**       | Menarik issue yang belum punya card menjadi card baru                                                                                                                                      |
@@ -393,6 +393,8 @@ Filter sedang aktif — drag sengaja dinonaktifkan. Klik **Reset filter** dulu.
 
 **Riwayat commit kosong padahal repo punya commit**
 Pastikan workspace sudah terhubung ke repo Gitea dan akun Gitea-mu (PAT atau login Gitea) masih punya akses ke repo itu. Panel ini memanggil Gitea API langsung, jadi tidak memakai data push dari webhook.
+
+Kalau **Muat lebih banyak** gagal (mis. Gitea sedang error), commit yang sudah tampil tetap di daftar dan pesan error muncul di bawah dengan tombol **Coba lagi** — daftar tidak dikosongkan.
 
 **Gagal login / daftar dengan Gitea**
 Pastikan akun Gitea-mu aktif dan bisa mengakses <https://gitea.agsatu.net>. Kalau masalah berlanjut, gunakan login email & password lalu hubungkan Gitea lewat **Settings**.

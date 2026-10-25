@@ -1504,12 +1504,15 @@ export default function DashboardPage() {
         )}
       </Modal>
 
-      {/* Modal: Repo Gitea Workspace */}
+      {/* Modal: Repo Gitea Workspace.
+          `compact` bikin tingginya maksimum 85vh di layar kecil (bukan sheet
+          penuh), supaya daftar repo dan tombol Hubungkan tetap dekat. */}
       <Modal
         open={showGiteaRepoModal}
         onClose={() => setShowGiteaRepoModal(false)}
         title={`Repo Gitea — ${giteaRepoWorkspace?.name || ""}`}
         size="sm"
+        compact
       >
         {giteaRepoWorkspace?.giteaRepoOwner ? (
           <div>

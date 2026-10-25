@@ -1,9 +1,10 @@
 // src/components/board/CommitHistoryPanel.jsx
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ExternalLink,
   GitBranch,
   History,
+  Loader2,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -24,12 +25,12 @@ function relativeTime(value) {
 /**
  * Panel riwayat commit di halaman board.
  *
- * Sumber datanya Gitea API lewat GET /gitea/boards/:boardId/commits (butuh PAT
- * atau token OAuth user). Riwayat push dari webhook tidak lagi ditampilkan di
- * sini; webhook tetap menyimpan GiteaPushEvent untuk notifikasi dan auto-done
- * card, tapi tidak ada lagi UI tracker push.
+ * Tinggi panel dibatasi (persentase viewport) dan daftar commit punya area
+ * scroll sendiri, supaya kolom board tetap terlihat saat panel dibuka. Sumber
+ * data tetap Gitea API lewat GET /gitea/boards/:boardId/commits.
  */
 export default function CommitHistoryPanel({ boardId, onClose }) {
+  const panelRef = useRef(null);
   const [branches, setBranches] = useState([]);
   const [branch, setBranch] = useState("");
   const [commits, setCommits] = useState([]);
@@ -38,6 +39,9 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
   const [commitsLoading, setCommitsLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [commitsError, setCommitsError] = useState(null);
+  // Error saat "muat lebih banyak" dipisah dari error awal: daftar yang sudah
+  // tampil tidak boleh hilang hanya karena halaman berikutnya gagal.
+  const [moreError, setMoreError] = useState(null);
   const [repoInfo, setRepoInfo] = useState(null);
 
   const describeError = (err, fallback) => {
@@ -85,7 +89,9 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
     async ({ nextPage = 1, append = false, nextBranch = branch } = {}) => {
       if (append) setLoadingMore(true);
       else setCommitsLoading(true);
-      setCommitsError(null);
+
+      if (append) setMoreError(null);
+      else setCommitsError(null);
 
       try {
         const { data } = await api.get(`/gitea/boards/${boardId}/commits`, {
@@ -102,9 +108,13 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
         setHasMore(Boolean(data.hasMore));
         setPage(nextPage);
       } catch (err) {
-        // Saat "muat lebih banyak" gagal, hasil yang sudah tampil jangan hilang.
-        if (!append) setCommits([]);
-        setCommitsError(describeError(err, "Gagal memuat commit dari Gitea"));
+        const described = describeError(err, "Gagal memuat commit dari Gitea");
+        if (append) {
+          setMoreError(described);
+        } else {
+          setCommits([]);
+          setCommitsError(described);
+        }
       } finally {
         setCommitsLoading(false);
         setLoadingMore(false);
@@ -120,10 +130,22 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardId]);
 
+  // Fokus pindah ke panel saat dibuka, dan Escape menutupnya — supaya panel
+  // bisa ditutup tanpa mouse dan pembaca layar langsung membacanya.
+  useEffect(() => {
+    panelRef.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const handleBranchChange = (event) => {
     const value = event.target.value;
     setBranch(value);
     setCommits([]);
+    setMoreError(null);
     loadCommits({ nextPage: 1, nextBranch: value });
   };
 
@@ -131,10 +153,12 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
 
   return (
     <section
-      className="border-b border-slate-200 bg-white"
+      ref={panelRef}
+      tabIndex={-1}
+      className="flex max-h-[45vh] flex-col border-b border-slate-200 bg-white outline-none sm:max-h-[42vh]"
       aria-label="Riwayat commit Gitea"
     >
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-6">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 sm:px-6">
         {/* Label dan repo jadi satu grup yang boleh menyusut; tombol tutup
             dikelompokkan supaya X tidak jatuh sendirian di 375px. */}
         <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -163,112 +187,145 @@ export default function CommitHistoryPanel({ boardId, onClose }) {
         </button>
       </div>
 
-      <div className="border-t border-slate-100 px-3 pb-3 pt-2 sm:px-6">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <label
-            htmlFor="commit-branch"
-            className="flex items-center gap-1 text-xs text-slate-500"
-          >
-            <GitBranch size={14} /> Cabang
-          </label>
-          <select
-            id="commit-branch"
-            value={branch}
-            onChange={handleBranchChange}
-            className="input w-full max-w-full text-xs sm:w-56"
-          >
-            <option value="">Branch default</option>
-            {branches.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 px-3 pb-1 pt-2 sm:px-6">
+        <label
+          htmlFor="commit-branch"
+          className="flex shrink-0 items-center gap-1 text-xs text-slate-500"
+        >
+          <GitBranch size={14} /> Cabang
+        </label>
+        <select
+          id="commit-branch"
+          value={branch}
+          onChange={handleBranchChange}
+          className="input min-w-0 flex-1 text-xs sm:w-56 sm:flex-none"
+        >
+          <option value="">Branch default</option>
+          {branches.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => loadCommits({ nextPage: 1 })}
+          title="Muat ulang commit"
+          aria-label="Muat ulang commit"
+          className="ml-auto shrink-0 rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+        >
+          <RefreshCw size={14} />
+        </button>
+      </div>
+
+      {/* Area scroll sendiri: tingginya sisa panel, bukan angka tetap, jadi
+          baris terakhir tidak lagi terpotong oleh tinggi panel. */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Daftar commit"
+        className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 sm:px-6"
+      >
+        {commitsLoading ? (
+          <div className="space-y-2" aria-busy="true">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="rounded-md bg-slate-50 p-2">
+                <Skeleton className="h-3 w-2/3" />
+                <Skeleton className="mt-1.5 h-2.5 w-1/3" />
+              </div>
             ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => loadCommits({ nextPage: 1 })}
-            title="Muat ulang commit"
-            aria-label="Muat ulang commit"
-            className="ml-auto rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
-          >
-            <RefreshCw size={14} />
-          </button>
-        </div>
-
-        <div className="max-h-72 overflow-y-auto">
-          {commitsLoading ? (
-            <div className="space-y-2" aria-busy="true">
-              {[0, 1, 2].map((row) => (
-                <div key={row} className="rounded-md bg-slate-50 p-2">
-                  <Skeleton className="h-3 w-2/3" />
-                  <Skeleton className="mt-1.5 h-2.5 w-1/3" />
+          </div>
+        ) : commitsError ? (
+          <ErrorState
+            message={commitsError.message}
+            kind={commitsError.kind}
+            onRetry={() => loadCommits({ nextPage: 1 })}
+          />
+        ) : commits.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-400">
+            Belum ada commit di cabang ini.
+          </p>
+        ) : (
+          <ul className="space-y-1">
+            {commits.map((commit) => (
+              <li
+                key={commit.sha}
+                className="flex items-start gap-2 rounded-md p-2 hover:bg-slate-50"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 break-words text-[13px] font-medium leading-snug text-slate-800">
+                    {commit.message || "(tanpa pesan commit)"}
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
+                    <span className="font-mono tabular-nums text-slate-500">
+                      {commit.shortSha}
+                    </span>
+                    <span className="max-w-full truncate">
+                      {commit.author || "Tanpa penulis"}
+                    </span>
+                    <span className="tabular-nums">
+                      {relativeTime(commit.date)}
+                    </span>
+                    {commit.branch && (
+                      <span className="max-w-full truncate rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                        {commit.branch}
+                      </span>
+                    )}
+                  </p>
                 </div>
-              ))}
-            </div>
-          ) : commitsError ? (
-            <ErrorState
-              message={commitsError.message}
-              kind={commitsError.kind}
-              onRetry={() => loadCommits({ nextPage: 1 })}
-            />
-          ) : commits.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-400">
-              Belum ada commit di cabang ini.
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {commits.map((commit) => (
-                <li
-                  key={commit.sha}
-                  className="flex flex-wrap items-start gap-x-2 gap-y-1 rounded-md p-2 text-xs hover:bg-slate-50"
-                >
-                  <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-                    <span className="block truncate text-slate-700">
-                      {commit.message || "(tanpa pesan commit)"}
-                    </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-slate-400">
-                      <span className="font-mono tabular-nums">
-                        {commit.shortSha}
-                      </span>
-                      <span className="truncate">
-                        {commit.author || "Tanpa penulis"}
-                      </span>
-                      <span className="font-mono tabular-nums">
-                        {relativeTime(commit.date)}
-                      </span>
-                      {commit.branch && (
-                        <span className="max-w-full truncate rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
-                          {commit.branch}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  {commit.url && (
-                    <a
-                      href={commit.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex shrink-0 items-center gap-1 text-brand-600 hover:text-brand-700"
-                    >
-                      <ExternalLink size={12} /> Lihat
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                {commit.url && (
+                  <a
+                    href={commit.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Lihat commit ${commit.shortSha} di Gitea`}
+                    title="Buka commit di Gitea"
+                    className="flex shrink-0 items-center gap-1 rounded p-1 text-xs text-brand-600 hover:bg-brand-50 hover:text-brand-700"
+                  >
+                    <ExternalLink size={14} />
+                    <span className="hidden sm:inline">Lihat</span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-        {!commitsLoading && !commitsError && hasMore && (
+      <div className="shrink-0 border-t border-slate-100 px-3 py-2 sm:px-6">
+        {moreError ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs">
+            <p className="min-w-0 text-slate-600">{moreError.message}</p>
+            <button
+              type="button"
+              onClick={handleMore}
+              className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-100"
+            >
+              Coba lagi
+            </button>
+          </div>
+        ) : loadingMore ? (
+          <p
+            className="flex items-center justify-center gap-2 py-1 text-xs text-slate-500"
+            aria-live="polite"
+          >
+            <Loader2 size={14} className="animate-spin" /> Memuat commit
+            berikutnya...
+          </p>
+        ) : hasMore ? (
           <button
             type="button"
             onClick={handleMore}
-            disabled={loadingMore}
-            className="mt-2 w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
+            aria-busy={loadingMore}
+            className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
           >
-            {loadingMore ? "Memuat..." : "Muat lebih banyak"}
+            Muat lebih banyak
           </button>
-        )}
+        ) : commits.length > 0 ? (
+          <p className="py-1 text-center text-[11px] text-slate-400">
+            Semua commit di cabang ini sudah dimuat.
+          </p>
+        ) : null}
       </div>
     </section>
   );

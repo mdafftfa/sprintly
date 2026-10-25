@@ -416,7 +416,8 @@ export default function BoardPage() {
             title="Cara kerja board & integrasi Gitea"
             className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
           >
-            <HelpCircle size={16} /> Cara kerja
+            <HelpCircle size={16} />{" "}
+            <span className="whitespace-nowrap">Cara kerja</span>
           </button>
           <button
             onClick={() => setShowCommitHistory((open) => !open)}
@@ -425,13 +426,15 @@ export default function BoardPage() {
             title="Riwayat commit dari Gitea"
             className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
           >
-            <History size={16} /> Riwayat Gitea
+            <History size={16} />{" "}
+            <span className="whitespace-nowrap">Riwayat Gitea</span>
           </button>
           <button
             onClick={() => setShowImportModal(true)}
             className="flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:flex-none"
           >
-            <Download size={16} /> Import dari Gitea
+            <Download size={16} />{" "}
+            <span className="whitespace-nowrap">Import dari Gitea</span>
           </button>
         </div>
       </div>
