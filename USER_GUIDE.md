@@ -98,9 +98,16 @@ Halaman pertama setelah login. Berisi ringkasan dan semua workspace yang kamu ik
 
 - Arahkan kursor ke kartu board, lalu klik ikon ✏️ untuk mengubah **judul/warna**, atau 🗑️ untuk **menghapus**.
 - Warna board tampil sebagai garis dan inisial di kartu board pada Dashboard.
-- Menghapus board ikut menghapus **semua kolom dan card** di dalamnya secara permanen.
+- Menghapus board memindahkannya ke **arsip** — kolom, card, dan riwayatnya tetap tersimpan dan bisa dipulihkan (lihat **Arsip** di bawah).
 - Di layar sentuh, kedua ikon ini selalu terlihat (tidak perlu hover).
-- Sebelum benar-benar dihapus, muncul dialog konfirmasi yang menyebutkan **jumlah kolom, card, dan tautan issue Gitea** yang ikut terhapus — jadi kamu tahu persis dampaknya.
+- Sebelum board diarsipkan, muncul dialog konfirmasi yang menyebutkan **jumlah kolom, card, dan tautan issue Gitea** yang ikut tersimpan di arsip — jadi kamu tahu persis dampaknya.
+
+**Arsip: memulihkan board atau card yang terlanjur dihapus**
+
+- Di kartu workspace ada tautan **Arsip** (di baris jumlah member/board). Klik untuk melihat daftar board dan card yang pernah dihapus.
+- **Pulihkan** mengembalikan item ke posisi semula: board muncul lagi di Dashboard, card kembali ke kolom asalnya.
+- **Hapus permanen** membuang item beserta isinya (muncul dialog konfirmasi lebih dulu) dan tidak bisa dibatalkan. Card yang dihapus dari detail card juga masuk arsip, bukan langsung hilang.
+- Board hanya bisa dipulihkan/dihapus permanen oleh **admin atau owner**; card bisa dipulihkan oleh member mana pun di workspace itu.
 
 **Mengelola anggota**
 
@@ -115,7 +122,7 @@ Halaman pertama setelah login. Berisi ringkasan dan semua workspace yang kamu ik
 
 **Ubah / hapus workspace** — ikon ✏️ (admin & owner) dan 🗑️ (owner saja) ada di kanan kartu workspace. Dialog konfirmasinya menyebutkan jumlah **board, kolom, card, dan member** yang ikut terhapus.
 
-> Ringkasnya, dari halaman Dashboard kamu bisa **membuat, melihat, mengubah, dan menghapus board** — semuanya tanpa perlu membuka board-nya.
+> Ringkasnya, dari halaman Dashboard kamu bisa **membuat, melihat, mengubah, dan mengarsipkan board** — semuanya tanpa perlu membuka board-nya. Menghapus **workspace** tetap permanen (berbeda dari board/card yang masuk arsip).
 
 ---
 

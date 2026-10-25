@@ -57,7 +57,10 @@ async function forBoard(boardId, userId) {
 
   const [lists, cards, linkedIssues, linkedChecklistItems] = await Promise.all([
     prisma.list.count({ where: { boardId } }),
-    prisma.card.count({ where: { list: { boardId } } }),
+    // Card terarsip tidak ikut dihitung: yang hilang saat board dihapus
+    // permanen memang seluruhnya, tapi angka di peringatan arsip sebaiknya
+    // mencerminkan isi board yang terlihat.
+    prisma.card.count({ where: { list: { boardId }, archivedAt: null } }),
     prisma.giteaLink.count({ where: { card: { list: { boardId } } } }),
     prisma.listChecklistItem.count({
       where: { list: { boardId }, giteaIssueId: { not: null } },

@@ -12,7 +12,9 @@ router.get('/', ctrl.list);
 router.post('/', createSchema, validate, ctrl.create);
 router.get('/:id', ctrl.get);
 router.patch('/:id', updateSchema, validate, ctrl.update);
+// DELETE = arsipkan; tambahkan ?permanent=true untuk hapus permanen.
 router.delete('/:id', ctrl.remove);
+router.post('/:id/restore', ctrl.restore);
 
 // Ringkasan dampak (jumlah kolom/card/tautan issue) — buat peringatan sebelum
 // board dihapus.

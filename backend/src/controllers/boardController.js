@@ -26,9 +26,20 @@ exports.update = asyncHandler(async (req, res) => {
   res.json({ board });
 });
 
+// DELETE = arsipkan (soft delete). Hapus permanen harus eksplisit lewat
+// DELETE /boards/:id?permanent=true dari modal Arsip.
 exports.remove = asyncHandler(async (req, res) => {
-  await boardService.remove(req.params.id, req.user.id);
+  if (req.query.permanent === 'true') {
+    await boardService.remove(req.params.id, req.user.id);
+  } else {
+    await boardService.archive(req.params.id, req.user.id);
+  }
   res.status(204).send();
+});
+
+exports.restore = asyncHandler(async (req, res) => {
+  const board = await boardService.restore(req.params.id, req.user.id);
+  res.json({ board });
 });
 
 // Angka dampak buat peringatan sebelum hapus board.

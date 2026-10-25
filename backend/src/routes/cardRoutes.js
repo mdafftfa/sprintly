@@ -16,7 +16,9 @@ router.use(authenticate);
 router.post("/", createSchema, validate, ctrl.create);
 router.get("/:id", ctrl.get);
 router.patch("/:id", updateSchema, validate, ctrl.update);
+// DELETE = arsipkan; tambahkan ?permanent=true untuk hapus permanen.
 router.delete("/:id", ctrl.remove);
+router.post("/:id/restore", ctrl.restore);
 router.post("/:id/labels", addLabelSchema, validate, ctrl.addLabel);
 router.delete("/:id/labels/:labelId", ctrl.removeLabel);
 router.post("/:id/assignees", addAssigneeSchema, validate, ctrl.addAssignee);

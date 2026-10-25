@@ -119,8 +119,10 @@ async function update(cardId, userId, data) {
     // Perpindahan: hitung ulang posisi seluruh sibling supaya tidak ada
     // posisi duplikat dan urutan setelah reload sama dengan hasil drag.
     card = await prisma.$transaction(async (tx) => {
+      // Card terarsip tidak ikut dihitung ulang posisinya: dia tidak tampil di
+      // board dan tidak boleh menahan urutan card aktif.
       const siblings = await tx.card.findMany({
-        where: { listId: targetListId, NOT: { id: cardId } },
+        where: { listId: targetListId, archivedAt: null, NOT: { id: cardId } },
         orderBy: [{ position: "asc" }, { createdAt: "asc" }],
         select: { id: true, position: true },
       });
@@ -164,7 +166,7 @@ async function update(cardId, userId, data) {
       if (targetListId !== current.listId) {
         // Rapikan posisi card yang tersisa di list asal jadi 0..n-1.
         const sourceCards = await tx.card.findMany({
-          where: { listId: current.listId, NOT: { id: cardId } },
+          where: { listId: current.listId, archivedAt: null, NOT: { id: cardId } },
           orderBy: [{ position: "asc" }, { createdAt: "asc" }],
           select: { id: true, position: true },
         });
@@ -189,6 +191,51 @@ async function update(cardId, userId, data) {
   return card;
 }
 
+// Arsip = soft delete. Card hilang dari board tapi komentar, checklist, dan
+// tautan issue-nya tetap tersimpan untuk dipulihkan.
+async function archive(cardId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+
+  const card = await prisma.card.update({
+    where: { id: cardId },
+    data: { archivedAt: new Date() },
+  });
+
+  await prisma.activityLog.create({
+    data: {
+      cardId,
+      userId,
+      action: "card_archived",
+      metadata: { title: card.title },
+    },
+  });
+
+  return card;
+}
+
+async function restore(cardId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
+  await permissionService.requireMembership(userId, workspaceId);
+
+  const card = await prisma.card.update({
+    where: { id: cardId },
+    data: { archivedAt: null },
+  });
+
+  await prisma.activityLog.create({
+    data: {
+      cardId,
+      userId,
+      action: "card_restored",
+      metadata: { title: card.title },
+    },
+  });
+
+  return card;
+}
+
+// Hapus permanen — hanya dari modal Arsip, setelah konfirmasi eksplisit.
 async function remove(cardId, userId) {
   const workspaceId = await permissionService.getWorkspaceIdFromCard(cardId);
   await permissionService.requireMembership(userId, workspaceId);
@@ -324,6 +371,8 @@ module.exports = {
   create,
   getById,
   update,
+  archive,
+  restore,
   remove,
   addLabel,
   removeLabel,

@@ -6,7 +6,9 @@ const ApiError = require("../utils/apiError");
 async function listByWorkspace(workspaceId, userId) {
   await permissionService.requireMembership(userId, workspaceId);
   return prisma.board.findMany({
-    where: { workspaceId },
+    // Board yang diarsipkan tidak muncul di dashboard; daftarnya ada di
+    // GET /workspaces/:id/archive dan bisa dipulihkan dari sana.
+    where: { workspaceId, archivedAt: null },
     include: {
       _count: { select: { lists: true } },
     },
@@ -25,7 +27,7 @@ async function getById(boardId, userId) {
   const workspaceId = await permissionService.getWorkspaceIdFromBoard(boardId);
   await permissionService.requireMembership(userId, workspaceId);
 
-  return prisma.board.findUnique({
+  const board = await prisma.board.findUnique({
     where: { id: boardId },
     include: {
       labels: true,
@@ -38,6 +40,8 @@ async function getById(boardId, userId) {
         orderBy: { position: "asc" },
         include: {
           cards: {
+            // Card yang diarsipkan tidak ikut dikirim ke board.
+            where: { archivedAt: null },
             orderBy: { position: "asc" },
             include: {
               labels: { include: { label: true } },
@@ -54,6 +58,11 @@ async function getById(boardId, userId) {
       },
     },
   });
+
+  // Board terarsip diperlakukan seperti tidak ada: halaman board tidak bisa
+  // dibuka sampai dipulihkan dari daftar arsip.
+  if (!board || board.archivedAt) return null;
+  return board;
 }
 
 async function update(boardId, userId, data) {
@@ -69,10 +78,40 @@ async function update(boardId, userId, data) {
   });
 }
 
+// Arsip = soft delete. Baris tidak dihapus, jadi kolom, card, dan riwayatnya
+// bisa dipulihkan kapan saja dari modal Arsip di dashboard.
+async function archive(boardId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromBoard(boardId);
+  await permissionService.requireAdmin(userId, workspaceId);
+  return prisma.board.update({
+    where: { id: boardId },
+    data: { archivedAt: new Date() },
+  });
+}
+
+async function restore(boardId, userId) {
+  const workspaceId = await permissionService.getWorkspaceIdFromBoard(boardId);
+  await permissionService.requireAdmin(userId, workspaceId);
+  return prisma.board.update({
+    where: { id: boardId },
+    data: { archivedAt: null },
+  });
+}
+
+// Hapus permanen (purge) — hanya dipakai dari modal Arsip, setelah user
+// mengonfirmasi bahwa isinya memang tidak dibutuhkan lagi.
 async function remove(boardId, userId) {
   const workspaceId = await permissionService.getWorkspaceIdFromBoard(boardId);
   await permissionService.requireAdmin(userId, workspaceId);
   await prisma.board.delete({ where: { id: boardId } });
 }
 
-module.exports = { listByWorkspace, create, getById, update, remove };
+module.exports = {
+  listByWorkspace,
+  create,
+  getById,
+  update,
+  archive,
+  restore,
+  remove,
+};

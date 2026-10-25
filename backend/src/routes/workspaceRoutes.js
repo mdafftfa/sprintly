@@ -31,6 +31,9 @@ router.delete("/:id", ctrl.remove);
 // sebelum hapus workspace atau putuskan repo Gitea.
 router.get("/:id/impact", ctrl.impact);
 
+// Isi arsip (board & card yang diarsipkan) + tombol pulihkan di dashboard.
+router.get("/:id/archive", ctrl.listArchive);
+
 router.get("/:id/members", ctrl.listMembers);
 router.get("/:id/members/search", ctrl.searchInvitableUsers);
 router.post("/:id/members", inviteMemberSchema, validate, ctrl.inviteMember);

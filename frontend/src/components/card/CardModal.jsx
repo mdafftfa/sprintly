@@ -8,7 +8,7 @@ import {
   MessageSquare,
   GitBranch,
   History,
-  Trash2,
+  Archive,
   Edit3,
   Save,
 } from "lucide-react";
@@ -87,21 +87,24 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
       ["tautan issue Gitea", detail.giteaLinks?.length],
     ]);
 
+    // Hapus = arsipkan. Isi card (komentar, checklist, tautan issue) tetap
+    // tersimpan dan bisa dipulihkan dari tombol Arsip di Dashboard.
     const ok = await confirm({
-      title: "Hapus card ini?",
+      title: "Arsipkan card ini?",
       description: extras
-        ? `Card ini punya ${extras}. Semuanya akan ikut terhapus permanen dan tidak bisa dikembalikan.`
-        : "Card ini akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.",
-      confirmLabel: "Hapus card",
+        ? `Card ini punya ${extras}. Semuanya ikut tersimpan di arsip dan bisa dipulihkan dari tombol Arsip di Dashboard.`
+        : "Card dipindahkan ke arsip, bukan dihapus. Kamu bisa memulihkannya dari tombol Arsip di Dashboard.",
+      confirmLabel: "Arsipkan card",
+      tone: "primary",
     });
     if (!ok) return;
     try {
       await api.delete(`/cards/${card.id}`);
-      toast.success("Card dihapus");
+      toast.success("Card diarsipkan");
       onClose();
       onUpdated?.();
-    } catch {
-      toast.error("Gagal menghapus");
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Gagal mengarsipkan card");
     }
   };
 
@@ -214,10 +217,11 @@ export default function CardModal({ card, board, onClose, onUpdated }) {
           <div className="flex items-center gap-1">
             <button
               onClick={deleteCard}
-              className="flex h-10 w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-red-500"
-              aria-label="Hapus card"
+              className="flex h-10 w-10 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              aria-label="Arsipkan card"
+              title="Arsipkan card"
             >
-              <Trash2 size={16} />
+              <Archive size={16} />
             </button>
             <button
               onClick={onClose}

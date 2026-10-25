@@ -252,6 +252,7 @@ Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau p
 - [x] Notifikasi in-app + browser (undangan, event Gitea)
 - [x] Undangan workspace (cari user, accept/decline, keluarkan member + bersihkan assignment-nya)
 - [x] Ringkasan dampak sebelum hapus (workspace/board/putus PAT Gitea)
+- [x] Arsip (soft delete) board & card: `DELETE` mengarsipkan, `POST /:id/restore` memulihkan, `?permanent=true` menghapus permanen
 - [x] Wiki internal per workspace (tree, editor markdown, pencarian, soft delete)
 - [x] Integrasi Gitea: simpan PAT terenkripsi (AES-256-GCM)
 - [x] Integrasi Gitea: connect workspace ↔ repo + auto-register webhook
@@ -280,6 +281,7 @@ Card yang tertaut ke issue tersebut otomatis ditandai selesai saat commit atau p
 - [x] Buat Card baru
 - [x] Modal detail card (deskripsi, assignee, label, due date, priority, komentar, timeline aktivitas, panel Gitea)
 - [x] Edit judul & deskripsi card
+- [x] Modal **Arsip** per workspace: pulihkan atau hapus permanen board/card yang dihapus
 - [x] Tambah/hapus label di card
 - [x] Tambah komentar
 - [x] Checklist kolom + riwayat commit Gitea

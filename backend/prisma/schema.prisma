@@ -107,6 +107,9 @@ model Board {
   color       String   @default("#3b82f6")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
+  // Arsip (soft delete): diisi saat board diarsipkan, dikosongkan saat
+  // dipulihkan. Baris tidak dihapus supaya kolom, card, dan riwayatnya utuh.
+  archivedAt  DateTime? @map("archived_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   lists     List[]
@@ -146,6 +149,9 @@ model Card {
   completedAt DateTime? @map("completed_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
+  // Arsip (soft delete): diisi saat card diarsipkan, dikosongkan saat
+  // dipulihkan. Komentar, checklist, dan tautan issue tetap tersimpan.
+  archivedAt  DateTime? @map("archived_at")
 
   list          List              @relation(fields: [listId], references: [id], onDelete: Cascade)
   labels        CardLabel[]

@@ -40,7 +40,7 @@ backend/
 ├── Dockerfile              # Build context di root monorepo (lihat bagian Docker)
 ├── prisma/
 │   ├── schema.prisma       # Skema database
-│   ├── migrations/         # Riwayat migrasi (10 migrasi, lihat daftarnya di bawah)
+│   ├── migrations/         # Riwayat migrasi (13 migrasi, lihat daftarnya di bawah)
 │   └── seed.js             # Data awal (opsional)
 ├── src/
 │   ├── config/             # env.js, prisma client
@@ -177,7 +177,9 @@ Kalau clone project ini dan database masih kosong, cukup `npx prisma migrate dev
 - `20260914032626_notifications_and_invite_sender` — tabel notifikasi + pencatat pengundang
 - `20260914120000_time_tracking` — tabel `time_entries` (belum ada UI)
 - `20260914130000_wiki_docs` — tabel dokumen wiki internal
+- `20261020090000_card_done_flag` — penanda selesai per card (`is_done`, `completed_at`)
 - `20261025090000_gitea_oauth_token` — kolom token OAuth Gitea (access/refresh/expiry, semua nullable; additive)
+- `20261025110000_archive_soft_delete` — kolom `archived_at` di `boards` & `cards` (arsip/soft delete; nullable, additive)
 
 ## Daftar Endpoint
 
@@ -187,10 +189,10 @@ Semua endpoint ada di bawah prefix `/api` (lihat mounting di `src/index.js`):
 | -------------------- | -------------------------------------------------------------------------------------------- | --------------------------- |
 | `GET /api/health`    | Cek server hidup                                                                              | `src/index.js`              |
 | `/api/auth`          | register, login, profil (`/me`), avatar, PAT Gitea, OAuth Gitea, lupa & reset password        | `src/routes/authRoutes.js`  |
-| `/api/workspaces`    | CRUD workspace + impact, member (cari/undang/keluarkan), undangan masuk, notifikasi, kelola repo Gitea | `src/routes/workspaceRoutes.js` |
-| `/api/boards`        | CRUD board + impact                                                                           | `src/routes/boardRoutes.js` |
+| `/api/workspaces`    | CRUD workspace + impact + daftar arsip, member (cari/undang/keluarkan), undangan masuk, notifikasi, kelola repo Gitea | `src/routes/workspaceRoutes.js` |
+| `/api/boards`        | CRUD board + impact; `DELETE` = arsipkan, `?permanent=true` = hapus permanen, `POST /:id/restore` | `src/routes/boardRoutes.js` |
 | `/api/lists`         | buat/ubah/hapus kolom, checklist kolom                                                        | `src/routes/listRoutes.js`  |
-| `/api/cards`         | CRUD card + reorder, label, assignee, checklist card, activity                                 | `src/routes/cardRoutes.js`  |
+| `/api/cards`         | CRUD card + reorder, label, assignee, checklist card, activity; `DELETE` = arsipkan, `?permanent=true` = hapus permanen, `POST /:id/restore` | `src/routes/cardRoutes.js`  |
 | `/api/labels`        | CRUD label di level board                                                                      | `src/routes/labelRoutes.js` |
 | `/api/comments`      | daftar/buat/hapus komentar per card                                                            | `src/routes/commentRoutes.js` |
 | `/api/gitea`         | webhook, daftar repo, issue (link/sync/unlink), commit & branch board, import issue            | `src/routes/giteaRoutes.js` |

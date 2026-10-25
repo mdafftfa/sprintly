@@ -3,6 +3,7 @@ const workspaceService = require("../services/workspaceService");
 const notificationService = require("../services/notificationService");
 const permissionService = require("../services/permissionService");
 const impactService = require("../services/impactService");
+const archiveService = require("../services/archiveService");
 const asyncHandler = require("../utils/asyncHandler");
 
 exports.list = asyncHandler(async (req, res) => {
@@ -57,6 +58,15 @@ exports.remove = asyncHandler(async (req, res) => {
 exports.impact = asyncHandler(async (req, res) => {
   const impact = await impactService.forWorkspace(req.params.id, req.user.id);
   res.json({ impact });
+});
+
+// Isi arsip workspace (board & card yang di-soft-delete) untuk modal Arsip.
+exports.listArchive = asyncHandler(async (req, res) => {
+  const archive = await archiveService.listForWorkspace(
+    req.params.id,
+    req.user.id,
+  );
+  res.json(archive);
 });
 
 exports.listMembers = asyncHandler(async (req, res) => {

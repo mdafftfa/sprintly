@@ -17,6 +17,7 @@ import {
   ArrowRight,
   FileText,
   Check,
+  Archive,
 } from "lucide-react";
 import api from "../services/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -32,6 +33,7 @@ import { useDebounce } from "../hooks/useDebounce";
 import { useConfirm } from "../contexts/ConfirmContext";
 import { joinCounts } from "../utils/joinCounts";
 import StatDetailModal from "../components/dashboard/StatDetailModal";
+import ArchiveModal from "../components/dashboard/ArchiveModal";
 
 const ROLE_BADGE_COLOR = { owner: "blue", admin: "purple", member: "slate" };
 const INFO_PANEL_TYPES = ["workspace", "board", "member", "repo"];
@@ -131,6 +133,8 @@ export default function DashboardPage() {
   });
   const [editBoardSaving, setEditBoardSaving] = useState(false);
   const [deletingBoardId, setDeletingBoardId] = useState(null);
+  // Workspace yang modal Arsip-nya sedang dibuka (null = tertutup).
+  const [archiveWorkspace, setArchiveWorkspace] = useState(null);
 
   // --- Edit workspace ---
   const [showEditModal, setShowEditModal] = useState(false);
@@ -287,25 +291,26 @@ export default function DashboardPage() {
       : false;
 
     const ok = await confirm({
-      title: `Hapus board "${board.title}"?`,
+      title: `Arsipkan board "${board.title}"?`,
       description: contents
-        ? `Board ini berisi ${contents}. Semuanya akan terhapus permanen dan tidak bisa dikembalikan.${
+        ? `Board ini berisi ${contents}. Semuanya dipindahkan ke arsip dan bisa dipulihkan kapan saja dari tombol Arsip.${
             hasGiteaLinks
-              ? " Tautan ke issue Gitea di board ini ikut terhapus (issue di Gitea sendiri tidak terpengaruh)."
+              ? " Tautan ke issue Gitea ikut tersimpan selama board diarsipkan."
               : ""
           }`
-        : "Semua list dan card di dalamnya akan ikut terhapus permanen. Tindakan ini tidak bisa dibatalkan.",
-      confirmLabel: "Hapus board",
+        : "Board beserta kolom dan card di dalamnya dipindahkan ke arsip, bukan dihapus. Kamu bisa memulihkannya dari tombol Arsip.",
+      confirmLabel: "Arsipkan board",
+      tone: "primary",
     });
     if (!ok) return;
 
     setDeletingBoardId(board.id);
     try {
       await api.delete(`/boards/${board.id}`);
-      toast.success("Board dihapus");
+      toast.success("Board diarsipkan");
       fetchWorkspaces();
     } catch (err) {
-      toast.error(err.response?.data?.error || "Gagal menghapus board");
+      toast.error(err.response?.data?.error || "Gagal mengarsipkan board");
     } finally {
       setDeletingBoardId(null);
     }
@@ -1003,6 +1008,13 @@ export default function DashboardPage() {
                           {plural(ws._count?.boards, "board", "boards")}
                         </span>
                         <button
+                          onClick={() => setArchiveWorkspace(ws)}
+                          title="Board & card yang dihapus tersimpan di arsip"
+                          className="flex items-center gap-1 rounded py-1 transition hover:text-brand-600"
+                        >
+                          <Archive size={16} /> Arsip
+                        </button>
+                        <button
                           onClick={() => openGiteaRepoModal(ws)}
                           className="flex min-w-0 items-center gap-1 rounded py-1 transition hover:text-brand-600"
                         >
@@ -1121,9 +1133,9 @@ export default function DashboardPage() {
                                   type="button"
                                   onClick={() => deleteBoard(board)}
                                   disabled={deletingBoardId === board.id}
-                                  title="Hapus board"
-                                  aria-label={`Hapus board ${board.title}`}
-                                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                                  title="Arsipkan board"
+                                  aria-label={`Arsipkan board ${board.title}`}
+                                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                                 >
                                   {deletingBoardId === board.id ? (
                                     <Loader2
@@ -1131,7 +1143,7 @@ export default function DashboardPage() {
                                       className="animate-spin"
                                     />
                                   ) : (
-                                    <Trash2 size={16} />
+                                    <Archive size={16} />
                                   )}
                                 </button>
                               </>
@@ -1503,6 +1515,18 @@ export default function DashboardPage() {
           </div>
         )}
       </Modal>
+
+      {/* Modal: Arsip workspace (board & card yang dihapus). */}
+      <ArchiveModal
+        open={!!archiveWorkspace}
+        workspace={archiveWorkspace}
+        canManage={
+          archiveWorkspace?.role === "owner" ||
+          archiveWorkspace?.role === "admin"
+        }
+        onClose={() => setArchiveWorkspace(null)}
+        onChanged={fetchWorkspaces}
+      />
 
       {/* Modal: Repo Gitea Workspace.
           `compact` bikin tingginya maksimum 85vh di layar kecil (bukan sheet

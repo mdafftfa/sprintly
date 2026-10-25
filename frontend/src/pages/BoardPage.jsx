@@ -233,7 +233,10 @@ export default function BoardPage() {
     if (selectedCard) {
       try {
         const { data } = await api.get(`/cards/${selectedCard.id}`);
-        setSelectedCard(data.card);
+        // Modal yang sudah ditutup harus tetap tertutup: card yang baru
+        // diarsipkan masih ada di API, jadi hasil GET-nya tidak boleh
+        // membuka ulang modal yang baru ditutup.
+        setSelectedCard((current) => (current ? data.card : current));
       } catch {}
     }
     fetchBoard();

@@ -18,9 +18,20 @@ exports.update = asyncHandler(async (req, res) => {
   res.json({ card });
 });
 
+// DELETE = arsipkan (soft delete) supaya isi card tidak hilang tanpa sengaja.
+// Hapus permanen harus eksplisit: DELETE /cards/:id?permanent=true.
 exports.remove = asyncHandler(async (req, res) => {
-  await cardService.remove(req.params.id, req.user.id);
+  if (req.query.permanent === "true") {
+    await cardService.remove(req.params.id, req.user.id);
+  } else {
+    await cardService.archive(req.params.id, req.user.id);
+  }
   res.status(204).send();
+});
+
+exports.restore = asyncHandler(async (req, res) => {
+  const card = await cardService.restore(req.params.id, req.user.id);
+  res.json({ card });
 });
 
 exports.addLabel = asyncHandler(async (req, res) => {

@@ -9,8 +9,13 @@ async function listForUser(userId) {
     include: {
       workspace: {
         include: {
-          _count: { select: { boards: true, members: true } },
+          // Board terarsip tidak dihitung dan tidak dikirim ke dashboard;
+          // daftarnya ada di modal Arsip.
+          _count: {
+            select: { boards: { where: { archivedAt: null } }, members: true },
+          },
           boards: {
+            where: { archivedAt: null },
             include: { _count: { select: { lists: true } } },
             orderBy: { createdAt: "asc" },
           },
@@ -23,8 +28,11 @@ async function listForUser(userId) {
   const owned = await prisma.workspace.findMany({
     where: { ownerId: userId },
     include: {
-      _count: { select: { boards: true, members: true } },
+      _count: {
+        select: { boards: { where: { archivedAt: null } }, members: true },
+      },
       boards: {
+        where: { archivedAt: null },
         include: { _count: { select: { lists: true } } },
         orderBy: { createdAt: "asc" },
       },
