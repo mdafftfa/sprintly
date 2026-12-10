@@ -1,0 +1,339 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Montserrat:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    --radius: 0.75rem;
+
+    --font-montserrat: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --font-geist-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+    --background: #f4f6f2;
+    --foreground: #17211c;
+    --card: #ffffff;
+    --card-foreground: #17211c;
+    --popover: #ffffff;
+    --popover-foreground: #17211c;
+    --primary: #0e5c4a;
+    --primary-foreground: #f6faf7;
+    --secondary: #e9ede7;
+    --secondary-foreground: #22302a;
+    --muted: #eef1ec;
+    --muted-foreground: #68776f;
+    --accent: #e6f0ea;
+    --accent-foreground: #0a4a3b;
+    --destructive: #c2412d;
+    --destructive-foreground: #ffffff;
+    --border: #dfe5de;
+    --input: #c7d2c9;
+    --ring: #2e7a63;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+
+    --font-sans: var(--font-montserrat);
+    --font-display: var(--font-montserrat);
+    --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+    --color-brand-50: #eaf3ee;
+    --color-brand-100: #d5e7de;
+    --color-brand-200: #afd1c1;
+    --color-brand-300: #82b5a0;
+    --color-brand-400: #4e937b;
+    --color-brand-500: #2e7a63;
+    --color-brand-600: #0e5c4a;
+    --color-brand-700: #0a4a3b;
+    --color-brand-800: #083c30;
+    --color-brand-900: #072f26;
+
+    --color-paper: #f4f6f2;
+    --color-ink: #17211c;
+    --color-signal: #c98a1f;
+
+    /* Aksen dari logo AGSATU: ungu papan dan oranye kartu. */
+    --color-plum: #4a0298;
+    --color-plum-50: #f6f1ff;
+    --color-plum-100: #ece1ff;
+    --color-plum-200: #d8c2ff;
+    --color-plum-300: #b993ff;
+    --color-plum-500: #6d28d9;
+    --color-plum-600: #5a0fc4;
+    --color-plum-700: #4a0298;
+    --color-ember: #f09020;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-background font-sans text-slate-800 antialiased;
+        font-feature-settings: 'ss01' 1;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply font-display tracking-tight text-slate-900;
+        text-wrap: balance;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+
+    ::selection {
+        background: #cfe4d9;
+        color: #083c30;
+    }
+}
+
+@layer components {
+    /* Konten memakai lebar penuh layar; padding menjaga napas di tepi. */
+    .page-shell {
+        @apply mx-auto w-full max-w-full px-5 sm:px-7 lg:px-9;
+    }
+
+    /* Konten landing: penuh di ponsel/tablet, maksimal 75% di desktop. */
+    .landing-shell {
+        @apply mx-auto w-full px-5 sm:px-7 lg:px-9;
+    }
+
+    @media (min-width: 80rem) {
+        .landing-shell {
+            max-width: 75%;
+        }
+    }
+
+    .surface {
+        @apply rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(23,33,28,0.35)];
+    }
+
+    /* Kisi halus untuk latar hero landing page. */
+    .landing-grid {
+        background-image:
+            linear-gradient(
+                to right,
+                rgba(23, 33, 28, 0.055) 1px,
+                transparent 1px
+            ),
+            linear-gradient(
+                to bottom,
+                rgba(23, 33, 28, 0.055) 1px,
+                transparent 1px
+            );
+        background-size: 54px 54px;
+    }
+
+    /* Kisi terang untuk bidang ungu di hero. */
+    .landing-grid-light {
+        background-image:
+            linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0.07) 1px,
+                transparent 1px
+            ),
+            linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.07) 1px,
+                transparent 1px
+            );
+        background-size: 46px 46px;
+    }
+
+    /* Hero mengisi layar dengan ruang ekstra di ponsel dan tablet. */
+    .landing-hero {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 135vh;
+        min-height: 135svh;
+    }
+
+    /* Desktop sedikit lebih tinggi dari satu layar; ponsel/tablet lebih lega. */
+    @media (min-width: 64rem) {
+        .landing-hero {
+            min-height: 115vh;
+            min-height: 115svh;
+        }
+    }
+}
+
+/* Satu momen animasi saat hero dimuat: kolom board naik bergantian. */
+@keyframes landing-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.landing-rise {
+    animation: landing-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-rise {
+        animation: none;
+    }
+}
+
+/* Tipografi dokumen wiki (menggantikan plugin prose) */
+.wiki-body {
+    @apply text-[15px] leading-7 text-slate-700;
+}
+
+.wiki-body > * + * {
+    margin-top: 1rem;
+}
+
+.wiki-body h1,
+.wiki-body h2,
+.wiki-body h3,
+.wiki-body h4 {
+    @apply font-display font-semibold text-slate-900;
+    margin-top: 1.75rem;
+    margin-bottom: 0.5rem;
+    line-height: 1.25;
+}
+
+.wiki-body h1 {
+    font-size: 1.75rem;
+}
+
+.wiki-body h2 {
+    font-size: 1.35rem;
+}
+
+.wiki-body h3 {
+    font-size: 1.1rem;
+}
+
+.wiki-body ul,
+.wiki-body ol {
+    padding-left: 1.35rem;
+}
+
+.wiki-body ul {
+    list-style: disc;
+}
+
+.wiki-body ol {
+    list-style: decimal;
+}
+
+.wiki-body li + li {
+    margin-top: 0.35rem;
+}
+
+.wiki-body a {
+    @apply font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-600;
+}
+
+.wiki-body blockquote {
+    @apply border-l-2 border-brand-300 pl-4 text-slate-600 italic;
+}
+
+.wiki-body code {
+    @apply rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] text-brand-800;
+}
+
+.wiki-body pre {
+    @apply overflow-x-auto rounded-lg bg-slate-900 p-4 text-sm text-slate-100;
+}
+
+.wiki-body pre code {
+    @apply bg-transparent p-0 text-inherit;
+}
+
+.wiki-body table {
+    @apply w-full border-collapse text-sm;
+}
+
+.wiki-body th,
+.wiki-body td {
+    @apply border border-border px-3 py-2 text-left;
+}
+
+.wiki-body th {
+    @apply bg-muted font-semibold text-slate-700;
+}
+
+.wiki-body hr {
+    @apply my-6 border-border;
+}
+
+.wiki-body img {
+    @apply rounded-lg border border-border;
+}
+
+.wiki-body input[type='checkbox'] {
+    @apply mr-2 align-middle;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #c4cec7;
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #9fada4;
+}
+
+/* dnd-kit drag overlay */
+.sortable-ghost {
+    opacity: 0.4;
+}
+
+/* Scroll halus di area kanban */
+.kanban-scroll {
+    scrollbar-gutter: stable;
+}

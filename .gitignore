@@ -1,22 +1,44 @@
-agsatu.xml
-
-# Dependency workspace root — di monorepo ini dependency di-hoist ke root,
-# jadi node_modules root juga harus di-ignore (bukan cuma yang di tiap workspace).
-node_modules/
-npm-debug.log*
-yarn-error.log*
-
-# Env root (kalau nanti ada); env backend/frontend sudah di-ignore lewat .gitignore masing-masing
+/.phpunit.cache
+/bootstrap/ssr
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder
+/storage/*.key
+/storage/pail
+/vendor
 .env
-.env.local
-
-# Output build frontend saat `frontend/dist` rusak di level NTFS (lihat
-# frontend/vite.config.js). Begitu `dist` bisa ditulis lagi, Vite otomatis
-# kembali menghasilkan `frontend/dist` dan folder ini tidak dipakai lagi.
-.frontend-build/
-
-# Knowledge graph hasil graphify (di-generate ulang kapan saja, ukurannya besar).
-# Folder ini sempat ter-commit sebelum aturan ini ada; setelah di-untrack lewat
-# `git rm -r --cached graphify-out` file-nya berhenti muncul di git status.
-# Jangan di-`git add` lagi — cukup generate ulang dengan graphify.
-graphify-out/
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/auth.json
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+/.agents
+/.amp
+/.claude
+/.codex
+/.cursor
+/.factory
+/.grok
+/.junie
+/.kiro
+/.pi
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/boost.json
+/opencode.json
+/opencode.jsonc

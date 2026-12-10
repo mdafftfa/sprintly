@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "env": {
+    "browser": true,
+    "node": true
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "typescript/no-explicit-any": "warn",
+    "eslint/no-underscore-dangle": "off",
+    "react/set-state-in-effect": "off"
+  },
+  "ignorePatterns": [
+    "vendor/**",
+    "node_modules/**",
+    "public/**",
+    "task-manager-api/**",
+    "task-manager-client/**",
+    "bootstrap/ssr/**",
+    "resources/js/actions/**",
+    "resources/js/routes/**",
+    "resources/js/wayfinder/**",
+    "resources/js/components/ui/**"
+  ]
+}
