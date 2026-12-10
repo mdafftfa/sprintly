@@ -1,0 +1,210 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\ActivityLog;
+use App\Models\Board;
+use App\Models\BoardList;
+use App\Models\Card;
+use App\Models\CardAssignee;
+use App\Models\CardLabel;
+use App\Models\Comment;
+use App\Models\Label;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceMember;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    /**
+     * Seed data demo yang sama dengan prisma/seed.js di backend lama.
+     */
+    public function run(): void
+    {
+        $this->truncateExistingData();
+        $this->call(RoleSeeder::class);
+
+        $superAdminRoleId = Role::query()->where('name', 'super_admin')->value('id');
+        $adminRoleId = Role::query()->where('name', 'admin')->value('id');
+        $memberRoleId = Role::query()->where('name', 'member')->value('id');
+
+        $passwordHash = Hash::make('password123');
+
+        $alice = User::create([
+            'role_id' => $superAdminRoleId,
+            'email' => 'alice@agsatu.net',
+            'name' => 'Alice Wijaya',
+            'password_hash' => $passwordHash,
+            'gitea_username' => 'alice',
+        ]);
+
+        $bob = User::create([
+            'role_id' => $adminRoleId,
+            'email' => 'bob@agsatu.net',
+            'name' => 'Bob Santoso',
+            'password_hash' => $passwordHash,
+            'gitea_username' => 'bob',
+        ]);
+
+        $charlie = User::create([
+            'role_id' => $memberRoleId,
+            'email' => 'charlie@agsatu.net',
+            'name' => 'Charlie Putra',
+            'password_hash' => $passwordHash,
+        ]);
+
+        $workspace = Workspace::create([
+            'name' => 'AGSATU Development',
+            'description' => 'Tim development internal AGSATU',
+            'owner_id' => $alice->id,
+        ]);
+
+        WorkspaceMember::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $alice->id,
+            'role' => 'owner',
+        ]);
+
+        WorkspaceMember::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $bob->id,
+            'role' => 'admin',
+        ]);
+
+        WorkspaceMember::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $charlie->id,
+            'role' => 'member',
+        ]);
+
+        $board = Board::create([
+            'title' => 'Sprint 1 - Task Manager App',
+            'color' => '#3b82f6',
+            'workspace_id' => $workspace->id,
+        ]);
+
+        Label::create(['name' => 'Bug', 'color' => '#ef4444', 'board_id' => $board->id]);
+        $labelFeature = Label::create(['name' => 'Feature', 'color' => '#22c55e', 'board_id' => $board->id]);
+        $labelUrgent = Label::create(['name' => 'Urgent', 'color' => '#f59e0b', 'board_id' => $board->id]);
+        $labelBackend = Label::create(['name' => 'Backend', 'color' => '#8b5cf6', 'board_id' => $board->id]);
+
+        $listTodo = BoardList::create(['title' => 'To Do', 'board_id' => $board->id, 'position' => 0]);
+        $listInProgress = BoardList::create(['title' => 'In Progress', 'board_id' => $board->id, 'position' => 1]);
+        BoardList::create(['title' => 'Review', 'board_id' => $board->id, 'position' => 2]);
+        $listDone = BoardList::create(['title' => 'Done', 'board_id' => $board->id, 'position' => 3]);
+
+        $card1 = Card::create([
+            'title' => 'Setup project monorepo',
+            'description' => 'Buat struktur folder backend dan frontend',
+            'list_id' => $listDone->id,
+            'position' => 0,
+            'priority' => 'high',
+        ]);
+
+        $card2 = Card::create([
+            'title' => 'Implementasi autentikasi JWT',
+            'description' => 'Register, login, dan middleware auth',
+            'list_id' => $listDone->id,
+            'position' => 1,
+            'priority' => 'high',
+        ]);
+
+        $card3 = Card::create([
+            'title' => 'CRUD Board dan List',
+            'description' => 'API untuk membuat board dan list/kolom',
+            'list_id' => $listInProgress->id,
+            'position' => 0,
+            'priority' => 'normal',
+        ]);
+
+        $card4 = Card::create([
+            'title' => 'Drag-and-drop card antar list',
+            'description' => 'Gunakan @dnd-kit untuk reorder card',
+            'list_id' => $listTodo->id,
+            'position' => 0,
+            'priority' => 'normal',
+        ]);
+
+        $card5 = Card::create([
+            'title' => 'Integrasi Gitea API',
+            'description' => 'Link card ke issue Gitea dan tampilkan status',
+            'list_id' => $listTodo->id,
+            'position' => 1,
+            'priority' => 'urgent',
+        ]);
+
+        $labelAssignments = [
+            [$card1->id, $labelFeature->id],
+            [$card2->id, $labelFeature->id],
+            [$card2->id, $labelBackend->id],
+            [$card3->id, $labelBackend->id],
+            [$card5->id, $labelUrgent->id],
+        ];
+
+        foreach ($labelAssignments as [$cardId, $labelId]) {
+            CardLabel::create(['card_id' => $cardId, 'label_id' => $labelId]);
+        }
+
+        $assignments = [
+            [$card1->id, $alice->id],
+            [$card2->id, $alice->id],
+            [$card3->id, $bob->id],
+            [$card4->id, $charlie->id],
+            [$card5->id, $bob->id],
+        ];
+
+        foreach ($assignments as [$cardId, $userId]) {
+            CardAssignee::create(['card_id' => $cardId, 'user_id' => $userId]);
+        }
+
+        Comment::create([
+            'card_id' => $card1->id,
+            'user_id' => $alice->id,
+            'content' => 'Sudah selesai! Struktur monorepo sudah rapi.',
+        ]);
+
+        Comment::create([
+            'card_id' => $card1->id,
+            'user_id' => $bob->id,
+            'content' => 'Mantap, lanjut ke auth.',
+        ]);
+
+        Comment::create([
+            'card_id' => $card5->id,
+            'user_id' => $bob->id,
+            'content' => 'Perlu cek dokumentasi Gitea API dulu.',
+        ]);
+
+        ActivityLog::create(['card_id' => $card1->id, 'user_id' => $alice->id, 'action' => 'card_created']);
+        ActivityLog::create(['card_id' => $card2->id, 'user_id' => $alice->id, 'action' => 'card_created']);
+        ActivityLog::create(['card_id' => $card3->id, 'user_id' => $bob->id, 'action' => 'card_created']);
+    }
+
+    private function truncateExistingData(): void
+    {
+        $tables = [
+            'checklist_items',
+            'gitea_push_events',
+            'activity_log',
+            'gitea_links',
+            'comments',
+            'card_assignees',
+            'card_labels',
+            'cards',
+            'labels',
+            'lists',
+            'boards',
+            'workspace_members',
+            'workspaces',
+            'users',
+        ];
+
+        foreach ($tables as $table) {
+            DB::table($table)->delete();
+        }
+    }
+}

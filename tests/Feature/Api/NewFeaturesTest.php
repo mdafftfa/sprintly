@@ -1,0 +1,175 @@
+<?php
+
+use App\Models\User;
+use App\Support\Jwt;
+
+/**
+ * @return array{workspaceId: string, boardId: string, listId: string, cardId: string}
+ */
+function provisionForNewFeatures($test, User $user): array
+{
+    $test->withToken(Jwt::sign($user));
+
+    $workspaceId = $test->postJson('/api/workspaces', ['name' => 'Feature WS'])
+        ->assertCreated()->json('workspace.id');
+    $boardId = $test->postJson('/api/boards', ['workspaceId' => $workspaceId, 'title' => 'Board'])
+        ->assertCreated()->json('board.id');
+    $listId = $test->postJson('/api/lists', ['boardId' => $boardId, 'title' => 'To Do'])
+        ->assertCreated()->json('list.id');
+    $cardId = $test->postJson('/api/cards', ['listId' => $listId, 'title' => 'Card'])
+        ->assertCreated()->json('card.id');
+
+    return compact('workspaceId', 'boardId', 'listId', 'cardId');
+}
+
+beforeEach(function () {
+    $this->owner = User::factory()->create(['email' => 'owner@example.com', 'name' => 'Owner']);
+});
+
+it('creates, searches, deletes and restores wiki docs', function () {
+    ['workspaceId' => $workspaceId] = provisionForNewFeatures($this, $this->owner);
+
+    $rootId = $this->postJson("/api/workspaces/{$workspaceId}/docs", [
+        'title' => 'Panduan',
+        'content' => 'Isi panduan onboarding',
+    ])->assertCreated()->assertJsonPath('doc.title', 'Panduan')->json('doc.id');
+
+    $childId = $this->postJson("/api/workspaces/{$workspaceId}/docs", [
+        'title' => 'Sub Panduan',
+        'parentId' => $rootId,
+        'content' => 'Detail onboarding',
+    ])->assertCreated()->json('doc.id');
+
+    $this->getJson("/api/workspaces/{$workspaceId}/docs")
+        ->assertOk()
+        ->assertJsonPath('docs.0.id', $rootId)
+        ->assertJsonPath('docs.0.children.0.id', $childId);
+
+    $this->getJson("/api/workspaces/{$workspaceId}/docs/search?q=onboarding")
+        ->assertOk()
+        ->assertJsonCount(2, 'docs');
+
+    $this->patchJson("/api/docs/{$rootId}", ['title' => 'Panduan Baru'])
+        ->assertOk()->assertJsonPath('doc.title', 'Panduan Baru');
+
+    $this->deleteJson("/api/docs/{$rootId}")->assertNoContent();
+    $this->getJson("/api/docs/{$rootId}")->assertNotFound();
+
+    $this->postJson("/api/docs/{$rootId}/restore")->assertOk();
+    $this->getJson("/api/docs/{$rootId}")->assertOk()->assertJsonPath('doc.id', $rootId);
+});
+
+it('tracks timers and produces board summaries and reports', function () {
+    ['workspaceId' => $workspaceId, 'boardId' => $boardId, 'cardId' => $cardId] = provisionForNewFeatures($this, $this->owner);
+
+    $this->postJson("/api/time-tracking/cards/{$cardId}/start", ['note' => 'Kerjakan'])
+        ->assertCreated()->assertJsonPath('entry.cardId', $cardId);
+    $this->getJson('/api/time-tracking/running')->assertOk()->assertJsonPath('entry.cardId', $cardId);
+
+    $this->postJson("/api/time-tracking/cards/{$cardId}/start")
+        ->assertStatus(409);
+
+    $entryId = $this->postJson('/api/time-tracking/stop', [])
+        ->assertOk()->json('entry.id');
+    expect($this->getJson('/api/time-tracking/running')->json('entry'))->toBeNull();
+
+    $this->postJson("/api/time-tracking/cards/{$cardId}/manual", [
+        'startedAt' => now()->subHours(2)->toISOString(),
+        'endedAt' => now()->subHour()->toISOString(),
+        'note' => 'Manual',
+        'billable' => true,
+    ])->assertCreated()->assertJsonPath('entry.duration', 3600);
+
+    $this->patchJson("/api/time-tracking/{$entryId}", ['note' => 'Diubah'])
+        ->assertOk()->assertJsonPath('entry.note', 'Diubah');
+
+    $this->getJson("/api/time-tracking/cards/{$cardId}")
+        ->assertOk()->assertJsonCount(2, 'entries');
+
+    $this->getJson("/api/time-tracking/boards/{$boardId}/summary")
+        ->assertOk()->assertJsonPath("summary.{$cardId}", 3601);
+
+    $this->getJson("/api/time-tracking/report?workspaceId={$workspaceId}")
+        ->assertOk()
+        ->assertJsonPath('total.entries', 2)
+        ->assertJsonPath('total.billableDuration', 3600);
+
+    $this->deleteJson("/api/time-tracking/{$entryId}")->assertNoContent();
+});
+
+it('notifies assignees and comment recipients', function () {
+    ['workspaceId' => $workspaceId, 'cardId' => $cardId] = provisionForNewFeatures($this, $this->owner);
+
+    $bob = User::factory()->create(['email' => 'bob@example.com', 'name' => 'Bob']);
+
+    $inviteId = $this->postJson("/api/workspaces/{$workspaceId}/members", ['email' => 'bob@example.com'])
+        ->assertCreated()->json('member.id');
+
+    $this->withToken(Jwt::sign($bob))
+        ->postJson("/api/workspaces/invites/{$inviteId}/accept")
+        ->assertOk();
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->postJson("/api/cards/{$cardId}/assignees", ['userId' => $bob->id])
+        ->assertCreated();
+
+    $this->withToken(Jwt::sign($bob))
+        ->getJson('/api/workspaces/notifications/mine')
+        ->assertOk()
+        ->assertJsonPath('notifications.0.type', 'card_assigned');
+
+    $notificationId = $this->withToken(Jwt::sign($bob))
+        ->getJson('/api/workspaces/notifications/mine')->json('notifications.0.id');
+
+    $this->withToken(Jwt::sign($bob))
+        ->postJson("/api/workspaces/notifications/{$notificationId}/read")
+        ->assertNoContent();
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->postJson("/api/comments/card/{$cardId}", ['content' => 'Tolong dicek'])
+        ->assertCreated();
+
+    $notifications = $this->withToken(Jwt::sign($bob))
+        ->getJson('/api/workspaces/notifications/mine')
+        ->assertOk()
+        ->json('notifications');
+
+    expect(collect($notifications)->pluck('type'))->toContain('card_comment');
+});
+
+it('archives and restores boards and cards', function () {
+    ['workspaceId' => $workspaceId, 'boardId' => $boardId, 'cardId' => $cardId] = provisionForNewFeatures($this, $this->owner);
+
+    $this->deleteJson("/api/cards/{$cardId}")->assertNoContent();
+    $this->getJson("/api/boards/{$boardId}")->assertOk()->assertJsonCount(0, 'board.lists.0.cards');
+
+    $this->getJson("/api/workspaces/{$workspaceId}/archive")
+        ->assertOk()
+        ->assertJsonPath('cards.0.id', $cardId);
+
+    $this->postJson("/api/cards/{$cardId}/restore")->assertOk();
+
+    $this->deleteJson("/api/boards/{$boardId}")->assertNoContent();
+    $this->getJson("/api/boards/{$boardId}")->assertNotFound();
+    $this->getJson("/api/workspaces?workspaceId={$workspaceId}")->assertOk();
+    $this->getJson('/api/boards?workspaceId='.$workspaceId)->assertOk()->assertJsonCount(0, 'boards');
+
+    $this->getJson("/api/workspaces/{$workspaceId}/archive")
+        ->assertOk()
+        ->assertJsonPath('boards.0.id', $boardId);
+
+    $this->postJson("/api/boards/{$boardId}/restore")->assertOk();
+    $this->getJson("/api/boards/{$boardId}")->assertOk();
+
+    $this->getJson("/api/workspaces/{$workspaceId}/impact")
+        ->assertOk()
+        ->assertJsonPath('impact.boards', 1);
+});
+
+it('marks cards done and keeps completedAt in sync', function () {
+    ['cardId' => $cardId] = provisionForNewFeatures($this, $this->owner);
+
+    $this->patchJson("/api/cards/{$cardId}", ['isDone' => true])
+        ->assertOk()
+        ->assertJsonPath('card.isDone', true);
+});

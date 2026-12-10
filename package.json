@@ -1,34 +1,71 @@
 {
-  "name": "agsatu-task-manager",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Monorepo AGSATU Task Manager — REST API (Express + Prisma) dan web app (React + Vite)",
-  "workspaces": [
-    "backend",
-    "frontend"
-  ],
-  "scripts": {
-    "setup": "npm install && npm run prisma:generate",
-    "dev": "npm run dev -w frontend",
-    "server": "npm run dev -w backend",
-    "dev:all": "concurrently -k -n backend,frontend -c cyan,magenta \"npm run server\" \"npm run dev\"",
-    "dev:backend": "npm run server",
-    "dev:frontend": "npm run dev",
-    "start": "npm run start -w backend",
-    "build": "npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
-    "test:toggle": "bash scripts/toggle-test.sh",
-    "prisma:generate": "npm run prisma:generate -w backend",
-    "prisma:migrate": "npm run prisma:migrate -w backend",
-    "prisma:migrate:deploy": "npm run prisma:migrate:deploy -w backend",
-    "prisma:studio": "npm run prisma:studio -w backend",
-    "db:seed": "npm run db:seed -w backend",
-    "db:reset": "npm run db:reset -w backend"
-  },
-  "devDependencies": {
-    "concurrently": "^9.1.0"
-  },
-  "engines": {
-    "node": ">=18"
-  }
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vp build",
+        "build:ssr": "vp build && vp build --ssr",
+        "dev": "vp dev",
+        "check": "vp check",
+        "check:fix": "vp check --fix",
+        "lint": "oxlint",
+        "lint:fix": "oxlint --fix",
+        "types:check": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@dnd-kit/core": "^6.3.1",
+        "@dnd-kit/sortable": "^10.0.0",
+        "@dnd-kit/utilities": "^3.2.2",
+        "@inertiajs/react": "^3.0.0",
+        "@inertiajs/vite": "^3.0.0",
+        "@radix-ui/react-avatar": "^1.3.4",
+        "@radix-ui/react-checkbox": "^1.4.4",
+        "@radix-ui/react-dialog": "^1.3.4",
+        "@radix-ui/react-label": "^2.1.20",
+        "@radix-ui/react-progress": "^1.2.4",
+        "@radix-ui/react-radio-group": "^1.5.4",
+        "@radix-ui/react-slider": "^1.6.4",
+        "@radix-ui/react-slot": "^1.5.3",
+        "@radix-ui/react-tabs": "^1.2.4",
+        "@tailwindcss/vite": "^4.1.11",
+        "@types/react": "^19.2.0",
+        "@types/react-dom": "^19.2.0",
+        "@uiw/react-md-editor": "^4.2.6",
+        "@vitejs/plugin-react": "^6.2.0",
+        "axios": "^1.22.0",
+        "class-variance-authority": "^0.7.1",
+        "clsx": "^2.1.1",
+        "concurrently": "^10.0.3",
+        "date-fns": "^4.4.0",
+        "highlight.js": "^11.12.0",
+        "laravel-vite-plugin": "^3.1",
+        "lucide-react": "^1.89.0",
+        "react": "^19.2.0",
+        "react-dom": "^19.2.0",
+        "react-easy-crop": "^6.2.5",
+        "react-markdown": "^10.1.0",
+        "rehype-highlight": "^7.0.2",
+        "remark-gfm": "^4.0.1",
+        "sonner": "^2.0.8",
+        "tailwind-merge": "^3.0.1",
+        "tailwindcss": "^4.0.0",
+        "tw-animate-css": "^1.4.0",
+        "typescript": "^5.7.2",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "devDependencies": {
+        "@laravel/vite-plugin-wayfinder": "^0.1.3",
+        "@types/node": "^22.13.5",
+        "oxc-transform-react": "^0.156.0",
+        "vite-plus": "1.8.0"
+    },
+    "optionalDependencies": {
+        "@laravel/multiplex": "^0.4.1",
+        "@rollup/rollup-linux-x64-gnu": "4.9.5",
+        "@tailwindcss/oxide-linux-x64-gnu": "^4.0.1",
+        "lightningcss-linux-x64-gnu": "^1.29.1"
+    },
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    }
 }
