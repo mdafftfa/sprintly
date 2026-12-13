@@ -16,6 +16,9 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $hasGiteaOAuthAccess = filled($this->gitea_oauth_access_token)
+            && ($this->gitea_oauth_expires_at === null || $this->gitea_oauth_expires_at->isFuture());
+
         return [
             'id' => $this->id,
             'email' => $this->email,
@@ -28,7 +31,7 @@ class UserResource extends JsonResource
                 'permissions' => $this->role->permissions,
             ]),
             'hasGiteaPat' => $this->gitea_pat !== null,
-            'hasGiteaAccess' => $this->gitea_pat !== null,
+            'hasGiteaAccess' => $this->gitea_pat !== null || $hasGiteaOAuthAccess,
             'createdAt' => $this->created_at?->toJSON(),
             'updatedAt' => $this->updated_at?->toJSON(),
         ];

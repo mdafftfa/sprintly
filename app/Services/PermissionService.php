@@ -65,25 +65,25 @@ class PermissionService
         return $board->workspace_id;
     }
 
-    public function workspaceIdFromList(string $listId): string
+    public function workspaceIdFromList(string $statusId): string
     {
-        $list = DB::table('lists')->where('id', $listId)->first(['board_id']);
+        $status = DB::table('statuses')->where('id', $statusId)->first(['board_id']);
 
-        if ($list === null) {
-            throw new ApiException(404, 'List not found');
+        if ($status === null) {
+            throw new ApiException(404, 'Status not found');
         }
 
-        return $this->workspaceIdFromBoard($list->board_id);
+        return $this->workspaceIdFromBoard($status->board_id);
     }
 
     public function workspaceIdFromCard(string $cardId): string
     {
-        $card = Card::query()->with('list:id,board_id')->find($cardId);
+        $card = Card::query()->with('status:id,board_id')->find($cardId);
 
-        if ($card === null || $card->list === null) {
+        if ($card === null || $card->status === null) {
             throw new ApiException(404, 'Card not found');
         }
 
-        return $this->workspaceIdFromBoard($card->list->board_id);
+        return $this->workspaceIdFromBoard($card->status->board_id);
     }
 }

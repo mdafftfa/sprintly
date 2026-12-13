@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Requests\BoardList;
+namespace App\Http\Requests\BoardStatus;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateListRequest extends FormRequest
+class UpdateStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {

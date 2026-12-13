@@ -5,30 +5,84 @@ namespace App\Services;
 use App\Exceptions\ApiException;
 use App\Models\ActivityLog;
 use App\Models\Board;
-use App\Models\BoardList;
+use App\Models\BoardStatus;
 use App\Models\Card;
 use App\Models\Doc;
 use App\Models\GiteaLink;
 use App\Models\GiteaPushEvent;
+use App\Models\GiteaSetting;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Gitea\GiteaClient;
 use App\Support\PatCipher;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 class GiteaService
 {
+    private const GITEA_PAGE_SIZE = 50;
+
     public function __construct(private readonly PermissionService $permissions) {}
 
     public function clientForUser(User $user): GiteaClient
     {
-        if (blank($user->gitea_pat)) {
-            throw new ApiException(401, 'Gitea account not connected');
+        $sharedSetting = GiteaSetting::query()->find(1);
+        $sharedToken = $this->sharedAccountToken($sharedSetting);
+
+        if ($sharedToken !== null) {
+            return new GiteaClient($sharedToken);
         }
 
-        return new GiteaClient((string) PatCipher::decrypt($user->gitea_pat));
+        if (
+            $sharedSetting?->organization !== null
+            || $sharedSetting?->gitea_oauth_id !== null
+            || $sharedSetting?->gitea_username !== null
+        ) {
+            throw new ApiException(401, 'Koneksi Gitea Superadmin tidak tersedia. Periksa pengaturan Gitea.');
+        }
+
+        if (filled($user->gitea_pat)) {
+            return new GiteaClient((string) PatCipher::decrypt($user->gitea_pat));
+        }
+
+        $oauthToken = $user->gitea_oauth_access_token;
+
+        if (
+            filled($oauthToken)
+            && ($user->gitea_oauth_expires_at === null || $user->gitea_oauth_expires_at->isFuture())
+        ) {
+            return new GiteaClient($oauthToken);
+        }
+
+        throw new ApiException(401, 'Gitea account not connected');
+    }
+
+    public function hasSharedAccount(): bool
+    {
+        return $this->sharedAccountToken() !== null;
+    }
+
+    public function sharedAccountUsername(): ?string
+    {
+        return GiteaSetting::query()->find(1)?->gitea_username;
+    }
+
+    /**
+     * @return array<int, array{login: string, name: string}>
+     */
+    public function listSharedOrganizations(): array
+    {
+        return $this->listOrganizations($this->sharedClient());
+    }
+
+    /**
+     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
+     */
+    public function listSharedOrganizationRepos(string $organization): array
+    {
+        return $this->listOrganizationRepositories($this->sharedClient(), $organization);
     }
 
     /**
@@ -88,12 +142,183 @@ class GiteaService
     }
 
     /**
+     * @return array<int, array{login: string, name: string}>
+     */
+    public function listUserOrganizations(User $user): array
+    {
+        return $this->listOrganizations($this->clientForUser($user));
+    }
+
+    /**
+     * @return array<int, array{login: string, name: string}>
+     */
+    private function listOrganizations(GiteaClient $client): array
+    {
+        $organizations = [];
+
+        for ($page = 1; ; $page++) {
+            $pageOrganizations = $client->listOrganizations($page, self::GITEA_PAGE_SIZE) ?? [];
+
+            foreach ($pageOrganizations as $organization) {
+                $login = $organization['username'] ?? $organization['login'] ?? null;
+
+                if (! is_string($login) || trim($login) === '') {
+                    throw new RuntimeException('Gitea returned an organization without a login.');
+                }
+
+                $organizations[] = [
+                    'login' => $login,
+                    'name' => (string) ($organization['full_name'] ?? $organization['name'] ?? $login),
+                ];
+            }
+
+            if (count($pageOrganizations) < self::GITEA_PAGE_SIZE) {
+                break;
+            }
+        }
+
+        return $organizations;
+    }
+
+    /**
+     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
+     */
+    public function listOrganizationRepos(User $user, string $organization): array
+    {
+        return $this->listOrganizationRepositories($this->clientForUser($user), $organization);
+    }
+
+    /**
+     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
+     */
+    public function listRepositoriesForWorkspace(User $user, string $workspaceId, array $organizations): array
+    {
+        $this->permissions->requireAdmin($user, $workspaceId);
+
+        return collect($organizations)
+            ->flatMap(fn (string $organization): array => $this->listSharedOrganizationRepos($organization))
+            ->unique('fullName')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
+     */
+    public function listRepositoriesForCard(User $user, string $cardId, array $organizations): array
+    {
+        $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
+        $this->permissions->requireMembership($user, $workspaceId);
+        $repository = $this->workspaceRepo($workspaceId);
+        $this->assertRepositoryOwner($repository['owner'], $organizations);
+
+        $repo = $this->clientForUser($user)->getRepo($repository['owner'], $repository['repo']);
+
+        if ($repo === null) {
+            throw new ApiException(404, 'Repo Gitea workspace tidak ditemukan.');
+        }
+
+        return [[
+            'fullName' => (string) ($repo['full_name'] ?? "{$repository['owner']}/{$repository['repo']}"),
+            'name' => (string) ($repo['name'] ?? $repository['repo']),
+            'private' => (bool) ($repo['private'] ?? false),
+            'description' => is_string($repo['description'] ?? null) ? $repo['description'] : null,
+            'url' => is_string($repo['html_url'] ?? null) ? $repo['html_url'] : null,
+        ]];
+    }
+
+    /**
+     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null, avatarUrl: string|null}>
+     */
+    private function listOrganizationRepositories(GiteaClient $client, string $organization): array
+    {
+        $repositories = [];
+
+        for ($page = 1; ; $page++) {
+            $pageRepositories = $client->listOrganizationRepos(
+                $organization,
+                $page,
+                self::GITEA_PAGE_SIZE,
+            ) ?? [];
+
+            foreach ($pageRepositories as $repository) {
+                $repositories[] = [
+                    'fullName' => $repository['full_name'],
+                    'name' => $repository['name'],
+                    'private' => (bool) ($repository['private'] ?? false),
+                    'description' => $repository['description'] ?? null,
+                    'url' => $repository['html_url'] ?? null,
+                    // Utamakan avatar khusus repo; baru fallback ke avatar owner/org.
+                    'avatarUrl' => is_string($repository['avatar_url'] ?? null) && $repository['avatar_url'] !== ''
+                        ? $repository['avatar_url']
+                        : (is_string($repository['owner']['avatar_url'] ?? null) ? $repository['owner']['avatar_url'] : null),
+                ];
+            }
+
+            if (count($pageRepositories) < self::GITEA_PAGE_SIZE) {
+                break;
+            }
+        }
+
+        return $repositories;
+    }
+
+    private function sharedClient(): GiteaClient
+    {
+        $token = $this->sharedAccountToken();
+
+        if ($token === null) {
+            throw new ApiException(409, 'Akun Gitea Superadmin belum terhubung.');
+        }
+
+        return new GiteaClient($token);
+    }
+
+    private function sharedAccountToken(?GiteaSetting $setting = null): ?string
+    {
+        $setting ??= GiteaSetting::query()->find(1);
+        $token = $setting?->gitea_oauth_access_token;
+
+        if ($setting === null) {
+            return null;
+        }
+
+        if (
+            is_string($token)
+            && filled($token)
+            && ($setting->gitea_oauth_expires_at === null
+                || $setting->gitea_oauth_expires_at->isFuture())
+        ) {
+            return $token;
+        }
+
+        if ($setting->gitea_oauth_refresh_token !== null) {
+            return app(GiteaOAuthService::class)->refreshSharedAccount($setting);
+        }
+
+        return null;
+    }
+
+    /**
      * PR ikut terbawa endpoint issues Gitea, jadi difilter keluar.
      *
      * @return array<int, array{number: int, title: string, state: string}>
      */
-    public function listRepoIssues(User $user, string $owner, string $repo, string $state = 'open'): array
-    {
+    public function listRepoIssues(
+        User $user,
+        string $owner,
+        string $repo,
+        string $state,
+        string $cardId,
+    ): array {
+        $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
+        $this->permissions->requireMembership($user, $workspaceId);
+        $workspaceRepo = $this->workspaceRepo($workspaceId);
+
+        if ($workspaceRepo['owner'] !== $owner || $workspaceRepo['repo'] !== $repo) {
+            throw new ApiException(403, 'Repo issue tidak terhubung ke workspace kartu ini.');
+        }
+
         $client = $this->clientForUser($user);
         $issues = $client->listIssues($owner, $repo, $state, limit: 50) ?? [];
 
@@ -119,6 +344,12 @@ class GiteaService
 
         $owner = $data['owner'];
         $repo = $data['repo'];
+        $workspaceRepo = $this->workspaceRepo($workspaceId);
+
+        if ($workspaceRepo['owner'] !== $owner || $workspaceRepo['repo'] !== $repo) {
+            throw new ApiException(403, 'Repo tersebut tidak terhubung ke workspace kartu ini.');
+        }
+
         $client = $this->clientForUser($user);
 
         if (! empty($data['issueId'])) {
@@ -379,7 +610,7 @@ class GiteaService
         $this->permissions->requireMembership($user, $board->workspace_id);
 
         $repos = GiteaLink::query()
-            ->whereHas('card.list', fn ($query) => $query->where('board_id', $boardId))
+            ->whereHas('card.status', fn ($query) => $query->where('board_id', $boardId))
             ->get(['gitea_repo_owner', 'gitea_repo_name'])
             ->map(fn (GiteaLink $link): string => $link->gitea_repo_owner."\0".$link->gitea_repo_name)
             ->unique()
@@ -418,7 +649,7 @@ class GiteaService
         return [
             'owner' => $owner,
             'repo' => $repo,
-            'issues' => $this->listRepoIssues($user, $owner, $repo, $state),
+            'issues' => $this->listRepoIssues($user, $owner, $repo, $state, $cardId),
         ];
     }
 
@@ -491,7 +722,7 @@ class GiteaService
         $issues = $this->clientForUser($user)->listIssues($owner, $repo, 'open', 1, 50) ?? [];
 
         $linked = GiteaLink::query()
-            ->whereHas('card.list', fn ($query) => $query->where('board_id', $boardId))
+            ->whereHas('card.status', fn ($query) => $query->where('board_id', $boardId))
             ->where('gitea_repo_owner', $owner)
             ->where('gitea_repo_name', $repo)
             ->pluck('gitea_issue_id')
@@ -515,20 +746,20 @@ class GiteaService
      * @param  array<int, int>  $issueNumbers
      * @return array<int, Card>
      */
-    public function importIssuesAsCards(User $user, string $boardId, string $listId, array $issueNumbers): array
+    public function importIssuesAsCards(User $user, string $boardId, string $statusId, array $issueNumbers): array
     {
         ['owner' => $owner, 'repo' => $repo] = $this->boardRepo($user, $boardId);
 
-        $list = BoardList::query()->where('id', $listId)->where('board_id', $boardId)->first();
-        if ($list === null) {
-            throw new ApiException(400, 'List tidak valid untuk board ini');
+        $status = BoardStatus::query()->where('id', $statusId)->where('board_id', $boardId)->first();
+        if ($status === null) {
+            throw new ApiException(400, 'Status tidak valid untuk board ini');
         }
         if ($issueNumbers === []) {
             throw new ApiException(400, 'Pilih minimal satu issue untuk di-import');
         }
 
         $client = $this->clientForUser($user);
-        $position = (Card::query()->where('list_id', $listId)->max('position') ?? -1) + 1;
+        $position = (Card::query()->where('status_id', $statusId)->max('position') ?? -1) + 1;
         $cards = [];
 
         foreach ($issueNumbers as $issueNumber) {
@@ -540,7 +771,7 @@ class GiteaService
             $card = Card::create([
                 'title' => $issue['title'],
                 'description' => $issue['body'] ?? null,
-                'list_id' => $listId,
+                'status_id' => $statusId,
                 'position' => $position++,
             ]);
 
@@ -598,6 +829,17 @@ class GiteaService
         }
 
         return ['owner' => $workspace->gitea_repo_owner, 'repo' => $workspace->gitea_repo_name];
+    }
+
+    private function assertRepositoryOwner(string $owner, array $organizations): void
+    {
+        foreach ($organizations as $organization) {
+            if (strcasecmp($owner, $organization) === 0) {
+                return;
+            }
+        }
+
+        throw new ApiException(403, 'Repo workspace bukan milik organisasi Gitea yang dikonfigurasi.');
     }
 
     /**

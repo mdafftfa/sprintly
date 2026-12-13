@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\GiteaSetting;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -22,15 +24,119 @@ class GiteaOAuthService
         $state = bin2hex(random_bytes(16));
         Cache::put('gitea-oauth-state:'.$state, true, now()->addMinutes(5));
 
-        $params = http_build_query([
-            'client_id' => config('taskmanager.gitea.oauth.client_id'),
-            'redirect_uri' => config('taskmanager.gitea.oauth.redirect_uri'),
-            'response_type' => 'code',
-            'state' => $state,
-        ]);
+        return $this->authorizeUrl($state);
+    }
 
-        return rtrim((string) config('taskmanager.gitea.base_url'), '/')
-            .'/login/oauth/authorize?'.$params;
+    public function buildAccountLinkAuthorizeUrl(User $user): string
+    {
+        $this->assertConfigured();
+
+        $state = 'link_'.bin2hex(random_bytes(16));
+        Cache::put('gitea-oauth-link-state:'.$state, ['user_id' => $user->id], now()->addMinutes(5));
+
+        return $this->authorizeUrl($state);
+    }
+
+    public function stageAccountLinkCode(string $code, string $state): bool
+    {
+        if (! Cache::has('gitea-oauth-link-state:'.$state)) {
+            return false;
+        }
+
+        Cache::put('gitea-oauth-link-code:'.$state, $code, now()->addMinutes(2));
+
+        return true;
+    }
+
+    public function linkAccountViaGitea(User $user, string $state): ?User
+    {
+        $linkState = Cache::get('gitea-oauth-link-state:'.$state);
+
+        if (! is_array($linkState) || ($linkState['user_id'] ?? null) !== $user->id) {
+            return null;
+        }
+
+        $linkState = Cache::pull('gitea-oauth-link-state:'.$state);
+        $code = Cache::pull('gitea-oauth-link-code:'.$state);
+
+        if (! is_array($linkState)
+            || ($linkState['user_id'] ?? null) !== $user->id
+            || ! is_string($code)
+            || $code === '') {
+            return null;
+        }
+
+        $tokenData = $this->exchangeCodeForToken($code);
+        $profile = $this->fetchGiteaProfile($tokenData['access_token']);
+        $giteaOAuthId = $this->giteaOAuthId($profile);
+        $linkedUser = User::where('gitea_oauth_id', $giteaOAuthId)->first();
+        $isSuperAdmin = $user->role?->name === 'super_admin';
+
+        if ($linkedUser !== null && $linkedUser->isNot($user)) {
+            if (! $isSuperAdmin) {
+                throw new ApiException(409, 'Akun Gitea ini sudah terhubung ke pengguna Sprintly lain.');
+            }
+
+            $this->storeSharedAccountCredentials($giteaOAuthId, $profile, $tokenData);
+
+            return $user->refresh();
+        }
+
+        $profileAttributes = $this->profileAttributes($profile);
+
+        $user->forceFill([
+            'gitea_oauth_id' => $giteaOAuthId,
+            'gitea_username' => $profileAttributes['gitea_username'],
+            'avatar_url' => $profileAttributes['avatar_url'],
+            ...$this->oauthCredentials($tokenData),
+        ])->save();
+
+        if ($isSuperAdmin) {
+            $this->storeSharedAccountCredentials($giteaOAuthId, $profile, $tokenData);
+        }
+
+        return $user->refresh();
+    }
+
+    public function refreshSharedAccount(GiteaSetting $setting): string
+    {
+        $refreshToken = $setting->gitea_oauth_refresh_token;
+
+        if (! is_string($refreshToken) || $refreshToken === '') {
+            throw new ApiException(401, 'Koneksi Gitea Superadmin kedaluwarsa. Hubungkan ulang akun Gitea.');
+        }
+
+        $this->assertConfigured();
+        $base = rtrim((string) config('taskmanager.gitea.base_url'), '/');
+        $response = Http::connectTimeout(3)
+            ->timeout(10)
+            ->acceptJson()
+            ->withHeaders(['Content-Type' => 'application/json'])
+            ->post($base.'/login/oauth/access_token', [
+                'client_id' => config('taskmanager.gitea.oauth.client_id'),
+                'client_secret' => config('taskmanager.gitea.oauth.client_secret'),
+                'refresh_token' => $refreshToken,
+                'grant_type' => 'refresh_token',
+            ]);
+
+        if ($response->failed()) {
+            throw new ApiException(401, 'Koneksi Gitea Superadmin kedaluwarsa. Hubungkan ulang akun Gitea.');
+        }
+
+        $tokenData = (array) $response->json();
+        $accessToken = $tokenData['access_token'] ?? null;
+
+        if (! is_string($accessToken) || $accessToken === '') {
+            throw new RuntimeException('Gitea OAuth refresh tidak mengembalikan access token');
+        }
+
+        $credentials = $this->oauthCredentials($tokenData);
+        $setting->forceFill([
+            ...$credentials,
+            'gitea_oauth_refresh_token' => $credentials['gitea_oauth_refresh_token'] ?? $refreshToken,
+        ])->save();
+
+        return $accessToken;
     }
 
     public function loginOrRegisterViaGitea(string $code, string $state): User
@@ -42,17 +148,38 @@ class GiteaOAuthService
             );
         }
 
-        $accessToken = $this->exchangeCodeForToken($code);
-        $profile = $this->fetchGiteaProfile($accessToken);
+        $tokenData = $this->exchangeCodeForToken($code);
+        $profile = $this->fetchGiteaProfile($tokenData['access_token']);
+        $user = $this->findOrCreateUserFromProfile($profile);
 
-        return $this->findOrCreateUserFromProfile($profile);
+        $user->forceFill($this->oauthCredentials($tokenData))->save();
+
+        return $user->refresh();
     }
 
-    private function exchangeCodeForToken(string $code): string
+    private function authorizeUrl(string $state): string
+    {
+        $params = http_build_query([
+            'client_id' => config('taskmanager.gitea.oauth.client_id'),
+            'redirect_uri' => config('taskmanager.gitea.oauth.redirect_uri'),
+            'response_type' => 'code',
+            'state' => $state,
+        ]);
+
+        return rtrim((string) config('taskmanager.gitea.base_url'), '/')
+            .'/login/oauth/authorize?'.$params;
+    }
+
+    /**
+     * @return array{access_token: string, refresh_token?: mixed, expires_in?: mixed}
+     */
+    private function exchangeCodeForToken(string $code): array
     {
         $base = rtrim((string) config('taskmanager.gitea.base_url'), '/');
 
-        $response = Http::acceptJson()
+        $response = Http::connectTimeout(3)
+            ->timeout(10)
+            ->acceptJson()
             ->withHeaders(['Content-Type' => 'application/json'])
             ->post($base.'/login/oauth/access_token', [
                 'client_id' => config('taskmanager.gitea.oauth.client_id'),
@@ -70,13 +197,56 @@ class GiteaOAuthService
             ));
         }
 
-        $accessToken = $response->json('access_token');
+        $tokenData = (array) $response->json();
+        $accessToken = $tokenData['access_token'] ?? null;
 
         if (! is_string($accessToken) || $accessToken === '') {
             throw new RuntimeException('Gitea OAuth tidak mengembalikan access token');
         }
 
-        return $accessToken;
+        return $tokenData;
+    }
+
+    /**
+     * @param  array{access_token: string, refresh_token?: mixed, expires_in?: mixed}  $tokenData
+     * @return array{
+     *     gitea_oauth_access_token: string,
+     *     gitea_oauth_refresh_token: ?string,
+     *     gitea_oauth_expires_at: Carbon|null
+     * }
+     */
+    private function oauthCredentials(array $tokenData): array
+    {
+        $expiresIn = $tokenData['expires_in'] ?? null;
+        $refreshToken = $tokenData['refresh_token'] ?? null;
+
+        return [
+            'gitea_oauth_access_token' => $tokenData['access_token'],
+            'gitea_oauth_refresh_token' => is_string($refreshToken) ? $refreshToken : null,
+            'gitea_oauth_expires_at' => is_numeric($expiresIn)
+                ? now()->addSeconds((int) $expiresIn)
+                : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $profile
+     * @param  array{access_token: string, refresh_token?: mixed, expires_in?: mixed}  $tokenData
+     */
+    private function storeSharedAccountCredentials(string $giteaOAuthId, array $profile, array $tokenData): void
+    {
+        $setting = GiteaSetting::query()->find(1);
+
+        if ($setting === null) {
+            $setting = new GiteaSetting;
+            $setting->id = 1;
+        }
+
+        $setting->forceFill([
+            'gitea_oauth_id' => $giteaOAuthId,
+            'gitea_username' => $this->profileAttributes($profile)['gitea_username'],
+            ...$this->oauthCredentials($tokenData),
+        ])->save();
     }
 
     /**
@@ -86,7 +256,11 @@ class GiteaOAuthService
     {
         $base = rtrim((string) config('taskmanager.gitea.base_url'), '/');
 
-        $response = Http::withToken($accessToken)->acceptJson()->get($base.'/api/v1/user');
+        $response = Http::connectTimeout(3)
+            ->timeout(10)
+            ->withToken($accessToken)
+            ->acceptJson()
+            ->get($base.'/api/v1/user');
 
         if ($response->failed()) {
             throw new RuntimeException(sprintf('Gagal mengambil profil Gitea (%d)', $response->status()));
@@ -98,9 +272,23 @@ class GiteaOAuthService
     /**
      * @param  array<string, mixed>  $profile
      */
+    private function giteaOAuthId(array $profile): string
+    {
+        $id = $profile['id'] ?? null;
+
+        if ((! is_int($id) && ! is_string($id)) || (string) $id === '') {
+            throw new RuntimeException('Profil Gitea tidak mengembalikan ID pengguna');
+        }
+
+        return (string) $id;
+    }
+
+    /**
+     * @param  array<string, mixed>  $profile
+     */
     private function findOrCreateUserFromProfile(array $profile): User
     {
-        $giteaOAuthId = (string) $profile['id'];
+        $giteaOAuthId = $this->giteaOAuthId($profile);
         $profileAttributes = $this->profileAttributes($profile);
 
         $user = User::where('gitea_oauth_id', $giteaOAuthId)->first();

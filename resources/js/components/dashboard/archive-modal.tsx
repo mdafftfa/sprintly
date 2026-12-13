@@ -28,12 +28,14 @@ export function ArchiveModal({
   canManage,
   onClose,
   onChanged,
+  variant = "modal",
 }: {
   open: boolean;
   workspace: Workspace | null;
   canManage: boolean;
   onClose: () => void;
   onChanged: () => void;
+  variant?: "modal" | "page";
 }) {
   const [archive, setArchive] = React.useState<{
     boards: ArchivedBoard[];
@@ -93,11 +95,11 @@ export function ArchiveModal({
   };
 
   const purgeBoard = async (board: ArchivedBoard) => {
-    const lists = board._count?.lists || 0;
+    const statuses = board._count?.statuses || 0;
     if (
       !confirm(
         `Hapus permanen board "${board.title}"? ${plural(
-          lists,
+          statuses,
           "kolom",
           "kolom",
         )} beserta card dan riwayatnya akan dihapus selamanya. Tindakan ini tidak bisa dibatalkan.`,
@@ -141,13 +143,8 @@ export function ArchiveModal({
 
   const total = archive.boards.length + archive.cards.length;
 
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={`Arsip — ${workspace?.name || ""}`}
-      size="sm"
-    >
+  const content = (
+    <>
       <p className="text-sm text-slate-500">
         Board dan card yang dihapus dari dashboard tersimpan di sini. Pulihkan
         kalau masih dibutuhkan, atau hapus permanen untuk membersihkannya.
@@ -190,7 +187,7 @@ export function ArchiveModal({
                           {board.title}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {plural(board._count?.lists || 0, "kolom", "kolom")} ·
+                          {plural(board._count?.statuses || 0, "kolom", "kolom")} ·
                           diarsipkan {relativeTime(board.archivedAt)}
                         </p>
                       </div>
@@ -252,8 +249,8 @@ export function ArchiveModal({
                           {card.title}
                         </p>
                         <p className="truncate text-xs text-slate-500">
-                          {card.list?.board?.title || "Board"} ·{" "}
-                          {card.list?.title || "List"} · diarsipkan{" "}
+                          {card.status?.board?.title || "Board"} ·{" "}
+                          {card.status?.title || "Status"} · diarsipkan{" "}
                           {relativeTime(card.archivedAt)}
                         </p>
                       </div>
@@ -291,6 +288,21 @@ export function ArchiveModal({
           )}
         </div>
       )}
+    </>
+  );
+
+  if (variant === "page") {
+    return <div>{content}</div>;
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Arsip — ${workspace?.name || ""}`}
+      size="sm"
+    >
+      {content}
     </Modal>
   );
 }

@@ -3,10 +3,10 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\GiteaSetting;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +27,7 @@ class WorkspaceService
                 'workspace' => fn ($query) => $query
                     ->withCount(['boards', 'members'])
                     ->with([
-                        'boards' => fn ($boards) => $boards->withCount('lists')->orderBy('created_at'),
+                        'boards' => fn ($boards) => $boards->withCount('statuses')->orderBy('created_at'),
                         'owner:id,name',
                     ]),
             ])
@@ -37,7 +37,7 @@ class WorkspaceService
             ->where('owner_id', $user->id)
             ->withCount(['boards', 'members'])
             ->with([
-                'boards' => fn ($boards) => $boards->withCount('lists')->orderBy('created_at'),
+                'boards' => fn ($boards) => $boards->withCount('statuses')->orderBy('created_at'),
                 'owner:id,name',
             ])
             ->get();
@@ -61,52 +61,26 @@ class WorkspaceService
     }
 
     /**
-     * @param  array{name: string, description?: string|null}  $data
-     */
-    public function create(User $user, array $data): Workspace
-    {
-        return DB::transaction(function () use ($user, $data): Workspace {
-            $workspace = Workspace::create([
-                'name' => $data['name'],
-                'description' => $data['description'] ?? null,
-                'owner_id' => $user->id,
-            ]);
-
-            WorkspaceMember::create([
-                'workspace_id' => $workspace->id,
-                'user_id' => $user->id,
-                'role' => 'owner',
-            ]);
-
-            return $workspace->refresh();
-        });
-    }
-
-    /**
-     * @param  array{name?: string|null, description?: string|null}  $data
-     */
-    public function update(User $user, string $workspaceId, array $data): Workspace
-    {
-        $this->permissions->requireAdmin($user, $workspaceId);
-        $workspace = $this->getWorkspaceOrThrow($workspaceId);
-
-        $workspace->update(Arr::only($data, ['name', 'description']));
-
-        return $workspace->refresh();
-    }
-
-    /**
      * @return array{workspace: Workspace, webhook: array<string, mixed>}
      */
     public function connectGiteaRepo(User $user, string $workspaceId, string $owner, string $repo): array
     {
         $this->permissions->requireAdmin($user, $workspaceId);
 
+        $organizations = GiteaSetting::query()->find(1)?->configuredOrganizations() ?? [];
+
+        $organizationIsConfigured = collect($organizations)
+            ->contains(fn (string $organization): bool => strcasecmp($owner, $organization) === 0);
+
+        if (! $organizationIsConfigured) {
+            throw new ApiException(422, 'Pilih repo dari salah satu organisasi Gitea yang dikonfigurasi Superadmin.');
+        }
+
         $client = app(GiteaService::class)->clientForUser($user);
 
-        try {
-            $client->getRepo($owner, $repo);
-        } catch (\Throwable) {
+        $repository = $client->getRepo($owner, $repo);
+
+        if ($repository === null) {
             throw new ApiException(400, "Repo {$owner}/{$repo} tidak ditemukan atau tidak bisa diakses dengan PAT kamu.");
         }
 
@@ -114,6 +88,10 @@ class WorkspaceService
         $workspace->update([
             'gitea_repo_owner' => $owner,
             'gitea_repo_name' => $repo,
+            'gitea_repo_url' => is_string($repository['html_url'] ?? null) ? $repository['html_url'] : null,
+            'gitea_repo_avatar_url' => is_string($repository['avatar_url'] ?? null) && $repository['avatar_url'] !== ''
+                ? $repository['avatar_url']
+                : (is_string($repository['owner']['avatar_url'] ?? null) ? $repository['owner']['avatar_url'] : null),
         ]);
 
         $webhook = app(GiteaService::class)->ensureWebhookRegistered($client, $owner, $repo);
@@ -131,13 +109,129 @@ class WorkspaceService
         return $workspace->refresh();
     }
 
-    public function remove(User $user, string $workspaceId): void
+    /**
+     * Sinkronkan seluruh repo Gitea (dari organisasi yang dikonfigurasi
+     * Superadmin) menjadi workspace: satu repo = satu workspace. Aman
+     * dijalankan berulang karena repo yang sudah punya workspace dilewati.
+     * User yang menjalankan sync ditambahkan sebagai anggota agar
+     * repo-workspace langsung terlihat olehnya.
+     *
+     * @return array{created: int, existing: int, updated: int, total: int}
+     */
+    public function syncFromGiteaRepos(User $user): array
     {
-        if ($this->permissions->role($user, $workspaceId) !== 'owner') {
-            throw new ApiException(403, 'Only owner can delete workspace');
+        if (! $user->hasPermission('gitea.manage')) {
+            throw new ApiException(403, 'Hanya admin atau superadmin yang bisa menyinkronkan repo Gitea.');
         }
 
-        $this->getWorkspaceOrThrow($workspaceId)->delete();
+        $organizations = GiteaSetting::query()->find(1)?->configuredOrganizations() ?? [];
+        $gitea = app(GiteaService::class);
+
+        if ($organizations === [] || ! $gitea->hasSharedAccount()) {
+            return ['created' => 0, 'existing' => 0, 'updated' => 0, 'total' => 0];
+        }
+
+        $repositories = collect($organizations)
+            ->flatMap(fn (string $organization): array => $gitea->listSharedOrganizationRepos($organization))
+            ->unique('fullName')
+            ->values();
+
+        $created = 0;
+        $existing = 0;
+        $updated = 0;
+
+        DB::transaction(function () use ($user, $repositories, &$created, &$existing, &$updated): void {
+            foreach ($repositories as $repository) {
+                $fullName = (string) ($repository['fullName'] ?? '');
+
+                if (! str_contains($fullName, '/')) {
+                    continue;
+                }
+
+                [$owner, $repo] = explode('/', $fullName, 2);
+
+                $name = trim((string) ($repository['name'] ?? ''));
+                $name = $name !== '' ? $name : $repo;
+                $description = $repository['description'] ?? null;
+                $repoUrl = is_string($repository['url'] ?? null) ? $repository['url'] : null;
+                $repoAvatar = is_string($repository['avatarUrl'] ?? null) ? $repository['avatarUrl'] : null;
+
+                $workspace = Workspace::query()
+                    ->where('gitea_repo_owner', $owner)
+                    ->where('gitea_repo_name', $repo)
+                    ->first();
+
+                if ($workspace === null) {
+                    $workspace = Workspace::create([
+                        'name' => $name,
+                        'description' => $description,
+                        'owner_id' => $user->id,
+                        'gitea_repo_owner' => $owner,
+                        'gitea_repo_name' => $repo,
+                        'gitea_repo_url' => $repoUrl,
+                        'gitea_repo_avatar_url' => $repoAvatar,
+                    ]);
+
+                    WorkspaceMember::create([
+                        'workspace_id' => $workspace->id,
+                        'user_id' => $user->id,
+                        'role' => 'owner',
+                        'status' => 'accepted',
+                        'joined_at' => now(),
+                    ]);
+
+                    $created++;
+
+                    continue;
+                }
+
+                $existing++;
+
+                // Nama, deskripsi, URL, dan avatar workspace selalu mengikuti
+                // repo Gitea, termasuk untuk workspace yang sudah ada.
+                if (
+                    $workspace->name !== $name
+                    || $workspace->description !== $description
+                    || $workspace->gitea_repo_url !== $repoUrl
+                    || $workspace->gitea_repo_avatar_url !== $repoAvatar
+                ) {
+                    $workspace->update([
+                        'name' => $name,
+                        'description' => $description,
+                        'gitea_repo_url' => $repoUrl,
+                        'gitea_repo_avatar_url' => $repoAvatar,
+                    ]);
+                    $updated++;
+                }
+
+                // Pastikan user yang sync bisa melihat workspace yang sudah ada.
+                if ($workspace->owner_id === $user->id) {
+                    continue;
+                }
+
+                $membership = WorkspaceMember::query()
+                    ->where('workspace_id', $workspace->id)
+                    ->where('user_id', $user->id)
+                    ->first();
+
+                if ($membership === null) {
+                    WorkspaceMember::create([
+                        'workspace_id' => $workspace->id,
+                        'user_id' => $user->id,
+                        'role' => $user->hasPermission('workspaces.manage') ? 'admin' : 'member',
+                        'status' => 'accepted',
+                        'joined_at' => now(),
+                    ]);
+                }
+            }
+        });
+
+        return [
+            'created' => $created,
+            'existing' => $existing,
+            'updated' => $updated,
+            'total' => $repositories->count(),
+        ];
     }
 
     public function getWorkspaceOrThrow(string $workspaceId): Workspace

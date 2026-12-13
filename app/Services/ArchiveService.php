@@ -20,7 +20,7 @@ class ArchiveService
         $boards = Board::query()
             ->where('workspace_id', $workspaceId)
             ->whereNotNull('archived_at')
-            ->withCount('lists')
+            ->withCount('statuses')
             ->orderByDesc('archived_at')
             ->get()
             ->map(fn (Board $board): array => [
@@ -28,27 +28,27 @@ class ArchiveService
                 'title' => $board->title,
                 'color' => $board->color,
                 'archivedAt' => $board->archived_at?->toJSON(),
-                '_count' => ['lists' => $board->lists_count],
+                '_count' => ['statuses' => $board->statuses_count],
             ])
             ->values();
 
         $cards = Card::query()
             ->whereNotNull('archived_at')
-            ->whereHas('list.board', fn ($query) => $query
+            ->whereHas('status.board', fn ($query) => $query
                 ->where('workspace_id', $workspaceId)
                 ->whereNull('archived_at'))
-            ->with(['list:id,title,board_id', 'list.board:id,title'])
+            ->with(['status:id,title,board_id', 'status.board:id,title'])
             ->orderByDesc('archived_at')
             ->get()
             ->map(fn (Card $card): array => [
                 'id' => $card->id,
                 'title' => $card->title,
                 'archivedAt' => $card->archived_at?->toJSON(),
-                'list' => [
-                    'title' => $card->list?->title,
+                'status' => [
+                    'title' => $card->status?->title,
                     'board' => [
-                        'id' => $card->list?->board?->id,
-                        'title' => $card->list?->board?->title,
+                        'id' => $card->status?->board?->id,
+                        'title' => $card->status?->board?->title,
                     ],
                 ],
             ])

@@ -41,6 +41,8 @@ export interface Workspace {
     role?: Role;
     giteaRepoOwner?: string | null;
     giteaRepoName?: string | null;
+    giteaRepoUrl?: string | null;
+    giteaRepoAvatarUrl?: string | null;
     members?: WorkspaceMember[];
     boards?: Board[];
     _count?: {
@@ -113,7 +115,7 @@ export interface ActivityLog {
 
 export interface Card {
     id: string;
-    listId: string;
+    statusId: string;
     title: string;
     description?: string | null;
     priority: Priority;
@@ -122,7 +124,7 @@ export interface Card {
     completedAt?: string | null;
     archivedAt?: string | null;
     position?: number;
-    list?: { id: string; title: string };
+    status?: { id: string; title: string };
     labels?: CardLabel[];
     assignees?: CardAssignee[];
     comments?: Comment[];
@@ -134,7 +136,7 @@ export interface Card {
     };
 }
 
-export interface BoardList {
+export interface BoardStatus {
     id: string;
     boardId: string;
     title: string;
@@ -148,10 +150,10 @@ export interface Board {
     title: string;
     color: string;
     archivedAt?: string | null;
-    lists: BoardList[];
+    statuses: BoardStatus[];
     labels: Label[];
     _count?: {
-        lists?: number;
+        statuses?: number;
     };
 }
 
@@ -208,14 +210,14 @@ export interface ArchivedBoard {
     title: string;
     color: string;
     archivedAt?: string | null;
-    _count?: { lists?: number };
+    _count?: { statuses?: number };
 }
 
 export interface ArchivedCard {
     id: string;
     title: string;
     archivedAt?: string | null;
-    list?: {
+    status?: {
         title?: string | null;
         board?: { id?: string | null; title?: string | null } | null;
     } | null;

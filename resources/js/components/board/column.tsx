@@ -6,44 +6,37 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Textarea } from "@/components/ui/textarea";
 import { CardItem } from "@/components/board/card-item";
-import type { BoardList, Card } from "@/types";
+import type { BoardStatus, Card } from "@/types";
 
 export function Column({
-  list,
+  status,
   onCardClick,
-  onCardAdded,
   onCardToggledDone,
-  onListUpdated,
-  onListDeleted,
+  onStatusUpdated,
+  onStatusDeleted,
   visibleCardIds,
   dragDisabled,
 }: {
-  list: BoardList;
+  status: BoardStatus;
   onCardClick: (card: Card) => void;
-  onCardAdded: (card: Card) => void;
   onCardToggledDone: (card: Card, nextDone: boolean) => void;
-  onListUpdated: (listId: string, patch: Partial<BoardList>) => void;
-  onListDeleted: (listId: string) => void;
+  onStatusUpdated: (statusId: string, patch: Partial<BoardStatus>) => void;
+  onStatusDeleted: (statusId: string) => void;
   visibleCardIds: Set<string> | null;
   dragDisabled: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({
-    id: list.id,
-    data: { type: "list" },
+    id: status.id,
+    data: { type: "status" },
   });
-  const [showAdd, setShowAdd] = React.useState(false);
-  const [newTitle, setNewTitle] = React.useState("");
-  const [adding, setAdding] = React.useState(false);
-
   // Rename inline di header kolom.
   const [editingTitle, setEditingTitle] = React.useState(false);
   const [titleDraft, setTitleDraft] = React.useState("");
@@ -52,28 +45,8 @@ export function Column({
   const titleSavingRef = React.useRef(false);
   const cancelTitleRef = React.useRef(false);
 
-  const addCard = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
-    setAdding(true);
-    try {
-      const { data } = await api.post<{ card: Card }>("/cards", {
-        listId: list.id,
-        title: newTitle.trim(),
-      });
-      onCardAdded?.(data.card);
-      setNewTitle("");
-      setShowAdd(false);
-      toast.success("Card ditambahkan");
-    } catch {
-      toast.error("Gagal menambah card");
-    } finally {
-      setAdding(false);
-    }
-  };
-
   const startEditTitle = () => {
-    setTitleDraft(list.title);
+    setTitleDraft(status.title);
     cancelTitleRef.current = false;
     setEditingTitle(true);
   };
@@ -81,7 +54,7 @@ export function Column({
   const saveTitle = async () => {
     if (titleSavingRef.current) return;
     const nextTitle = titleDraft.trim();
-    if (!nextTitle || nextTitle === list.title) {
+    if (!nextTitle || nextTitle === status.title) {
       setEditingTitle(false);
       return;
     }
@@ -89,8 +62,8 @@ export function Column({
     titleSavingRef.current = true;
     setSavingTitle(true);
     try {
-      await api.patch(`/lists/${list.id}`, { title: nextTitle });
-      onListUpdated(list.id, { title: nextTitle });
+      await api.patch(`/statuses/${status.id}`, { title: nextTitle });
+      onStatusUpdated(status.id, { title: nextTitle });
       setEditingTitle(false);
     } catch {
       toast.error("Gagal mengganti nama kolom");
@@ -100,16 +73,16 @@ export function Column({
     }
   };
 
-  const deleteList = async () => {
+  const deleteStatus = async () => {
     const ok = confirm(
-      `Hapus kolom "${list.title}"? ${list.cards.length} card di dalamnya akan ikut terhapus permanen. Tindakan ini tidak bisa dibatalkan.`,
+      `Hapus kolom "${status.title}"? ${status.cards.length} card di dalamnya akan ikut terhapus permanen. Tindakan ini tidak bisa dibatalkan.`,
     );
     if (!ok) return;
 
     setDeleting(true);
     try {
-      await api.delete(`/lists/${list.id}`);
-      onListDeleted(list.id);
+      await api.delete(`/statuses/${status.id}`);
+      onStatusDeleted(status.id);
       toast.success("Kolom dihapus");
     } catch (error) {
       const status = (error as { response?: { status?: number } }).response
@@ -127,101 +100,109 @@ export function Column({
   // visibleCardIds null = tidak ada filter aktif, semua card ditampilkan.
   const isFiltering = visibleCardIds !== null && visibleCardIds !== undefined;
   const visibleCount = isFiltering
-    ? list.cards.filter((c) => visibleCardIds.has(c.id)).length
-    : list.cards.length;
+    ? status.cards.filter((c) => visibleCardIds.has(c.id)).length
+    : status.cards.length;
 
-  const totalCards = list.cards.length;
-  const doneCards = list.cards.filter((card) => card.isDone).length;
+  const totalCards = status.cards.length;
+  const doneCards = status.cards.filter((card) => card.isDone).length;
   const progressPct = totalCards > 0 ? (doneCards / totalCards) * 100 : 0;
 
   return (
-    <div className="flex w-[17.5rem] shrink-0 flex-col rounded-2xl border border-border bg-paper/80">
-      <div className="group flex items-center gap-1 px-3.5 pt-3 pb-1">
-        {editingTitle ? (
-          <Input
-            autoFocus
-            value={titleDraft}
-            onChange={(e) => setTitleDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                saveTitle();
-              } else if (e.key === "Escape") {
-                cancelTitleRef.current = true;
-                setEditingTitle(false);
-              }
-            }}
-            onBlur={() => {
-              if (cancelTitleRef.current) {
-                cancelTitleRef.current = false;
-                return;
-              }
-              saveTitle();
-            }}
-            disabled={savingTitle}
-            aria-label="Nama kolom"
-            className="h-7 flex-1 px-1.5 py-1 text-sm"
+    <div className="flex w-[17.5rem] shrink-0 flex-col rounded-2xl border border-border bg-white shadow-[0_4px_14px_-10px_rgba(26,10,46,0.35)]">
+      <header className="rounded-t-2xl border-b border-brand-100 bg-brand-50/80">
+        <div className="group flex items-center gap-1 px-3.5 pt-3 pb-1">
+          <span
+            className="size-2 shrink-0 rounded-full bg-brand-500"
+            aria-hidden="true"
           />
-        ) : (
-          <h3 className="min-w-0 flex-1 truncate font-display text-[14px] font-semibold tracking-tight text-slate-800">
-            {list.title}
-          </h3>
-        )}
-        <span className="shrink-0 rounded-full bg-white/70 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-slate-500 ring-1 ring-border/70">
-          {isFiltering ? `${visibleCount}/${list.cards.length}` : list.cards.length}
-        </span>
+          {editingTitle ? (
+            <Input
+              autoFocus
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  saveTitle();
+                } else if (e.key === "Escape") {
+                  cancelTitleRef.current = true;
+                  setEditingTitle(false);
+                }
+              }}
+              onBlur={() => {
+                if (cancelTitleRef.current) {
+                  cancelTitleRef.current = false;
+                  return;
+                }
+                saveTitle();
+              }}
+              disabled={savingTitle}
+              aria-label="Nama kolom"
+              className="h-7 flex-1 px-1.5 py-1 text-sm"
+            />
+          ) : (
+            <h3 className="min-w-0 flex-1 truncate font-display text-[14px] font-semibold tracking-tight text-slate-800">
+              {status.title}
+            </h3>
+          )}
+          <span className="shrink-0 rounded-full bg-white/70 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-slate-500 ring-1 ring-border/70">
+            {isFiltering
+              ? `${visibleCount}/${status.cards.length}`
+              : status.cards.length}
+          </span>
 
-        <div className="flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={startEditTitle}
-            title="Ganti nama kolom"
-            aria-label="Ganti nama kolom"
-            className="size-6 text-slate-400 hover:text-slate-700 [&_svg]:size-3.5"
-          >
-            <Pencil size={14} />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={deleteList}
-            disabled={deleting}
-            title="Hapus kolom"
-            aria-label="Hapus kolom"
-            className="size-6 text-slate-400 hover:bg-red-50 hover:text-red-600 [&_svg]:size-3.5"
-          >
-            <Trash2 size={14} />
-          </Button>
+          <div className="flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={startEditTitle}
+              title="Ganti nama kolom"
+              aria-label="Ganti nama kolom"
+              className="size-6 text-slate-400 hover:text-slate-700 [&_svg]:size-3.5"
+            >
+              <Pencil size={14} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={deleteStatus}
+              disabled={deleting}
+              title="Hapus kolom"
+              aria-label="Hapus kolom"
+              className="size-6 text-slate-400 hover:bg-red-50 hover:text-red-600 [&_svg]:size-3.5"
+            >
+              <Trash2 size={14} />
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <div className="flex items-center gap-2 px-3.5 pb-2.5">
-        <Progress
-          value={progressPct}
-          aria-label={`Progres ${list.title}`}
-          className="h-1"
-        />
-        <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-500">
-          {doneCards}/{totalCards}
-        </span>
-      </div>
+        <div className="flex items-center gap-2 px-3.5 pb-2.5">
+          <Progress
+            value={progressPct}
+            aria-label={`Progres ${status.title}`}
+            className="h-1"
+          />
+          <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-500">
+            {doneCards}/{totalCards}
+          </span>
+        </div>
+      </header>
 
       <div
         ref={setNodeRef}
-        className={`flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 transition ${
-          isOver ? "bg-brand-50/60" : ""
+        className={`flex flex-1 flex-col gap-2 overflow-y-auto px-2 py-2 transition ${
+          isOver ? "bg-brand-50/60" : "bg-white"
         }`}
       >
         {/* items tetap array LENGKAP (bukan cuma yang kelihatan) supaya index
-            drag-and-drop selalu konsisten dengan data asli di board.lists */}
+            drag-and-drop selalu konsisten dengan data asli di board.statuses */}
         <SortableContext
-          items={list.cards.map((c) => c.id)}
+          items={status.cards.map((c) => c.id)}
           strategy={verticalListSortingStrategy}
         >
-          {list.cards.map((card) => {
+          {status.cards.map((card) => {
             if (isFiltering && !visibleCardIds.has(card.id)) return null;
             return (
               <CardItem
@@ -242,49 +223,6 @@ export function Column({
         )}
       </div>
 
-      <div className="p-2">
-        {showAdd ? (
-          <form onSubmit={addCard}>
-            <Textarea
-              autoFocus
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  addCard(e);
-                }
-              }}
-              placeholder="Masukkan judul card..."
-              className="min-h-16 resize-none"
-              rows={2}
-            />
-            <div className="mt-1 flex gap-1">
-              <Button type="submit" size="sm" loading={adding} className="flex-1">
-                Tambah
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowAdd(false)}
-              >
-                ✕
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowAdd(true)}
-            className="w-full justify-start gap-1 rounded-lg text-[13px] text-slate-500 hover:bg-white hover:text-brand-700 [&_svg]:size-3.5"
-          >
-            <Plus size={14} /> Tambah card
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

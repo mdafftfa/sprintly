@@ -17,7 +17,7 @@ class CreateCardRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'listId' => ['required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
+            'statusId' => ['required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
             'title' => ['required', 'string', 'min:1', 'max:200'],
             'description' => ['nullable', 'string'],
             'priority' => ['nullable', 'in:low,normal,high,urgent'],
@@ -31,9 +31,9 @@ class CreateCardRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'listId.required' => 'listId is required',
-            'listId.string' => 'listId must be a string',
-            'listId.regex' => 'listId must be a valid list id',
+            'statusId.required' => 'statusId is required',
+            'statusId.string' => 'statusId must be a string',
+            'statusId.regex' => 'statusId must be a valid status id',
             'title.required' => 'title is required',
             'title.string' => 'title must be a string',
             'title.min' => 'title must be between 1 and 200 characters',

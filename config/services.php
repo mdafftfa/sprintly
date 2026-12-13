@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'gitea' => [
+        'base_url' => env('GITEA_BASE_URL', 'https://gitea.com'),
+        'client_id' => env('GITEA_OAUTH_CLIENT_ID'),
+        'client_secret' => env('GITEA_OAUTH_CLIENT_SECRET'),
+        'redirect_uri' => env('GITEA_OAUTH_REDIRECT_URI'),
+        'webhook_secret' => env('GITEA_WEBHOOK_SECRET'),
+    ],
+
 ];

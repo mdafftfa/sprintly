@@ -2,14 +2,14 @@
 
 namespace App\Http\Resources;
 
-use App\Models\ListChecklistItem;
+use App\Models\StatusChecklistItem;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin ListChecklistItem
+ * @mixin StatusChecklistItem
  */
-class ListChecklistItemResource extends JsonResource
+class StatusChecklistItemResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
@@ -18,7 +18,7 @@ class ListChecklistItemResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'listId' => $this->list_id,
+            'statusId' => $this->status_id,
             'content' => $this->content,
             'isDone' => (bool) $this->is_done,
             'position' => $this->position,

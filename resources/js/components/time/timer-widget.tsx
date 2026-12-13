@@ -23,7 +23,7 @@ export function TimerWidget() {
       <Clock size={15} className="shrink-0 text-brand-600" />
       <div className="hidden min-w-0 leading-tight sm:block">
         <Link
-          href={`/board/${running.card?.list?.board?.id ?? ""}`}
+          href={`/board/${running.card?.status?.board?.id ?? ""}`}
           className="block max-w-[9.5rem] truncate text-xs font-medium text-brand-800 hover:underline"
           title={running.card?.title}
         >

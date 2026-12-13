@@ -107,7 +107,7 @@ function PreviewCardItem({ card }: { card: PreviewCard }) {
         "rounded-lg border bg-white p-2.5",
         card.highlight
           ? "border-plum-200 ring-1 ring-plum-200/60 shadow-[0_10px_28px_-18px_rgba(74,2,152,0.55)]"
-          : "border-border shadow-[0_1px_2px_rgba(23,33,28,0.04)]",
+          : "border-border shadow-[0_1px_2px_rgba(26,10,46,0.04)]",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -169,7 +169,7 @@ export function BoardPreview() {
     <div
       role="img"
       aria-label="Pratinjau board AGSATU: tiga kolom kartu tugas, salah satunya tertaut ke commit Gitea."
-      className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[0_30px_70px_-45px_rgba(8,60,48,0.55)]"
+      className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[0_30px_70px_-45px_rgba(26,10,46,0.55)]"
     >
       <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
         <BrandLogo variant="mark" alt="" className="h-5 w-auto" />

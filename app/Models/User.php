@@ -11,7 +11,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon|null $gitea_oauth_expires_at
+ * @property Carbon|null $password_reset_expires
+ */
 #[Fillable([
     'role_id',
     'email',
@@ -27,7 +32,14 @@ use Illuminate\Notifications\Notifiable;
     'password_reset_token',
     'password_reset_expires',
 ])]
-#[Hidden(['password_hash', 'gitea_pat', 'password_reset_token'])]
+#[Hidden([
+    'password_hash',
+    'remember_token',
+    'gitea_pat',
+    'gitea_oauth_access_token',
+    'gitea_oauth_refresh_token',
+    'password_reset_token',
+])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -42,6 +54,8 @@ class User extends Authenticatable
     {
         return [
             'password_reset_expires' => 'datetime',
+            'gitea_oauth_access_token' => 'encrypted',
+            'gitea_oauth_refresh_token' => 'encrypted',
             'gitea_oauth_expires_at' => 'datetime',
         ];
     }
@@ -51,6 +65,9 @@ class User extends Authenticatable
         return (string) $this->password_hash;
     }
 
+    /**
+     * @return BelongsTo<Role, $this>
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);

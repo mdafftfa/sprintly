@@ -23,14 +23,17 @@ class Board extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Workspace, $this>
+     */
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
     }
 
-    public function lists(): HasMany
+    public function statuses(): HasMany
     {
-        return $this->hasMany(BoardList::class);
+        return $this->hasMany(BoardStatus::class);
     }
 
     public function labels(): HasMany

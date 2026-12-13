@@ -3,21 +3,32 @@
 use App\Models\ActivityLog;
 use App\Models\GiteaLink;
 use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceMember;
 use App\Support\Jwt;
 
 /**
- * Bikin workspace → board → list → card lewat API, mengembalikan ID-nya.
+ * Bikin workspace → board → status → card lewat API, mengembalikan ID-nya.
  *
- * @return array{workspaceId: string, boardId: string, listId: string, cardId: string}
+ * @return array{workspaceId: string, boardId: string, statusId: string, cardId: string}
  */
 function provisionBoard($test, User $user): array
 {
     $test->withToken(Jwt::sign($user));
 
-    $workspaceId = $test->postJson('/api/workspaces', [
+    $workspace = Workspace::create([
         'name' => 'Team Workspace',
         'description' => 'Workspace untuk test',
-    ])->assertCreated()->json('workspace.id');
+        'owner_id' => $user->id,
+    ]);
+
+    WorkspaceMember::create([
+        'workspace_id' => $workspace->id,
+        'user_id' => $user->id,
+        'role' => 'owner',
+    ]);
+
+    $workspaceId = $workspace->id;
 
     $boardId = $test->postJson('/api/boards', [
         'workspaceId' => $workspaceId,
@@ -25,37 +36,37 @@ function provisionBoard($test, User $user): array
         'color' => '#3b82f6',
     ])->assertCreated()->json('board.id');
 
-    $listId = $test->postJson('/api/lists', [
-        'boardId' => $boardId,
-        'title' => 'To Do',
-    ])->assertCreated()->assertJsonPath('list.position', 0)->json('list.id');
+    // Board baru otomatis punya 4 status default; pakai kolom pertama (To Do).
+    $statusId = $test->getJson("/api/boards/{$boardId}")
+        ->assertOk()
+        ->json('board.statuses.0.id');
 
     $cardId = $test->postJson('/api/cards', [
-        'listId' => $listId,
+        'statusId' => $statusId,
         'title' => 'First card',
         'priority' => 'high',
     ])->assertCreated()->assertJsonPath('card.position', 0)->json('card.id');
 
-    return compact('workspaceId', 'boardId', 'listId', 'cardId');
+    return compact('workspaceId', 'boardId', 'statusId', 'cardId');
 }
 
 beforeEach(function () {
     $this->owner = User::factory()->create(['email' => 'owner@example.com']);
 });
 
-it('creates a workspace, board, list and card then returns board detail', function () {
+it('creates a workspace, board, status and card then returns board detail', function () {
     ['workspaceId' => $workspaceId, 'boardId' => $boardId, 'cardId' => $cardId] = provisionBoard($this, $this->owner);
 
     $this->getJson("/api/boards/{$boardId}")
         ->assertOk()
-        ->assertJsonPath('board.lists.0.cards.0.id', $cardId)
-        ->assertJsonPath('board.lists.0.cards.0.title', 'First card')
-        ->assertJsonPath('board.lists.0.cards.0._count.comments', 0)
+        ->assertJsonPath('board.statuses.0.cards.0.id', $cardId)
+        ->assertJsonPath('board.statuses.0.cards.0.title', 'First card')
+        ->assertJsonPath('board.statuses.0.cards.0._count.comments', 0)
         ->assertJsonPath('board.labels', [])
         ->assertJsonStructure([
             'board' => [
                 'id', 'title', 'workspaceId', 'color',
-                'lists' => [['id', 'title', 'position', 'cards']],
+                'statuses' => [['id', 'title', 'position', 'cards']],
                 'labels',
             ],
         ]);
@@ -65,31 +76,31 @@ it('creates a workspace, board, list and card then returns board detail', functi
         ->assertJsonPath('workspaces.0.id', $workspaceId)
         ->assertJsonPath('workspaces.0.role', 'owner')
         ->assertJsonPath('workspaces.0._count.boards', 1)
-        ->assertJsonPath('workspaces.0.boards.0._count.lists', 1);
+        ->assertJsonPath('workspaces.0.boards.0._count.statuses', 4);
 });
 
-it('moves cards between lists and records activity', function () {
-    ['boardId' => $boardId, 'listId' => $listId, 'cardId' => $cardId] = provisionBoard($this, $this->owner);
+it('moves cards between statuses and records activity', function () {
+    ['boardId' => $boardId, 'statusId' => $statusId, 'cardId' => $cardId] = provisionBoard($this, $this->owner);
 
-    $secondListId = $this->postJson('/api/lists', [
-        'boardId' => $boardId,
-        'title' => 'In Progress',
-    ])->assertCreated()->assertJsonPath('list.position', 1)->json('list.id');
+    $secondListId = $this->getJson("/api/boards/{$boardId}")
+        ->assertOk()
+        ->assertJsonPath('board.statuses.1.title', 'In Progress')
+        ->json('board.statuses.1.id');
 
     $this->patchJson("/api/cards/{$cardId}", [
-        'listId' => $secondListId,
+        'statusId' => $secondListId,
         'position' => 0,
-    ])->assertOk()->assertJsonPath('card.listId', $secondListId);
+    ])->assertOk()->assertJsonPath('card.statusId', $secondListId);
 
     $this->getJson("/api/boards/{$boardId}")
-        ->assertJsonPath('board.lists.1.cards.0.id', $cardId);
+        ->assertJsonPath('board.statuses.1.cards.0.id', $cardId);
 
     $this->getJson("/api/cards/{$cardId}/activity")
         ->assertOk()
         ->assertJsonPath('logs.0.action', 'card_updated')
         ->assertJsonPath('logs.1.action', 'card_created');
 
-    unset($listId);
+    unset($statusId);
 });
 
 it('enforces admin permissions on board updates', function () {
@@ -217,7 +228,7 @@ it('rejects cards from members outside the workspace', function () {
         ->assertJson(['error' => 'You are not a member of this workspace']);
 });
 
-it('stores gitea push webhooks and lists them on the board feed', function () {
+it('stores gitea push webhooks and statuses them on the board feed', function () {
     ['boardId' => $boardId, 'cardId' => $cardId] = provisionBoard($this, $this->owner);
 
     GiteaLink::create([

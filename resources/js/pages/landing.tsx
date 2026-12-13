@@ -125,14 +125,14 @@ export default function LandingPage() {
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button
                   asChild
-                  className="h-12 bg-brand-500 px-6 text-[17px] text-white ring-1 ring-white/15 hover:bg-brand-600 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
+                  className="h-12 bg-green-700 px-6 text-[17px] font-semibold text-white ring-1 ring-white/15 hover:bg-green-800 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                 >
                   <Link href={register.url()}>Buat akun</Link>
                 </Button>
                 <Button
                   asChild
                   variant="outline"
-                  className="h-12 border-white/30 bg-white/5 px-6 text-[17px] text-white hover:bg-white/10 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
+                  className="h-12 border-white/35 bg-white/5 px-6 text-[17px] text-white hover:border-white/50 hover:bg-white/15 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                 >
                   <Link href={login.url()}>Masuk</Link>
                 </Button>
@@ -366,14 +366,14 @@ export default function LandingPage() {
                   <div className="mt-7 flex flex-wrap gap-3">
                     <Button
                       asChild
-                      className="h-12 bg-brand-500 px-6 text-[17px] text-white ring-1 ring-white/15 hover:bg-brand-600 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
+                      className="h-12 bg-green-700 px-6 text-[17px] font-semibold text-white ring-1 ring-white/15 hover:bg-green-800 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                     >
                       <Link href={register.url()}>Buat akun</Link>
                     </Button>
                     <Button
                       asChild
                       variant="outline"
-                      className="h-12 border-white/30 bg-white/5 px-6 text-[17px] text-white hover:bg-white/10 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
+                      className="h-12 border-white/35 bg-white/5 px-6 text-[17px] text-white hover:border-white/50 hover:bg-white/15 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                     >
                       <Link href={login.url()}>Masuk</Link>
                     </Button>

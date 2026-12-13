@@ -25,7 +25,7 @@ class CardController extends Controller
     {
         $data = $request->validated();
 
-        $card = $this->cards->create($request->user(), $data['listId'], $data);
+        $card = $this->cards->create($request->user(), $data['statusId'], $data);
 
         return response()->json(['card' => new CardResource($card)], 201);
     }

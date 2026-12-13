@@ -18,13 +18,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'branch',
     'push_event_id',
 ])]
-class ListChecklistRef extends Model
+class StatusChecklistRef extends Model
 {
     use HasCuid;
 
     public const UPDATED_AT = null;
 
-    protected $table = 'list_checklist_refs';
+    protected $table = 'status_checklist_refs';
 
     /**
      * @return array<string, string>
@@ -39,7 +39,7 @@ class ListChecklistRef extends Model
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(ListChecklistItem::class, 'item_id');
+        return $this->belongsTo(StatusChecklistItem::class, 'item_id');
     }
 
     public function pushEvent(): BelongsTo

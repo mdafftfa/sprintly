@@ -5,6 +5,7 @@ import { Link } from "@inertiajs/react";
 import { Menu, X } from "lucide-react";
 
 import { useAuth } from "@/contexts/auth-context";
+import { getDashboardPath } from "@/lib/dashboard-path";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -147,22 +148,27 @@ export function SiteHeader() {
           {user ? (
             <Button
               asChild
-              className="bg-brand-500 text-[18px] text-white hover:bg-brand-600"
+              className="bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
             >
-              <Link href="/dashboard">Buka dashboard</Link>
+              <Link href={getDashboardPath(user.role?.name)}>Buka dashboard</Link>
             </Button>
           ) : (
             <>
               <Button
                 asChild
-                variant="secondary"
-                className="text-[18px]"
+                variant="outline"
+                className={cn(
+                  "text-[18px]",
+                  pastHero
+                    ? "border-white/30 bg-white/5 text-white hover:border-white/40 hover:bg-white/10"
+                    : "border-border bg-white text-slate-700 hover:border-slate-300 hover:bg-secondary/70",
+                )}
               >
                 <Link href={login.url()}>Masuk</Link>
               </Button>
               <Button
                 asChild
-                className="bg-brand-500 text-[18px] text-white hover:bg-brand-600"
+                className="bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
               >
                 <Link href={register.url()}>Buat akun</Link>
               </Button>
@@ -228,22 +234,27 @@ export function SiteHeader() {
               {user ? (
                 <Button
                   asChild
-                  className="h-12 flex-1 bg-brand-500 text-[18px] text-white hover:bg-brand-600"
+                  className="h-12 flex-1 bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
                 >
-                  <Link href="/dashboard">Buka dashboard</Link>
+                  <Link href={getDashboardPath(user.role?.name)}>Buka dashboard</Link>
                 </Button>
               ) : (
                 <>
                   <Button
                     asChild
-                    variant="secondary"
-                    className="h-12 flex-1 text-[18px]"
+                    variant="outline"
+                    className={cn(
+                      "h-12 flex-1 text-[18px]",
+                      pastHero
+                        ? "border-white/30 bg-white/5 text-white hover:border-white/40 hover:bg-white/10"
+                        : "border-border bg-white text-slate-700 hover:border-slate-300 hover:bg-secondary/70",
+                    )}
                   >
                     <Link href={login.url()}>Masuk</Link>
                   </Button>
                   <Button
                     asChild
-                    className="h-12 flex-1 bg-brand-500 text-[18px] text-white hover:bg-brand-600"
+                    className="h-12 flex-1 bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
                   >
                     <Link href={register.url()}>Buat akun</Link>
                   </Button>

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'list_id',
+    'status_id',
     'content',
     'is_done',
     'position',
@@ -21,11 +21,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'last_synced_at',
     'auto_done_at',
 ])]
-class ListChecklistItem extends Model
+class StatusChecklistItem extends Model
 {
     use HasCuid;
 
-    protected $table = 'list_checklist_items';
+    protected $table = 'status_checklist_items';
 
     /**
      * @return array<string, string>
@@ -41,13 +41,13 @@ class ListChecklistItem extends Model
         ];
     }
 
-    public function list(): BelongsTo
+    public function status(): BelongsTo
     {
-        return $this->belongsTo(BoardList::class, 'list_id');
+        return $this->belongsTo(BoardStatus::class, 'status_id');
     }
 
     public function pushRefs(): HasMany
     {
-        return $this->hasMany(ListChecklistRef::class, 'item_id');
+        return $this->hasMany(StatusChecklistRef::class, 'item_id');
     }
 }

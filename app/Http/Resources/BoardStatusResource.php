@@ -2,14 +2,14 @@
 
 namespace App\Http\Resources;
 
-use App\Models\BoardList;
+use App\Models\BoardStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin BoardList
+ * @mixin BoardStatus
  */
-class BoardListResource extends JsonResource
+class BoardStatusResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

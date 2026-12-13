@@ -32,6 +32,7 @@ export function GiteaRepoModal({
   onChanged: () => void;
 }) {
   const [repos, setRepos] = React.useState<GiteaRepo[]>([]);
+  const [organization, setOrganization] = React.useState<string | null>(null);
   const [repoQuery, setRepoQuery] = React.useState("");
   const debouncedQuery = useDebounce(repoQuery, 300);
   const [loading, setLoading] = React.useState(false);
@@ -61,16 +62,28 @@ export function GiteaRepoModal({
     setLoading(true);
     setError(null);
     api
-      .get<{ repos: GiteaRepo[] }>("/gitea/repos")
+      .get<{
+        connected: boolean;
+        organization: string | null;
+        repos: GiteaRepo[];
+      }>("/gitea/repos", { params: { workspaceId: workspace.id } })
       .then(({ data }) => {
-        if (active) setRepos(data.repos || []);
+        if (active) {
+          setOrganization(data.organization);
+          setRepos(data.repos || []);
+          if (!data.connected) {
+            setError(
+              "Superadmin belum menghubungkan akun Gitea organisasi. Hubungi Superadmin untuk menyiapkannya.",
+            );
+          }
+        }
       })
       .catch((err) => {
         if (active) {
           setError(
             apiErrorMessage(
               err,
-              "Gagal memuat daftar repo. Pastikan PAT Gitea sudah terhubung di Settings.",
+              "Gagal memuat repo organisasi. Minta Superadmin memeriksa koneksi Gitea.",
             ),
           );
         }
@@ -198,81 +211,90 @@ export function GiteaRepoModal({
         </p>
       ) : (
         <form onSubmit={connectRepo}>
-          <p className="mb-3 text-sm text-slate-500">
-            Pilih satu repo Gitea untuk dihubungkan ke workspace ini. Semua card
-            nantinya akan link ke issue dari repo ini saja.
-          </p>
-
-          <div className="relative mb-3">
-            <Search
-              size={15}
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400"
-            />
-            <Input
-              value={repoQuery}
-              onChange={(e) => setRepoQuery(e.target.value)}
-              placeholder="Cari nama, owner, atau deskripsi repo..."
-              className="pl-8"
-              autoComplete="off"
-            />
-          </div>
-
           {loading ? (
             <Spinner size="sm" className="py-6" />
           ) : error ? (
             <p className="py-3 text-sm text-amber-600">{error}</p>
+          ) : organization === null ? (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-4 text-sm leading-6 text-amber-900">
+              Superadmin belum memilih organisasi Gitea. Simpan organisasi di
+              Dashboard Superadmin agar repo organisasi muncul di sini.
+            </p>
           ) : (
-            <div className="max-h-60 overflow-y-auto rounded-lg border border-slate-200">
-              {shownRepos.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-slate-400">
-                  Repo tidak ditemukan
-                </p>
-              ) : (
-                shownRepos.map((repo) => {
-                  const isSelected = selectedRepo === repo.fullName;
-                  return (
-                    <button
-                      type="button"
-                      key={repo.fullName}
-                      onClick={() => setSelectedRepo(repo.fullName)}
-                      className={`flex min-h-10 w-full items-start gap-2 border-b border-slate-100 px-3 py-2 text-left transition last:border-b-0 ${
-                        isSelected ? "bg-brand-50" : "hover:bg-slate-50"
-                      }`}
-                    >
-                      <GitBranch
-                        size={14}
-                        className="mt-0.5 shrink-0 text-slate-400"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate text-sm font-medium text-slate-800">
-                            {repo.fullName}
-                          </span>
-                          {repo.private && <Badge color="slate">private</Badge>}
-                        </span>
-                        {repo.description && (
-                          <span className="mt-0.5 block truncate text-xs text-slate-400">
-                            {repo.description}
-                          </span>
-                        )}
-                      </span>
-                      {isSelected && (
-                        <Check
-                          size={16}
-                          className="mt-0.5 shrink-0 text-brand-600"
+            <>
+              <p className="mb-3 text-sm text-slate-500">
+                Menampilkan repo organisasi {organization}. Akun Gitea kamu
+                harus memiliki akses ke repo yang dipilih. Satu workspace
+                terhubung ke satu repo; gunakan workspace terpisah untuk repo
+                lainnya.
+              </p>
+
+              <div className="relative mb-3">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400"
+                />
+                <Input
+                  value={repoQuery}
+                  onChange={(e) => setRepoQuery(e.target.value)}
+                  placeholder="Cari nama, owner, atau deskripsi repo..."
+                  className="pl-8"
+                  autoComplete="off"
+                />
+              </div>
+
+              <div className="max-h-60 overflow-y-auto rounded-lg border border-slate-200">
+                {shownRepos.length === 0 ? (
+                  <p className="px-3 py-6 text-center text-sm text-slate-400">
+                    Tidak ada repo organisasi yang dapat diakses akun Gitea ini.
+                  </p>
+                ) : (
+                  shownRepos.map((repo) => {
+                    const isSelected = selectedRepo === repo.fullName;
+                    return (
+                      <button
+                        type="button"
+                        key={repo.fullName}
+                        onClick={() => setSelectedRepo(repo.fullName)}
+                        className={`flex min-h-10 w-full items-start gap-2 border-b border-slate-100 px-3 py-2 text-left transition last:border-b-0 ${
+                          isSelected ? "bg-brand-50" : "hover:bg-slate-50"
+                        }`}
+                      >
+                        <GitBranch
+                          size={14}
+                          className="mt-0.5 shrink-0 text-slate-400"
                         />
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-sm font-medium text-slate-800">
+                              {repo.fullName}
+                            </span>
+                            {repo.private && <Badge color="slate">private</Badge>}
+                          </span>
+                          {repo.description && (
+                            <span className="mt-0.5 block truncate text-xs text-slate-400">
+                              {repo.description}
+                            </span>
+                          )}
+                        </span>
+                        {isSelected && (
+                          <Check
+                            size={16}
+                            className="mt-0.5 shrink-0 text-brand-600"
+                          />
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </>
           )}
 
           <Button
             type="submit"
             loading={connecting}
-            disabled={!selectedRepo}
+            disabled={!organization || !selectedRepo}
             className="mt-4 w-full"
           >
             <Link2 size={16} /> Hubungkan Repo

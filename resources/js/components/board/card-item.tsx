@@ -63,7 +63,7 @@ export function CardItem({
       {...(dragDisabled ? {} : attributes)}
       {...(dragDisabled ? {} : listeners)}
       onClick={onClick}
-      className={`rounded-xl border border-border border-l-[3px] bg-card p-3 shadow-[0_4px_14px_-10px_rgba(23,33,28,0.35)] transition-[border-color,box-shadow,opacity] hover:border-slate-300 hover:shadow-[0_8px_20px_-12px_rgba(8,60,48,0.3)] ${
+      className={`rounded-xl border border-border border-l-[3px] bg-card p-3 shadow-[0_4px_14px_-10px_rgba(26,10,46,0.35)] transition-[border-color,box-shadow,opacity] hover:border-slate-300 hover:shadow-[0_8px_20px_-12px_rgba(26,10,46,0.3)] ${
         dragDisabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
       } ${PRIORITY_BORDER[card.priority] || "border-l-blue-400"} ${
         isDone ? "opacity-65" : ""

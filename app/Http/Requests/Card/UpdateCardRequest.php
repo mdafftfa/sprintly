@@ -23,7 +23,7 @@ class UpdateCardRequest extends FormRequest
             'dueDate' => ['sometimes', 'nullable', 'date'],
             'isDone' => ['sometimes', 'boolean'],
             'position' => ['sometimes', 'integer', 'min:0'],
-            'listId' => ['sometimes', 'required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
+            'statusId' => ['sometimes', 'required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
         ];
     }
 
@@ -40,8 +40,8 @@ class UpdateCardRequest extends FormRequest
             'dueDate.date' => 'dueDate must be a valid ISO 8601 date',
             'position.integer' => 'position must be a non-negative integer',
             'position.min' => 'position must be a non-negative integer',
-            'listId.required' => 'listId must be a valid list id',
-            'listId.regex' => 'listId must be a valid list id',
+            'statusId.required' => 'statusId must be a valid status id',
+            'statusId.regex' => 'statusId must be a valid status id',
         ];
     }
 }

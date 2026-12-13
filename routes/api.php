@@ -4,10 +4,11 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BoardController;
 use App\Http\Controllers\Api\CardController;
 use App\Http\Controllers\Api\CommentController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocController;
 use App\Http\Controllers\Api\GiteaController;
 use App\Http\Controllers\Api\LabelController;
-use App\Http\Controllers\Api\ListController;
+use App\Http\Controllers\Api\StatusController;
 use App\Http\Controllers\Api\TimeTrackingController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -17,7 +18,7 @@ Route::get('/health', fn () => response()->json([
     'time' => now()->toISOString(),
 ]));
 
-Route::get('/gitea/callback', [AuthController::class, 'giteaCallback']);
+Route::get('/gitea/callback', [AuthController::class, 'giteaCallback'])->name('gitea.callback');
 
 Route::prefix('auth')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register'])
@@ -30,6 +31,12 @@ Route::prefix('auth')->group(function (): void {
         Route::get('/gitea/impact', [AuthController::class, 'giteaImpact']);
         Route::patch('/gitea', [AuthController::class, 'updateGitea']);
         Route::delete('/gitea', [AuthController::class, 'disconnectGitea']);
+        Route::post('/gitea/link/authorize', [AuthController::class, 'giteaLinkAuthorize'])
+            ->middleware('api.limit:gitea-oauth-link,10,60,Terlalu banyak percobaan menghubungkan Gitea. Coba lagi nanti.')
+            ->name('auth.gitea.link-authorize');
+        Route::post('/gitea/link/callback', [AuthController::class, 'giteaLinkCallback'])
+            ->middleware('api.limit:gitea-oauth-link,10,60,Terlalu banyak percobaan menghubungkan Gitea. Coba lagi nanti.')
+            ->name('auth.gitea.link-callback');
     });
 
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
@@ -41,9 +48,24 @@ Route::prefix('auth')->group(function (): void {
         ->middleware('api.limit:gitea-oauth,20,60,Terlalu banyak percobaan login Gitea. Coba lagi nanti.');
 });
 
+Route::prefix('dashboard')->middleware('jwt')->name('dashboard.')->group(function (): void {
+    Route::get('/super-admin', [DashboardController::class, 'superAdmin'])->name('super-admin');
+    Route::get('/admin', [DashboardController::class, 'admin'])->name('admin');
+    Route::get('/super-admin/gitea', [DashboardController::class, 'superAdminGitea'])
+        ->name('super-admin.gitea');
+    Route::get('/super-admin/gitea/status', [DashboardController::class, 'superAdminGiteaStatus'])
+        ->name('super-admin.gitea.status');
+    Route::put('/super-admin/gitea', [DashboardController::class, 'updateSuperAdminGitea'])
+        ->name('super-admin.gitea.update');
+    Route::delete('/super-admin/gitea', [DashboardController::class, 'disconnectSuperAdminGitea'])
+        ->name('super-admin.gitea.disconnect');
+    Route::get('/member', [DashboardController::class, 'member'])->name('member');
+});
+
 Route::prefix('workspaces')->middleware('jwt')->group(function (): void {
     Route::get('/', [WorkspaceController::class, 'index']);
-    Route::post('/', [WorkspaceController::class, 'store']);
+
+    Route::post('/sync-gitea', [WorkspaceController::class, 'syncGiteaRepos']);
 
     Route::get('/invites/mine', [WorkspaceController::class, 'myInvites']);
     Route::post('/invites/{membershipId}/accept', [WorkspaceController::class, 'acceptInvite']);
@@ -53,8 +75,6 @@ Route::prefix('workspaces')->middleware('jwt')->group(function (): void {
     Route::post('/notifications/{notificationId}/read', [WorkspaceController::class, 'readNotification']);
 
     Route::get('/{id}', [WorkspaceController::class, 'show']);
-    Route::patch('/{id}', [WorkspaceController::class, 'update']);
-    Route::delete('/{id}', [WorkspaceController::class, 'destroy']);
 
     Route::get('/{id}/members', [WorkspaceController::class, 'members']);
     Route::get('/{id}/members/search', [WorkspaceController::class, 'searchUsers']);
@@ -77,10 +97,10 @@ Route::prefix('boards')->middleware('jwt')->group(function (): void {
     Route::post('/{id}/restore', [BoardController::class, 'restore']);
 });
 
-Route::prefix('lists')->middleware('jwt')->group(function (): void {
-    Route::post('/', [ListController::class, 'store']);
-    Route::patch('/{id}', [ListController::class, 'update']);
-    Route::delete('/{id}', [ListController::class, 'destroy']);
+Route::prefix('statuses')->middleware('jwt')->group(function (): void {
+    Route::post('/', [StatusController::class, 'store']);
+    Route::patch('/{id}', [StatusController::class, 'update']);
+    Route::delete('/{id}', [StatusController::class, 'destroy']);
 });
 
 Route::prefix('cards')->middleware('jwt')->group(function (): void {

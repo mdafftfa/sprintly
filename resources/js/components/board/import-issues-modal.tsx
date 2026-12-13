@@ -10,18 +10,18 @@ import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
-import type { BoardList, GiteaIssue } from "@/types";
+import type { BoardStatus, GiteaIssue } from "@/types";
 
 export function ImportIssuesModal({
   open,
   boardId,
-  lists,
+  statuses,
   onClose,
   onImported,
 }: {
   open: boolean;
   boardId: string;
-  lists: BoardList[];
+  statuses: BoardStatus[];
   onClose: () => void;
   onImported: () => void;
 }) {
@@ -33,7 +33,7 @@ export function ImportIssuesModal({
   } | null>(null);
   const [issues, setIssues] = React.useState<GiteaIssue[]>([]);
   const [selectedNumbers, setSelectedNumbers] = React.useState<number[]>([]);
-  const [targetListId, setTargetListId] = React.useState(lists[0]?.id || "");
+  const [targetStatusId, setTargetStatusId] = React.useState(statuses[0]?.id || "");
   const [importing, setImporting] = React.useState(false);
 
   React.useEffect(() => {
@@ -41,7 +41,7 @@ export function ImportIssuesModal({
     setLoading(true);
     setNotConnected(false);
     setSelectedNumbers([]);
-    setTargetListId(lists[0]?.id || "");
+    setTargetStatusId(statuses[0]?.id || "");
     api
       .get<{ owner: string; repo: string; issues: GiteaIssue[] }>(
         `/gitea/boards/${boardId}/importable-issues`,
@@ -60,7 +60,7 @@ export function ImportIssuesModal({
         }
       })
       .finally(() => setLoading(false));
-  }, [open, boardId, lists]);
+  }, [open, boardId, statuses]);
 
   const toggleIssue = (number: number) => {
     setSelectedNumbers((prev) =>
@@ -77,12 +77,12 @@ export function ImportIssuesModal({
   };
 
   const handleImport = async () => {
-    if (!targetListId || selectedNumbers.length === 0) return;
+    if (!targetStatusId || selectedNumbers.length === 0) return;
     setImporting(true);
     try {
       const { data } = await api.post<{ cards: unknown[] }>(
         `/gitea/boards/${boardId}/import`,
-        { listId: targetListId, issueNumbers: selectedNumbers },
+        { statusId: targetStatusId, issueNumbers: selectedNumbers },
       );
       toast.success(`${data.cards.length} card berhasil di-import!`);
       onImported();
@@ -119,15 +119,15 @@ export function ImportIssuesModal({
           </p>
 
           <div className="mb-3">
-            <Label htmlFor="import-target-list">Masukkan ke list</Label>
+            <Label htmlFor="import-target-status">Masukkan ke status</Label>
             <NativeSelect
-              id="import-target-list"
-              value={targetListId}
-              onChange={(e) => setTargetListId(e.target.value)}
+              id="import-target-status"
+              value={targetStatusId}
+              onChange={(e) => setTargetStatusId(e.target.value)}
             >
-              {lists.map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.title}
+              {statuses.map((status) => (
+                <option key={status.id} value={status.id}>
+                  {status.title}
                 </option>
               ))}
             </NativeSelect>
@@ -170,7 +170,7 @@ export function ImportIssuesModal({
             type="button"
             onClick={handleImport}
             loading={importing}
-            disabled={selectedNumbers.length === 0 || !targetListId}
+            disabled={selectedNumbers.length === 0 || !targetStatusId}
             className="w-full"
           >
             <Download size={16} /> Import{" "}

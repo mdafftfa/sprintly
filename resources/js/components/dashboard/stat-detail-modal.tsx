@@ -297,9 +297,9 @@ export function StatDetailModal({
                       <span className="block truncate text-sm font-medium text-slate-800">
                         {board.title}
                       </span>
-                      {typeof board._count?.lists === "number" && (
+                      {typeof board._count?.statuses === "number" && (
                         <span className="mt-0.5 block text-xs text-slate-500">
-                          {board._count.lists} list
+                          {board._count.statuses} status
                         </span>
                       )}
                     </span>

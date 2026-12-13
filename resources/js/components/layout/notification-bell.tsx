@@ -39,7 +39,13 @@ function NotificationIcon({ type }: { type: string }) {
   return <Icon size={16} className="mt-0.5 shrink-0 text-brand-600" />;
 }
 
-export function NotificationBell({ onDark = false }: { onDark?: boolean }) {
+export function NotificationBell({
+  onDark = false,
+  align = "end",
+}: {
+  onDark?: boolean;
+  align?: "end" | "start";
+}) {
   const [notifications, setNotifications] = React.useState<NotificationItem[]>(
     [],
   );
@@ -199,7 +205,11 @@ export function NotificationBell({ onDark = false }: { onDark?: boolean }) {
       </Button>
 
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-[min(21rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card shadow-[0_18px_40px_-18px_rgba(8,60,48,0.4)]">
+        <div
+          className={`absolute z-20 mt-2 w-[min(21rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card shadow-[0_18px_40px_-18px_rgba(26,10,46,0.28)] ${
+            align === "start" ? "left-0" : "right-0"
+          }`}
+        >
           <p className="border-b border-border/70 px-4 py-3 font-display text-sm font-semibold text-slate-800">
             Notifikasi dan undangan
           </p>

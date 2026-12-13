@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 
 import { useAuth } from '@/contexts/auth-context';
 import { Spinner } from '@/components/ui/spinner';
+import { getDashboardPath } from '@/lib/dashboard-path';
 
 export default function AuthLayout({
     children,
@@ -13,7 +14,7 @@ export default function AuthLayout({
 
     React.useEffect(() => {
         if (!loading && user) {
-            router.visit('/dashboard', { replace: true });
+            router.visit(getDashboardPath(user.role?.name), { replace: true });
         }
     }, [loading, user]);
 

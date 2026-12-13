@@ -18,7 +18,7 @@ class TimeTrackingService
         return TimeEntry::query()
             ->where('user_id', $user->id)
             ->whereNull('ended_at')
-            ->with(['card:id,title,list_id', 'card.list:id,title,board_id', 'card.list.board:id,title,workspace_id'])
+            ->with(['card:id,title,status_id', 'card.status:id,title,board_id', 'card.status.board:id,title,workspace_id'])
             ->first();
     }
 
@@ -187,9 +187,9 @@ class TimeTrackingService
 
         $rows = TimeEntry::query()
             ->join('cards', 'cards.id', '=', 'time_entries.card_id')
-            ->join('lists', 'lists.id', '=', 'cards.list_id')
+            ->join('statuses', 'statuses.id', '=', 'cards.status_id')
             ->whereNotNull('time_entries.ended_at')
-            ->where('lists.board_id', $boardId)
+            ->where('statuses.board_id', $boardId)
             ->groupBy('time_entries.card_id')
             ->selectRaw('time_entries.card_id as card_id, SUM(time_entries.duration) as total')
             ->pluck('total', 'card_id');
@@ -208,8 +208,8 @@ class TimeTrackingService
 
         $query = TimeEntry::query()
             ->whereNotNull('ended_at')
-            ->whereHas('card.list.board', fn ($q) => $q->where('workspace_id', $workspaceId))
-            ->with(['user:id,name,avatar_url', 'card:id,title,list_id', 'card.list:id,title,board_id', 'card.list.board:id,title']);
+            ->whereHas('card.status.board', fn ($q) => $q->where('workspace_id', $workspaceId))
+            ->with(['user:id,name,avatar_url', 'card:id,title,status_id', 'card.status:id,title,board_id', 'card.status.board:id,title']);
 
         if (! empty($filters['from'])) {
             $query->where('started_at', '>=', Carbon::parse($filters['from']));
@@ -257,10 +257,10 @@ class TimeTrackingService
                     'card' => [
                         'id' => $entry->card?->id,
                         'title' => $entry->card?->title,
-                        'list' => $entry->card?->list !== null ? [
+                        'status' => $entry->card?->status !== null ? [
                             'board' => [
-                                'id' => $entry->card->list->board?->id,
-                                'title' => $entry->card->list->board?->title,
+                                'id' => $entry->card->status->board?->id,
+                                'title' => $entry->card->status->board?->title,
                             ],
                         ] : null,
                     ],

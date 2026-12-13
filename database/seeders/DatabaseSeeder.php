@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ActivityLog;
 use App\Models\Board;
-use App\Models\BoardList;
+use App\Models\BoardStatus;
 use App\Models\Card;
 use App\Models\CardAssignee;
 use App\Models\CardLabel;
@@ -92,15 +92,15 @@ class DatabaseSeeder extends Seeder
         $labelUrgent = Label::create(['name' => 'Urgent', 'color' => '#f59e0b', 'board_id' => $board->id]);
         $labelBackend = Label::create(['name' => 'Backend', 'color' => '#8b5cf6', 'board_id' => $board->id]);
 
-        $listTodo = BoardList::create(['title' => 'To Do', 'board_id' => $board->id, 'position' => 0]);
-        $listInProgress = BoardList::create(['title' => 'In Progress', 'board_id' => $board->id, 'position' => 1]);
-        BoardList::create(['title' => 'Review', 'board_id' => $board->id, 'position' => 2]);
-        $listDone = BoardList::create(['title' => 'Done', 'board_id' => $board->id, 'position' => 3]);
+        $statusTodo = BoardStatus::create(['title' => 'To Do', 'board_id' => $board->id, 'position' => 0]);
+        $statusInProgress = BoardStatus::create(['title' => 'In Progress', 'board_id' => $board->id, 'position' => 1]);
+        BoardStatus::create(['title' => 'Review', 'board_id' => $board->id, 'position' => 2]);
+        $statusDone = BoardStatus::create(['title' => 'Done', 'board_id' => $board->id, 'position' => 3]);
 
         $card1 = Card::create([
             'title' => 'Setup project monorepo',
             'description' => 'Buat struktur folder backend dan frontend',
-            'list_id' => $listDone->id,
+            'status_id' => $statusDone->id,
             'position' => 0,
             'priority' => 'high',
         ]);
@@ -108,23 +108,23 @@ class DatabaseSeeder extends Seeder
         $card2 = Card::create([
             'title' => 'Implementasi autentikasi JWT',
             'description' => 'Register, login, dan middleware auth',
-            'list_id' => $listDone->id,
+            'status_id' => $statusDone->id,
             'position' => 1,
             'priority' => 'high',
         ]);
 
         $card3 = Card::create([
-            'title' => 'CRUD Board dan List',
-            'description' => 'API untuk membuat board dan list/kolom',
-            'list_id' => $listInProgress->id,
+            'title' => 'CRUD Board dan Status',
+            'description' => 'API untuk membuat board dan status/kolom',
+            'status_id' => $statusInProgress->id,
             'position' => 0,
             'priority' => 'normal',
         ]);
 
         $card4 = Card::create([
-            'title' => 'Drag-and-drop card antar list',
+            'title' => 'Drag-and-drop card antar status',
             'description' => 'Gunakan @dnd-kit untuk reorder card',
-            'list_id' => $listTodo->id,
+            'status_id' => $statusTodo->id,
             'position' => 0,
             'priority' => 'normal',
         ]);
@@ -132,7 +132,7 @@ class DatabaseSeeder extends Seeder
         $card5 = Card::create([
             'title' => 'Integrasi Gitea API',
             'description' => 'Link card ke issue Gitea dan tampilkan status',
-            'list_id' => $listTodo->id,
+            'status_id' => $statusTodo->id,
             'position' => 1,
             'priority' => 'urgent',
         ]);
@@ -196,7 +196,7 @@ class DatabaseSeeder extends Seeder
             'card_labels',
             'cards',
             'labels',
-            'lists',
+            'statuses',
             'boards',
             'workspace_members',
             'workspaces',

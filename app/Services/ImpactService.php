@@ -4,10 +4,10 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Board;
-use App\Models\BoardList;
+use App\Models\BoardStatus;
 use App\Models\Card;
 use App\Models\GiteaLink;
-use App\Models\ListChecklistItem;
+use App\Models\StatusChecklistItem;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
@@ -34,12 +34,12 @@ class ImpactService
 
         return [
             'boards' => Board::query()->where('workspace_id', $workspaceId)->count(),
-            'lists' => BoardList::query()->whereHas('board', fn ($q) => $q->where('workspace_id', $workspaceId))->count(),
-            'cards' => Card::query()->whereHas('list', fn ($q) => $q->whereHas('board', fn ($b) => $b->where('workspace_id', $workspaceId)))->count(),
+            'statuses' => BoardStatus::query()->whereHas('board', fn ($q) => $q->where('workspace_id', $workspaceId))->count(),
+            'cards' => Card::query()->whereHas('status', fn ($q) => $q->whereHas('board', fn ($b) => $b->where('workspace_id', $workspaceId)))->count(),
             'members' => WorkspaceMember::query()->where('workspace_id', $workspaceId)->count(),
-            'linkedIssues' => GiteaLink::query()->whereHas('card.list.board', fn ($q) => $q->where('workspace_id', $workspaceId))->count(),
-            'linkedChecklistItems' => ListChecklistItem::query()
-                ->whereHas('list.board', fn ($q) => $q->where('workspace_id', $workspaceId))
+            'linkedIssues' => GiteaLink::query()->whereHas('card.status.board', fn ($q) => $q->where('workspace_id', $workspaceId))->count(),
+            'linkedChecklistItems' => StatusChecklistItem::query()
+                ->whereHas('status.board', fn ($q) => $q->where('workspace_id', $workspaceId))
                 ->whereNotNull('gitea_issue_id')
                 ->count(),
             'giteaRepo' => $workspace->gitea_repo_owner !== null
@@ -57,16 +57,16 @@ class ImpactService
         $this->permissions->requireAdmin($user, $workspaceId);
 
         return [
-            'lists' => BoardList::query()->where('board_id', $boardId)->count(),
+            'statuses' => BoardStatus::query()->where('board_id', $boardId)->count(),
             'cards' => Card::query()
                 ->whereNull('archived_at')
-                ->whereHas('list', fn ($q) => $q->where('board_id', $boardId))
+                ->whereHas('status', fn ($q) => $q->where('board_id', $boardId))
                 ->count(),
             'linkedIssues' => GiteaLink::query()
-                ->whereHas('card.list', fn ($q) => $q->where('board_id', $boardId))
+                ->whereHas('card.status', fn ($q) => $q->where('board_id', $boardId))
                 ->count(),
-            'linkedChecklistItems' => ListChecklistItem::query()
-                ->whereHas('list', fn ($q) => $q->where('board_id', $boardId))
+            'linkedChecklistItems' => StatusChecklistItem::query()
+                ->whereHas('status', fn ($q) => $q->where('board_id', $boardId))
                 ->whereNotNull('gitea_issue_id')
                 ->count(),
         ];
@@ -88,10 +88,10 @@ class ImpactService
 
         return [
             'linkedIssues' => GiteaLink::query()
-                ->whereHas('card.list.board', fn ($q) => $q->whereIn('workspace_id', $workspaceIds))
+                ->whereHas('card.status.board', fn ($q) => $q->whereIn('workspace_id', $workspaceIds))
                 ->count(),
-            'linkedChecklistItems' => ListChecklistItem::query()
-                ->whereHas('list.board', fn ($q) => $q->whereIn('workspace_id', $workspaceIds))
+            'linkedChecklistItems' => StatusChecklistItem::query()
+                ->whereHas('status.board', fn ($q) => $q->whereIn('workspace_id', $workspaceIds))
                 ->whereNotNull('gitea_issue_id')
                 ->count(),
             'workspacesWithRepo' => $workspaces->whereNotNull('gitea_repo_owner')->count(),

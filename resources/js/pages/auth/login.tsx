@@ -43,7 +43,7 @@ export default function LoginPage() {
       title="Masuk ke Sprintly"
       subtitle="Masuk dengan email dan password, atau gunakan akun Gitea."
     >
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_10px_30px_-24px_rgba(23,33,28,0.35)]">
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]">
         <form onSubmit={submitLogin}>
           <TextField
             label="Email"

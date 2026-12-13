@@ -13,25 +13,25 @@
     --font-montserrat: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
     --font-geist-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
 
-    --background: #f4f6f2;
-    --foreground: #17211c;
+    --background: #f7f5fa;
+    --foreground: #21172a;
     --card: #ffffff;
-    --card-foreground: #17211c;
+    --card-foreground: #21172a;
     --popover: #ffffff;
-    --popover-foreground: #17211c;
-    --primary: #0e5c4a;
-    --primary-foreground: #f6faf7;
-    --secondary: #e9ede7;
-    --secondary-foreground: #22302a;
-    --muted: #eef1ec;
-    --muted-foreground: #68776f;
-    --accent: #e6f0ea;
-    --accent-foreground: #0a4a3b;
+    --popover-foreground: #21172a;
+    --primary: #4a0298;
+    --primary-foreground: #ffffff;
+    --secondary: #eeeaf3;
+    --secondary-foreground: #2d2239;
+    --muted: #f0edf4;
+    --muted-foreground: #6b6074;
+    --accent: #f2ecfb;
+    --accent-foreground: #35106f;
     --destructive: #c2412d;
     --destructive-foreground: #ffffff;
-    --border: #dfe5de;
-    --input: #c7d2c9;
-    --ring: #2e7a63;
+    --border: #e6e0eb;
+    --input: #d6cede;
+    --ring: #6d28d9;
 }
 
 @theme inline {
@@ -66,19 +66,19 @@
 }
 
 @theme {
-    --color-brand-50: #eaf3ee;
-    --color-brand-100: #d5e7de;
-    --color-brand-200: #afd1c1;
-    --color-brand-300: #82b5a0;
-    --color-brand-400: #4e937b;
-    --color-brand-500: #2e7a63;
-    --color-brand-600: #0e5c4a;
-    --color-brand-700: #0a4a3b;
-    --color-brand-800: #083c30;
-    --color-brand-900: #072f26;
+    --color-brand-50: #f6f1ff;
+    --color-brand-100: #ece1ff;
+    --color-brand-200: #d8c2ff;
+    --color-brand-300: #b993ff;
+    --color-brand-400: #9360e6;
+    --color-brand-500: #6d28d9;
+    --color-brand-600: #5a0fc4;
+    --color-brand-700: #4a0298;
+    --color-brand-800: #390076;
+    --color-brand-900: #2c005b;
 
-    --color-paper: #f4f6f2;
-    --color-ink: #17211c;
+    --color-paper: #f7f5fa;
+    --color-ink: #21172a;
     --color-signal: #c98a1f;
 
     /* Aksen dari logo AGSATU: ungu papan dan oranye kartu. */
@@ -103,7 +103,7 @@
     }
 
     body {
-        @apply bg-background font-sans text-slate-800 antialiased;
+        @apply bg-background font-sans text-foreground antialiased;
         font-feature-settings: 'ss01' 1;
     }
 
@@ -111,7 +111,7 @@
     h2,
     h3,
     h4 {
-        @apply font-display tracking-tight text-slate-900;
+        @apply font-display tracking-tight text-foreground;
         text-wrap: balance;
     }
 
@@ -120,8 +120,8 @@
     }
 
     ::selection {
-        background: #cfe4d9;
-        color: #083c30;
+        background: #ece1ff;
+        color: #2c005b;
     }
 }
 
@@ -143,7 +143,7 @@
     }
 
     .surface {
-        @apply rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(23,33,28,0.35)];
+        @apply rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)];
     }
 
     /* Kisi halus untuk latar hero landing page. */
@@ -151,12 +151,12 @@
         background-image:
             linear-gradient(
                 to right,
-                rgba(23, 33, 28, 0.055) 1px,
+                rgba(26, 10, 46, 0.055) 1px,
                 transparent 1px
             ),
             linear-gradient(
                 to bottom,
-                rgba(23, 33, 28, 0.055) 1px,
+                rgba(26, 10, 46, 0.055) 1px,
                 transparent 1px
             );
         background-size: 54px 54px;
@@ -178,21 +178,19 @@
         background-size: 46px 46px;
     }
 
-    /* Hero mengisi layar dengan ruang ekstra di ponsel dan tablet. */
+    /* Hero mengisi layar desktop tanpa memaksa scroll ekstra di layar kecil. */
     .landing-hero {
         position: relative;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        min-height: 135vh;
-        min-height: 135svh;
+        min-height: auto;
     }
 
-    /* Desktop sedikit lebih tinggi dari satu layar; ponsel/tablet lebih lega. */
     @media (min-width: 64rem) {
         .landing-hero {
-            min-height: 115vh;
-            min-height: 115svh;
+            min-height: min(100vh, 64rem);
+            min-height: min(100svh, 64rem);
         }
     }
 }

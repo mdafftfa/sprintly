@@ -14,7 +14,7 @@ export interface RunningTimeEntry {
   card?: {
     id: string;
     title: string;
-    list?: {
+    status?: {
       id: string;
       title: string;
       board?: { id: string; title: string; workspaceId: string };

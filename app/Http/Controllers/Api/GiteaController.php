@@ -7,6 +7,7 @@ use App\Http\Requests\Gitea\LinkGiteaIssueRequest;
 use App\Http\Resources\CardResource;
 use App\Http\Resources\GiteaLinkResource;
 use App\Http\Resources\GiteaPushEventResource;
+use App\Models\GiteaSetting;
 use App\Services\GiteaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -80,19 +81,52 @@ class GiteaController extends Controller
 
     public function repos(Request $request): JsonResponse
     {
+        $setting = GiteaSetting::query()->find(1);
+        $organizations = $setting?->configuredOrganizations() ?? [];
+        $connected = $this->gitea->hasSharedAccount();
+        $data = $request->validate([
+            'workspaceId' => ['required_without:cardId', 'string'],
+            'cardId' => ['required_without:workspaceId', 'string', 'regex:/^c[a-z0-9]{24}$/'],
+        ]);
+        $repos = [];
+
+        if ($connected && $organizations !== []) {
+            if (isset($data['workspaceId'])) {
+                $repos = $this->gitea->listRepositoriesForWorkspace(
+                    $request->user(),
+                    $data['workspaceId'],
+                    $organizations,
+                );
+            } else {
+                $repos = $this->gitea->listRepositoriesForCard(
+                    $request->user(),
+                    $data['cardId'],
+                    $organizations,
+                );
+            }
+        }
+
         return response()->json([
-            'repos' => $this->gitea->listUserRepos($request->user()),
+            'connected' => $connected,
+            'organization' => $organizations[0] ?? null,
+            'organizations' => $organizations,
+            'repos' => $repos,
         ]);
     }
 
     public function issues(Request $request, string $owner, string $repo): JsonResponse
     {
+        $data = $request->validate([
+            'cardId' => ['required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
+        ]);
+
         return response()->json([
             'issues' => $this->gitea->listRepoIssues(
                 $request->user(),
                 $owner,
                 $repo,
                 (string) $request->query('state', 'open'),
+                $data['cardId'],
             ),
         ]);
     }
@@ -130,7 +164,7 @@ class GiteaController extends Controller
     public function import(Request $request, string $boardId): JsonResponse
     {
         $data = $request->validate([
-            'listId' => ['required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
+            'statusId' => ['required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
             'issueNumbers' => ['required', 'array', 'min:1'],
             'issueNumbers.*' => ['integer'],
         ]);
@@ -138,7 +172,7 @@ class GiteaController extends Controller
         $cards = $this->gitea->importIssuesAsCards(
             $request->user(),
             $boardId,
-            $data['listId'],
+            $data['statusId'],
             $data['issueNumbers'],
         );
 

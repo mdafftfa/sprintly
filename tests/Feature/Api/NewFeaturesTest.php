@@ -1,25 +1,37 @@
 <?php
 
 use App\Models\User;
+use App\Models\Workspace;
+use App\Models\WorkspaceMember;
 use App\Support\Jwt;
 
 /**
- * @return array{workspaceId: string, boardId: string, listId: string, cardId: string}
+ * @return array{workspaceId: string, boardId: string, statusId: string, cardId: string}
  */
 function provisionForNewFeatures($test, User $user): array
 {
     $test->withToken(Jwt::sign($user));
 
-    $workspaceId = $test->postJson('/api/workspaces', ['name' => 'Feature WS'])
-        ->assertCreated()->json('workspace.id');
+    $workspace = Workspace::create([
+        'name' => 'Feature WS',
+        'owner_id' => $user->id,
+    ]);
+
+    WorkspaceMember::create([
+        'workspace_id' => $workspace->id,
+        'user_id' => $user->id,
+        'role' => 'owner',
+    ]);
+
+    $workspaceId = $workspace->id;
     $boardId = $test->postJson('/api/boards', ['workspaceId' => $workspaceId, 'title' => 'Board'])
         ->assertCreated()->json('board.id');
-    $listId = $test->postJson('/api/lists', ['boardId' => $boardId, 'title' => 'To Do'])
-        ->assertCreated()->json('list.id');
-    $cardId = $test->postJson('/api/cards', ['listId' => $listId, 'title' => 'Card'])
+    $statusId = $test->postJson('/api/statuses', ['boardId' => $boardId, 'title' => 'To Do'])
+        ->assertCreated()->json('status.id');
+    $cardId = $test->postJson('/api/cards', ['statusId' => $statusId, 'title' => 'Card'])
         ->assertCreated()->json('card.id');
 
-    return compact('workspaceId', 'boardId', 'listId', 'cardId');
+    return compact('workspaceId', 'boardId', 'statusId', 'cardId');
 }
 
 beforeEach(function () {
@@ -141,7 +153,7 @@ it('archives and restores boards and cards', function () {
     ['workspaceId' => $workspaceId, 'boardId' => $boardId, 'cardId' => $cardId] = provisionForNewFeatures($this, $this->owner);
 
     $this->deleteJson("/api/cards/{$cardId}")->assertNoContent();
-    $this->getJson("/api/boards/{$boardId}")->assertOk()->assertJsonCount(0, 'board.lists.0.cards');
+    $this->getJson("/api/boards/{$boardId}")->assertOk()->assertJsonCount(0, 'board.statuses.0.cards');
 
     $this->getJson("/api/workspaces/{$workspaceId}/archive")
         ->assertOk()

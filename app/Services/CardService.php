@@ -20,19 +20,19 @@ class CardService
     /**
      * @param  array{title: string, description?: string|null, priority?: string|null, dueDate?: string|null}  $data
      */
-    public function create(User $user, string $listId, array $data): Card
+    public function create(User $user, string $statusId, array $data): Card
     {
-        $workspaceId = $this->permissions->workspaceIdFromList($listId);
+        $workspaceId = $this->permissions->workspaceIdFromList($statusId);
         $this->permissions->requireMembership($user, $workspaceId);
 
-        $maxPosition = Card::query()->where('list_id', $listId)->max('position');
+        $maxPosition = Card::query()->where('status_id', $statusId)->max('position');
 
         $card = Card::create([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'priority' => $data['priority'] ?? 'normal',
             'due_date' => ! empty($data['dueDate']) ? Carbon::parse($data['dueDate']) : null,
-            'list_id' => $listId,
+            'status_id' => $statusId,
             'position' => ($maxPosition ?? -1) + 1,
         ]);
 
@@ -53,7 +53,7 @@ class CardService
 
         $card = Card::query()
             ->with([
-                'list:id,title,board_id',
+                'status:id,title,board_id',
                 'labels.label',
                 'assignees.user:id,name,avatar_url',
                 'comments' => fn ($query) => $query
@@ -80,11 +80,11 @@ class CardService
         $this->permissions->requireMembership($user, $workspaceId);
 
         $card = Card::findOrFail($cardId);
-        $payload = Arr::only($data, ['title', 'description', 'priority', 'position', 'listId']);
+        $payload = Arr::only($data, ['title', 'description', 'priority', 'position', 'statusId']);
 
-        if (array_key_exists('listId', $payload)) {
-            $payload['list_id'] = $payload['listId'];
-            unset($payload['listId']);
+        if (array_key_exists('statusId', $payload)) {
+            $payload['status_id'] = $payload['statusId'];
+            unset($payload['statusId']);
         }
 
         if (array_key_exists('dueDate', $data)) {

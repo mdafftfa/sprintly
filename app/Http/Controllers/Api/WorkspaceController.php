@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Workspace\CreateWorkspaceRequest;
 use App\Http\Requests\Workspace\InviteMemberRequest;
-use App\Http\Requests\Workspace\UpdateWorkspaceRequest;
 use App\Http\Resources\NotificationResource;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\WorkspaceMemberResource;
@@ -38,11 +36,11 @@ class WorkspaceController extends Controller
         ]);
     }
 
-    public function store(CreateWorkspaceRequest $request): JsonResponse
+    public function syncGiteaRepos(Request $request): JsonResponse
     {
-        $workspace = $this->workspaces->create($request->user(), $request->validated());
-
-        return response()->json(['workspace' => new WorkspaceResource($workspace)], 201);
+        return response()->json([
+            'sync' => $this->workspaces->syncFromGiteaRepos($request->user()),
+        ]);
     }
 
     public function show(Request $request, string $id): JsonResponse
@@ -52,20 +50,6 @@ class WorkspaceController extends Controller
         return response()->json([
             'workspace' => new WorkspaceResource($this->workspaces->getWorkspaceOrThrow($id)),
         ]);
-    }
-
-    public function update(UpdateWorkspaceRequest $request, string $id): JsonResponse
-    {
-        $workspace = $this->workspaces->update($request->user(), $id, $request->validated());
-
-        return response()->json(['workspace' => new WorkspaceResource($workspace)]);
-    }
-
-    public function destroy(Request $request, string $id): Response
-    {
-        $this->workspaces->remove($request->user(), $id);
-
-        return response()->noContent();
     }
 
     public function members(Request $request, string $id): JsonResponse

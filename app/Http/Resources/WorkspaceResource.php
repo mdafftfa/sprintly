@@ -23,6 +23,8 @@ class WorkspaceResource extends JsonResource
             'ownerId' => $this->owner_id,
             'giteaRepoOwner' => $this->gitea_repo_owner,
             'giteaRepoName' => $this->gitea_repo_name,
+            'giteaRepoUrl' => $this->gitea_repo_url,
+            'giteaRepoAvatarUrl' => $this->gitea_repo_avatar_url,
             'createdAt' => $this->created_at?->toJSON(),
             'updatedAt' => $this->updated_at?->toJSON(),
             'role' => $this->when($this->role !== null, fn (): mixed => $this->role),

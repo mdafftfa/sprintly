@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'title',
     'description',
-    'list_id',
+    'status_id',
     'position',
     'due_date',
     'priority',
@@ -36,9 +36,12 @@ class Card extends Model
         ];
     }
 
-    public function list(): BelongsTo
+    /**
+     * @return BelongsTo<BoardStatus, $this>
+     */
+    public function status(): BelongsTo
     {
-        return $this->belongsTo(BoardList::class, 'list_id');
+        return $this->belongsTo(BoardStatus::class, 'status_id');
     }
 
     public function labels(): HasMany

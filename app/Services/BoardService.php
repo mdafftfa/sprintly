@@ -4,12 +4,21 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Board;
+use App\Models\BoardStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class BoardService
 {
+    /**
+     * Kolom default yang dibuat otomatis untuk setiap board baru.
+     *
+     * @var array<int, string>
+     */
+    private const DEFAULT_STATUSES = ['To Do', 'In Progress', 'Review', 'Done'];
+
     public function __construct(private readonly PermissionService $permissions) {}
 
     /**
@@ -22,7 +31,7 @@ class BoardService
         return Board::query()
             ->where('workspace_id', $workspaceId)
             ->whereNull('archived_at')
-            ->withCount('lists')
+            ->withCount('statuses')
             ->orderBy('created_at')
             ->get();
     }
@@ -34,11 +43,23 @@ class BoardService
     {
         $this->permissions->requireMembership($user, $workspaceId);
 
-        return Board::create([
-            'title' => $data['title'],
-            'color' => $data['color'] ?? '#3b82f6',
-            'workspace_id' => $workspaceId,
-        ]);
+        return DB::transaction(function () use ($workspaceId, $data): Board {
+            $board = Board::create([
+                'title' => $data['title'],
+                'color' => $data['color'] ?? '#3b82f6',
+                'workspace_id' => $workspaceId,
+            ]);
+
+            foreach (self::DEFAULT_STATUSES as $position => $title) {
+                BoardStatus::create([
+                    'board_id' => $board->id,
+                    'title' => $title,
+                    'position' => $position,
+                ]);
+            }
+
+            return $board->refresh();
+        });
     }
 
     public function getById(User $user, string $boardId): Board
@@ -50,14 +71,14 @@ class BoardService
             ->with([
                 'workspace:id,gitea_repo_owner,gitea_repo_name',
                 'labels',
-                'lists' => fn ($query) => $query->orderBy('position'),
-                'lists.cards' => fn ($query) => $query
+                'statuses' => fn ($query) => $query->orderBy('position'),
+                'statuses.cards' => fn ($query) => $query
                     ->whereNull('archived_at')
                     ->orderBy('position')
                     ->withCount(['comments', 'giteaLinks']),
-                'lists.cards.labels.label',
-                'lists.cards.assignees.user:id,name,avatar_url',
-                'lists.cards.checklistItems',
+                'statuses.cards.labels.label',
+                'statuses.cards.assignees.user:id,name,avatar_url',
+                'statuses.cards.checklistItems',
             ])
             ->find($boardId);
 

@@ -19,6 +19,7 @@ import {
   Download,
   HelpCircle,
   History,
+  Plus,
   Search,
   Tag,
   X,
@@ -28,6 +29,8 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { DUE_FILTER_OPTIONS, matchesDueFilter, type DueFilter } from "@/lib/due-date";
 import { useDebounce } from "@/hooks/use-debounce";
+import { AddCardModal } from "@/components/board/add-card-modal";
+import { AddStatusModal } from "@/components/board/add-status-modal";
 import { BoardGuideModal } from "@/components/board/board-guide-modal";
 import { BoardView } from "@/components/board/board-view";
 import { CommitHistoryPanel } from "@/components/board/commit-history-panel";
@@ -39,7 +42,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
-import type { Board, BoardList, Card, Priority, User } from "@/types";
+import type { Board, BoardStatus, Card, Priority, User } from "@/types";
 
 export function BoardScreen({ boardId }: { boardId: string }) {
   const [board, setBoard] = React.useState<Board | null>(null);
@@ -60,6 +63,8 @@ export function BoardScreen({ boardId }: { boardId: string }) {
   const [showGuide, setShowGuide] = React.useState(false);
   const [showLabelManager, setShowLabelManager] = React.useState(false);
   const [showCommitHistory, setShowCommitHistory] = React.useState(false);
+  const [showAddCard, setShowAddCard] = React.useState(false);
+  const [showAddStatus, setShowAddStatus] = React.useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -94,8 +99,8 @@ export function BoardScreen({ boardId }: { boardId: string }) {
   const assigneeOptions = React.useMemo(() => {
     if (!board) return [] as User[];
     const map = new Map<string, User>();
-    board.lists.forEach((list) => {
-      list.cards.forEach((card) => {
+    board.statuses.forEach((status) => {
+      status.cards.forEach((card) => {
         card.assignees?.forEach((a) => {
           if (a.user) map.set(a.userId, a.user);
         });
@@ -118,8 +123,8 @@ export function BoardScreen({ boardId }: { boardId: string }) {
     if (!board || !isFilterActive) return null;
     const term = debouncedSearch.trim().toLowerCase();
     const ids = new Set<string>();
-    board.lists.forEach((list) => {
-      list.cards.forEach((card) => {
+    board.statuses.forEach((status) => {
+      status.cards.forEach((card) => {
         const matchTitle = !term || card.title.toLowerCase().includes(term);
         const matchPriority =
           !priorityFilter || card.priority === priorityFilter;
@@ -157,8 +162,8 @@ export function BoardScreen({ boardId }: { boardId: string }) {
 
   const handleDragStart = (event: DragStartEvent) => {
     const activeIdValue = String(event.active.id);
-    for (const list of board?.lists ?? []) {
-      const card = list.cards.find((c) => c.id === activeIdValue);
+    for (const status of board?.statuses ?? []) {
+      const card = status.cards.find((c) => c.id === activeIdValue);
       if (card) {
         setActiveCard(card);
         break;
@@ -174,63 +179,63 @@ export function BoardScreen({ boardId }: { boardId: string }) {
 
     const activeCardId = String(active.id);
     const overId = String(over.id);
-    let sourceListId: string | undefined;
-    let targetListId: string | undefined;
+    let sourceStatusId: string | undefined;
+    let targetStatusId: string | undefined;
     let targetIndex = 0;
 
-    if (over.data.current?.type === "list") {
-      targetListId = overId;
+    if (over.data.current?.type === "status") {
+      targetStatusId = overId;
       targetIndex = 0;
     } else {
-      for (const list of board.lists) {
-        if (list.cards.find((c) => c.id === overId)) {
-          targetListId = list.id;
-          targetIndex = list.cards.findIndex((c) => c.id === overId);
+      for (const status of board.statuses) {
+        if (status.cards.find((c) => c.id === overId)) {
+          targetStatusId = status.id;
+          targetIndex = status.cards.findIndex((c) => c.id === overId);
           break;
         }
       }
     }
 
-    for (const list of board.lists) {
-      if (list.cards.find((c) => c.id === activeCardId)) {
-        sourceListId = list.id;
+    for (const status of board.statuses) {
+      if (status.cards.find((c) => c.id === activeCardId)) {
+        sourceStatusId = status.id;
         break;
       }
     }
 
-    if (!sourceListId || !targetListId) return;
+    if (!sourceStatusId || !targetStatusId) return;
 
     // Optimistic update
     setBoard((prev) => {
       if (!prev) return prev;
-      const newLists: BoardList[] = prev.lists.map((l) => ({
+      const newStatuses: BoardStatus[] = prev.statuses.map((l) => ({
         ...l,
         cards: [...l.cards],
       }));
-      const srcList = newLists.find((l) => l.id === sourceListId);
-      const tgtList = newLists.find((l) => l.id === targetListId);
-      if (!srcList || !tgtList) return prev;
+      const srcStatus = newStatuses.find((l) => l.id === sourceStatusId);
+      const tgtStatus = newStatuses.find((l) => l.id === targetStatusId);
+      if (!srcStatus || !tgtStatus) return prev;
 
-      const cardIdx = srcList.cards.findIndex((c) => c.id === activeCardId);
+      const cardIdx = srcStatus.cards.findIndex((c) => c.id === activeCardId);
       if (cardIdx < 0) return prev;
-      const [movedCard] = srcList.cards.splice(cardIdx, 1);
+      const [movedCard] = srcStatus.cards.splice(cardIdx, 1);
 
-      if (sourceListId === targetListId) {
+      if (sourceStatusId === targetStatusId) {
         const insertIndex =
-          over.data.current?.type === "list"
-            ? tgtList.cards.length
+          over.data.current?.type === "status"
+            ? tgtStatus.cards.length
             : targetIndex;
-        tgtList.cards.splice(insertIndex, 0, movedCard);
+        tgtStatus.cards.splice(insertIndex, 0, movedCard);
       } else {
-        tgtList.cards.splice(targetIndex, 0, movedCard);
+        tgtStatus.cards.splice(targetIndex, 0, movedCard);
       }
 
-      return { ...prev, lists: newLists };
+      return { ...prev, statuses: newStatuses };
     });
 
     try {
       await api.patch(`/cards/${activeCardId}`, {
-        listId: targetListId,
+        statusId: targetStatusId,
         position: targetIndex,
       });
     } catch {
@@ -253,31 +258,31 @@ export function BoardScreen({ boardId }: { boardId: string }) {
     fetchBoard();
   };
 
-  const handleListAdded = (list: BoardList) => {
+  const handleStatusAdded = (status: BoardStatus) => {
     setBoard((prev) =>
       prev
-        ? { ...prev, lists: [...prev.lists, { ...list, cards: [] }] }
+        ? { ...prev, statuses: [...prev.statuses, { ...status, cards: [] }] }
         : prev,
     );
   };
 
-  const handleListUpdated = (listId: string, patch: Partial<BoardList>) => {
+  const handleStatusUpdated = (statusId: string, patch: Partial<BoardStatus>) => {
     setBoard((prev) =>
       prev
         ? {
             ...prev,
-            lists: prev.lists.map((list) =>
-              list.id === listId ? { ...list, ...patch } : list,
+            statuses: prev.statuses.map((status) =>
+              status.id === statusId ? { ...status, ...patch } : status,
             ),
           }
         : prev,
     );
   };
 
-  const handleListDeleted = (listId: string) => {
+  const handleStatusDeleted = (statusId: string) => {
     setBoard((prev) =>
       prev
-        ? { ...prev, lists: prev.lists.filter((list) => list.id !== listId) }
+        ? { ...prev, statuses: prev.statuses.filter((status) => status.id !== statusId) }
         : prev,
     );
   };
@@ -289,9 +294,9 @@ export function BoardScreen({ boardId }: { boardId: string }) {
         prev
           ? {
               ...prev,
-              lists: prev.lists.map((list) => ({
-                ...list,
-                cards: list.cards.map((existing) =>
+              statuses: prev.statuses.map((status) => ({
+                ...status,
+                cards: status.cards.map((existing) =>
                   existing.id === card.id
                     ? {
                         ...existing,
@@ -320,10 +325,10 @@ export function BoardScreen({ boardId }: { boardId: string }) {
       prev
         ? {
             ...prev,
-            lists: prev.lists.map((list) =>
-              list.id === card.listId
-                ? { ...list, cards: [...list.cards, card] }
-                : list,
+            statuses: prev.statuses.map((status) =>
+              status.id === card.statusId
+                ? { ...status, cards: [...status.cards, card] }
+                : status,
             ),
           }
         : prev,
@@ -362,7 +367,7 @@ export function BoardScreen({ boardId }: { boardId: string }) {
             style={{ backgroundColor: board.color }}
             aria-hidden="true"
           />
-          <h1 className="ml-2 truncate font-display text-[1.6rem] leading-tight font-semibold tracking-[-0.02em] text-slate-900">
+          <h1 className="ml-2 truncate font-display text-lg leading-tight font-semibold tracking-[-0.01em] text-slate-900 sm:text-xl">
             {board.title}
           </h1>
         </div>
@@ -370,141 +375,183 @@ export function BoardScreen({ boardId }: { boardId: string }) {
 
       <GiteaActivityFeed boardId={board.id} />
 
-      {/* Toolbar search & filter */}
+      {/* Toolbar: filter di kiri, aksi di kanan. Di layar kecil (Android/tablet)
+          toolbar jadi satu baris yang bisa digeser horizontal agar tidak
+          memakan tinggi layar; di desktop (xl) kembali wrap normal. */}
       <div className="border-b border-border bg-card">
-        <div className="page-shell flex flex-wrap items-center gap-2 py-3">
-        <div className="relative">
-          <Search
-            size={14}
-            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400"
-          />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari judul card..."
-            className="w-56 pl-8"
-          />
-        </div>
+        <div className="flex items-center gap-2 overflow-x-auto overscroll-x-contain px-5 py-2.5 scrollbar-none [&::-webkit-scrollbar]:hidden sm:px-7 lg:px-9 xl:flex-wrap xl:overflow-visible">
+          <div className="flex shrink-0 items-center gap-2 xl:flex-wrap">
+            <div className="relative shrink-0">
+              <Search
+                size={14}
+                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400"
+              />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari judul card..."
+                className="h-9 w-56 pl-8"
+              />
+            </div>
 
-        <NativeSelect
-          value={priorityFilter}
-          onChange={(e) => setPriorityFilter(e.target.value)}
-          className="w-32 text-sm"
-        >
-          <option value="">Semua Priority</option>
-          {(["low", "normal", "high", "urgent"] as Priority[]).map((p) => (
-            <option key={p} value={p}>
-              {p.charAt(0).toUpperCase() + p.slice(1)}
-            </option>
-          ))}
-        </NativeSelect>
+            <span
+              className="hidden h-5 w-px shrink-0 bg-border sm:block"
+              aria-hidden="true"
+            />
 
-        <NativeSelect
-          value={dueFilter}
-          onChange={(e) => setDueFilter(e.target.value as DueFilter)}
-          aria-label="Filter tenggat"
-          className="w-36 text-sm"
-        >
-          <option value="">Semua Tenggat</option>
-          {DUE_FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect>
+            <NativeSelect
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              aria-label="Filter prioritas"
+              className="w-32 text-sm"
+            >
+              <option value="">Semua Priority</option>
+              {(["low", "normal", "high", "urgent"] as Priority[]).map((p) => (
+                <option key={p} value={p}>
+                  {p.charAt(0).toUpperCase() + p.slice(1)}
+                </option>
+              ))}
+            </NativeSelect>
 
-        {board.labels?.length > 0 && (
-          <NativeSelect
-            value={labelFilter}
-            onChange={(e) => setLabelFilter(e.target.value)}
-            className="w-36 text-sm"
-          >
-            <option value="">Semua Label</option>
-            {board.labels.map((label) => (
-              <option key={label.id} value={label.id}>
-                {label.name}
-              </option>
-            ))}
-          </NativeSelect>
-        )}
+            <NativeSelect
+              value={dueFilter}
+              onChange={(e) => setDueFilter(e.target.value as DueFilter)}
+              aria-label="Filter tenggat"
+              className="w-36 text-sm"
+            >
+              <option value="">Semua Tenggat</option>
+              {DUE_FILTER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelect>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowLabelManager(true)}
-          title="Kelola label board"
-          className="gap-1 px-2 text-xs text-slate-500 [&_svg]:size-3.5"
-        >
-          <Tag size={14} /> Label
-        </Button>
+            {board.labels?.length > 0 && (
+              <NativeSelect
+                value={labelFilter}
+                onChange={(e) => setLabelFilter(e.target.value)}
+                aria-label="Filter label"
+                className="w-32 text-sm"
+              >
+                <option value="">Semua Label</option>
+                {board.labels.map((label) => (
+                  <option key={label.id} value={label.id}>
+                    {label.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
 
-        {assigneeOptions.length > 0 && (
-          <NativeSelect
-            value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="w-40 text-sm"
-          >
-            <option value="">Semua Assignee</option>
-            {assigneeOptions.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </NativeSelect>
-        )}
+            {assigneeOptions.length > 0 && (
+              <NativeSelect
+                value={assigneeFilter}
+                onChange={(e) => setAssigneeFilter(e.target.value)}
+                aria-label="Filter assignee"
+                className="w-36 text-sm"
+              >
+                <option value="">Semua Assignee</option>
+                {assigneeOptions.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
 
-        {isFilterActive && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={resetFilters}
-            className="gap-1 px-2 py-1.5 text-xs text-slate-500 [&_svg]:size-3"
-          >
-            <X size={12} /> Reset filter
-          </Button>
-        )}
+            {isFilterActive && (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={resetFilters}
+                  title="Bersihkan semua filter"
+                  className="h-9 gap-1 px-2.5 text-xs text-slate-500 hover:text-slate-800"
+                >
+                  <X size={12} /> Reset
+                </Button>
+                <span
+                  className="inline-flex h-7 items-center rounded-full bg-secondary px-2.5 text-[11px] font-medium text-slate-500"
+                  title="Drag dinonaktifkan selama filter aktif"
+                >
+                  {visibleCardIds?.size ?? 0} cocok
+                </span>
+              </>
+            )}
+          </div>
 
-        {isFilterActive && (
-          <span className="text-xs text-slate-400">
-            {visibleCardIds?.size ?? 0} card cocok — drag dinonaktifkan sementara
-            filter aktif
-          </span>
-        )}
+          <div className="flex shrink-0 items-center gap-1.5 xl:ml-auto xl:flex-wrap">
+            <Button
+              type="button"
+              onClick={() => setShowAddCard(true)}
+              disabled={board.statuses.length === 0}
+              title="Tambah card baru"
+              className="h-9 gap-1.5 px-3.5"
+            >
+              <Plus size={16} /> Tambah card
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowAddStatus(true)}
+              title="Tambah status/kolom baru"
+              className="h-9 gap-1.5 px-3.5"
+            >
+              <Plus size={16} /> Tambah status
+            </Button>
 
-        <div className="flex flex-wrap gap-1 sm:ml-auto">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowGuide(true)}
-            title="Cara kerja board & integrasi Gitea"
-            className="gap-1 px-2 text-xs text-slate-500 [&_svg]:size-3.5"
-          >
-            <HelpCircle size={14} /> Cara kerja
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowCommitHistory((open) => !open)}
-            aria-expanded={showCommitHistory}
-            title="Riwayat commit dari Gitea"
-            className="gap-1 px-2 text-xs text-slate-500 [&_svg]:size-3.5"
-          >
-            <History size={14} /> Riwayat Gitea
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowImportModal(true)}
-            className="gap-1 px-2 text-xs text-slate-500 [&_svg]:size-3.5"
-          >
-            <Download size={14} /> Import dari Gitea
-          </Button>
-        </div>
+            <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowLabelManager(true)}
+              title="Kelola label board"
+              aria-label="Kelola label board"
+              className="size-9 text-slate-500 hover:text-slate-900"
+            >
+              <Tag size={16} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowGuide(true)}
+              title="Cara kerja board & integrasi Gitea"
+              aria-label="Cara kerja board & integrasi Gitea"
+              className="size-9 text-slate-500 hover:text-slate-900"
+            >
+              <HelpCircle size={16} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowCommitHistory((open) => !open)}
+              aria-expanded={showCommitHistory}
+              title="Riwayat commit dari Gitea"
+              aria-label="Riwayat commit dari Gitea"
+              className={`size-9 hover:text-slate-900 ${
+                showCommitHistory
+                  ? "bg-secondary text-slate-900"
+                  : "text-slate-500"
+              }`}
+            >
+              <History size={16} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowImportModal(true)}
+              title="Import dari Gitea"
+              aria-label="Import dari Gitea"
+              className="size-9 text-slate-500 hover:text-slate-900"
+            >
+              <Download size={16} />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -526,11 +573,9 @@ export function BoardScreen({ boardId }: { boardId: string }) {
             <BoardView
               board={board}
               onCardClick={setSelectedCard}
-              onListAdded={handleListAdded}
-              onCardAdded={handleCardAdded}
               onCardToggledDone={handleCardToggledDone}
-              onListUpdated={handleListUpdated}
-              onListDeleted={handleListDeleted}
+              onStatusUpdated={handleStatusUpdated}
+              onStatusDeleted={handleStatusDeleted}
               visibleCardIds={visibleCardIds}
               dragDisabled={isFilterActive}
             />
@@ -554,10 +599,24 @@ export function BoardScreen({ boardId }: { boardId: string }) {
         onUpdated={refreshCard}
       />
 
+      <AddCardModal
+        open={showAddCard}
+        onClose={() => setShowAddCard(false)}
+        statuses={board.statuses}
+        onCardAdded={handleCardAdded}
+      />
+
+      <AddStatusModal
+        open={showAddStatus}
+        onClose={() => setShowAddStatus(false)}
+        boardId={board.id}
+        onStatusAdded={handleStatusAdded}
+      />
+
       <ImportIssuesModal
         open={showImportModal}
         boardId={board.id}
-        lists={board.lists}
+        statuses={board.statuses}
         onClose={() => setShowImportModal(false)}
         onImported={handleIssuesImported}
       />

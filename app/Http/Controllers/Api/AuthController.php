@@ -112,22 +112,69 @@ class AuthController extends Controller
         return redirect()->away($this->giteaOAuth->buildAuthorizeUrl());
     }
 
+    public function giteaLinkAuthorize(Request $request): JsonResponse
+    {
+        return response()->json([
+            'url' => $this->giteaOAuth->buildAccountLinkAuthorizeUrl($request->user()),
+        ]);
+    }
+
+    public function giteaLinkCallback(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'state' => ['required', 'string', 'max:128'],
+        ]);
+
+        try {
+            $user = $this->giteaOAuth->linkAccountViaGitea($request->user(), $data['state']);
+
+            if ($user === null) {
+                throw new ApiException(422, 'Permintaan koneksi Gitea tidak valid atau kedaluwarsa. Coba lagi.');
+            }
+
+            return response()->json(['user' => new UserResource($user)]);
+        } catch (ApiException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            report($exception);
+
+            throw new ApiException(502, 'Gagal menghubungkan akun Gitea. Coba lagi.');
+        }
+    }
+
     public function giteaCallback(Request $request): RedirectResponse
     {
         $frontendUrl = rtrim((string) config('taskmanager.frontend_url'), '/');
         $oauthError = $request->query('error');
+        $state = $request->query('state');
+        $isAccountLink = is_string($state) && str_starts_with($state, 'link_');
 
         if (is_string($oauthError) && $oauthError !== '') {
+            if ($isAccountLink) {
+                return redirect()->route('settings', ['gitea_error' => 'denied']);
+            }
+
             return redirect()->away(
                 $frontendUrl.'/auth/gitea/callback?error='.urlencode($oauthError),
             );
         }
 
         $code = $request->query('code');
-        $state = $request->query('state');
 
         if (! is_string($code) || ! is_string($state) || $code === '' || $state === '') {
+            if ($isAccountLink) {
+                return redirect()->route('settings', ['gitea_error' => 'invalid_state']);
+            }
+
             return redirect()->away($frontendUrl.'/auth/gitea/callback?error=missing_code');
+        }
+
+        if ($isAccountLink) {
+            if (! $this->giteaOAuth->stageAccountLinkCode($code, $state)) {
+                return redirect()->route('settings', ['gitea_error' => 'invalid_state']);
+            }
+
+            return redirect()->route('settings', ['gitea_link_state' => $state]);
         }
 
         try {

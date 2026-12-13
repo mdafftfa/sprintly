@@ -2,6 +2,7 @@
 
 use App\Mail\PasswordResetMail;
 use App\Models\User;
+use App\Support\Jwt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
@@ -50,6 +51,56 @@ it('logs in and fetches the current user', function () {
         ->assertOk()
         ->assertJsonPath('user.id', $user->id)
         ->assertJsonPath('user.email', 'alice@agsatu.net');
+});
+
+it('reports a valid Gitea OAuth token as connected without exposing it', function () {
+    $user = User::factory()->create([
+        'gitea_oauth_access_token' => 'oauth-access-token',
+        'gitea_oauth_expires_at' => now()->addHour(),
+    ]);
+
+    $this->withToken(Jwt::sign($user))
+        ->getJson('/api/auth/me')
+        ->assertOk()
+        ->assertJsonPath('user.hasGiteaPat', false)
+        ->assertJsonPath('user.hasGiteaAccess', true)
+        ->assertJsonMissingPath('user.gitea_oauth_access_token');
+});
+
+it('reports an expired Gitea OAuth token without refresh credentials as disconnected', function () {
+    $user = User::factory()->create([
+        'gitea_oauth_access_token' => 'expired-oauth-access-token',
+        'gitea_oauth_expires_at' => now()->subMinute(),
+    ]);
+
+    $this->withToken(Jwt::sign($user))
+        ->getJson('/api/auth/me')
+        ->assertOk()
+        ->assertJsonPath('user.hasGiteaAccess', false);
+});
+
+it('removes OAuth credentials when disconnecting Gitea', function () {
+    $user = User::factory()->create([
+        'gitea_username' => 'gitea-user',
+        'gitea_oauth_id' => 'gitea-42',
+        'gitea_oauth_access_token' => 'oauth-access-token',
+        'gitea_oauth_refresh_token' => 'oauth-refresh-token',
+        'gitea_oauth_expires_at' => now()->addHour(),
+    ]);
+
+    $this->withToken(Jwt::sign($user))
+        ->deleteJson('/api/auth/gitea')
+        ->assertOk()
+        ->assertJsonPath('user.hasGiteaPat', false)
+        ->assertJsonPath('user.hasGiteaAccess', false);
+
+    expect([
+        $user->refresh()->gitea_username,
+        $user->gitea_oauth_access_token,
+        $user->gitea_oauth_refresh_token,
+        $user->gitea_oauth_expires_at,
+        $user->gitea_oauth_id,
+    ])->toBe([null, null, null, null, 'gitea-42']);
 });
 
 it('rejects invalid credentials', function () {

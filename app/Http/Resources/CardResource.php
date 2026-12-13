@@ -20,7 +20,7 @@ class CardResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
-            'listId' => $this->list_id,
+            'statusId' => $this->status_id,
             'position' => $this->position,
             'dueDate' => $this->due_date?->toJSON(),
             'priority' => $this->priority,
@@ -29,10 +29,10 @@ class CardResource extends JsonResource
             'archivedAt' => $this->archived_at?->toJSON(),
             'createdAt' => $this->created_at?->toJSON(),
             'updatedAt' => $this->updated_at?->toJSON(),
-            'list' => $this->whenLoaded('list', fn (): array => [
-                'id' => $this->list->id,
-                'title' => $this->list->title,
-                'boardId' => $this->list->board_id,
+            'status' => $this->whenLoaded('status', fn (): array => [
+                'id' => $this->status->id,
+                'title' => $this->status->title,
+                'boardId' => $this->status->board_id,
             ]),
             'labels' => CardLabelResource::collection($this->whenLoaded('labels')),
             'assignees' => CardAssigneeResource::collection($this->whenLoaded('assignees')),

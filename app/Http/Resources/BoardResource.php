@@ -30,10 +30,10 @@ class BoardResource extends JsonResource
             'createdAt' => $this->created_at?->toJSON(),
             'updatedAt' => $this->updated_at?->toJSON(),
             'labels' => LabelResource::collection($this->whenLoaded('labels')),
-            'lists' => BoardListResource::collection($this->whenLoaded('lists')),
+            'statuses' => BoardStatusResource::collection($this->whenLoaded('statuses')),
             '_count' => $this->when(
-                $this->lists_count !== null,
-                fn (): array => ['lists' => $this->lists_count],
+                $this->statuses_count !== null,
+                fn (): array => ['statuses' => $this->statuses_count],
             ),
         ];
     }

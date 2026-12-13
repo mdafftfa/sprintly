@@ -8,8 +8,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Client REST API Gitea. Semua request memakai header Authorization token
- * PAT user, sama seperti client di backend Express.
+ * Client REST API Gitea. Semua request memakai bearer token milik user.
  */
 class GiteaClient
 {
@@ -73,6 +72,28 @@ class GiteaClient
     public function listRepos(int $page = 1, int $limit = 50): ?array
     {
         return $this->request('GET', '/user/repos', query: [
+            'page' => $page,
+            'limit' => $limit,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function listOrganizations(int $page = 1, int $limit = 50): ?array
+    {
+        return $this->request('GET', '/user/orgs', query: [
+            'page' => $page,
+            'limit' => $limit,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function listOrganizationRepos(string $organization, int $page = 1, int $limit = 50): ?array
+    {
+        return $this->request('GET', '/orgs/'.rawurlencode($organization).'/repos', query: [
             'page' => $page,
             'limit' => $limit,
         ]);

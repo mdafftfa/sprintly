@@ -5,6 +5,11 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 export const TOKEN_KEY = "token";
 export const USER_KEY = "user";
 
+export function getApiRouteUrl(routeUrl: string) {
+  const apiOrigin = new URL(API_BASE_URL, window.location.origin).origin;
+  return new URL(routeUrl, apiOrigin).toString();
+}
+
 export function getStoredToken() {
   if (typeof window === "undefined") return null;
   return (

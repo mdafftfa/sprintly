@@ -46,20 +46,22 @@ export function GiteaPanel({
   const [loading, setLoading] = React.useState(false);
   const [syncing, setSyncing] = React.useState(false);
 
-  // Ambil daftar repo begitu form dibuka (butuh PAT Gitea di Settings)
+  // Repo diambil menggunakan koneksi organisasi yang dikelola Superadmin.
   React.useEffect(() => {
     if (!showLink) return;
     let active = true;
     const fetchRepos = async () => {
       setReposLoading(true);
       try {
-        const { data } = await api.get<{ repos: GiteaRepo[] }>("/gitea/repos");
+        const { data } = await api.get<{ repos: GiteaRepo[] }>("/gitea/repos", {
+          params: { cardId },
+        });
         if (active) setRepos(data.repos);
       } catch (err) {
         toast.error(
           apiErrorMessage(
             err,
-            "Gagal memuat daftar repo. Cek koneksi Gitea di Settings.",
+            "Gagal memuat repo organisasi. Minta Superadmin memeriksa koneksi Gitea.",
           ),
         );
       } finally {
@@ -70,7 +72,7 @@ export function GiteaPanel({
     return () => {
       active = false;
     };
-  }, [showLink]);
+  }, [showLink, cardId]);
 
   // Ambil daftar issue tiap kali repo yang dipilih berubah
   React.useEffect(() => {
@@ -85,7 +87,7 @@ export function GiteaPanel({
       try {
         const { data } = await api.get<{ issues: GiteaIssue[] }>(
           `/gitea/repos/${owner}/${repo}/issues`,
-          { params: { state: "open" } },
+          { params: { state: "open", cardId } },
         );
         if (active) setIssues(data.issues);
       } catch {
@@ -98,7 +100,7 @@ export function GiteaPanel({
     return () => {
       active = false;
     };
-  }, [selectedRepo, mode]);
+  }, [selectedRepo, mode, cardId]);
 
   const resetForm = () => {
     setSelectedRepo("");
@@ -238,8 +240,8 @@ export function GiteaPanel({
             </div>
           ) : repos.length === 0 ? (
             <p className="text-xs text-amber-600">
-              Tidak ada repo ditemukan. Pastikan akun Gitea sudah terhubung di
-              Settings.
+              Belum ada repo Gitea yang terhubung ke workspace ini. Minta
+              pemilik atau admin workspace menghubungkan repo terlebih dahulu.
             </p>
           ) : (
             <NativeSelect

@@ -237,7 +237,7 @@ export function CardModal({
             </h2>
           )}
           <p className="mt-1 text-xs text-slate-400">
-            di list <strong>{detail.list?.title}</strong>
+            di status <strong>{detail.status?.title}</strong>
           </p>
         </div>
         <div className="flex items-center gap-1">

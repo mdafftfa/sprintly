@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui/button";
+import { getDashboardPath } from "@/lib/dashboard-path";
 
 export function GiteaCallbackClient() {
   const { loginWithToken } = useAuth();
@@ -31,9 +32,9 @@ export function GiteaCallbackClient() {
     }
 
     loginWithToken(token)
-      .then(() => {
+      .then((user) => {
         toast.success("Berhasil masuk dengan Gitea!");
-        router.visit("/dashboard", { replace: true });
+        router.visit(getDashboardPath(user.role?.name), { replace: true });
       })
       .catch(() => {
         setError("Gagal menyelesaikan login Gitea");
@@ -44,7 +45,7 @@ export function GiteaCallbackClient() {
     <div className="flex min-h-screen items-center justify-center bg-paper p-5">
       <div className="w-full max-w-sm text-center">
         {error ? (
-          <div className="rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(23,33,28,0.04)]">
+          <div className="rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(26,10,46,0.04)]">
             <span className="mx-auto mb-4 grid size-11 place-items-center rounded-full bg-red-50 text-red-600 ring-1 ring-red-100">
               <AlertCircle size={20} />
             </span>
@@ -57,7 +58,7 @@ export function GiteaCallbackClient() {
             </Button>
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(23,33,28,0.04)]">
+          <div className="rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(26,10,46,0.04)]">
             <Loader2
               size={28}
               className="mx-auto mb-4 animate-spin text-brand-600"

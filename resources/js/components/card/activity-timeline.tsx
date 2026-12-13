@@ -15,7 +15,7 @@ const FIELD_LABELS: Record<string, string> = {
   priority: "priority",
   dueDate: "due date",
   position: "posisi",
-  listId: "list",
+  statusId: "status",
 };
 
 const ACTION_DESCRIBERS: Record<

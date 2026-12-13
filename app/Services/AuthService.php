@@ -82,6 +82,9 @@ class AuthService
         $user->update([
             'gitea_pat' => null,
             'gitea_username' => null,
+            'gitea_oauth_access_token' => null,
+            'gitea_oauth_refresh_token' => null,
+            'gitea_oauth_expires_at' => null,
         ]);
 
         return $user->refresh();

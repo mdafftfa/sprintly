@@ -3,17 +3,24 @@
 import * as React from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
+  ClipboardList,
+  FolderKanban,
+  GitBranch,
   LayoutDashboard,
   Menu,
   Settings,
+  Users,
   X,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/auth-context";
+import { getDashboardPath } from "@/lib/dashboard-path";
+import { getSettingsPath, isSettingsPath } from "@/lib/settings-path";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { TimerWidget } from "@/components/time/timer-widget";
 
 function NavLink({
@@ -33,9 +40,9 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xl font-medium transition-colors",
+        "relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[1.375rem] font-medium transition-colors",
         active
-          ? "bg-white/[0.08] text-white before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-ember"
+          ? "bg-white/[0.08] text-white before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-green-500"
           : "text-plum-100/75 hover:bg-white/[0.06] hover:text-white",
       )}
     >
@@ -46,13 +53,58 @@ function NavLink({
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth();
-  const pathname = usePage().url.split("?")[0];
+  const pageUrl = usePage().url;
+  const pathname = pageUrl.split(/[?#]/)[0];
+  const activeSection = pageUrl.split("#")[1]?.split("?")[0] ?? "";
+  const dashboardPath = getDashboardPath(user?.role?.name);
+  const settingsPath = getSettingsPath(user?.role?.name);
+  const dashboardLinks =
+    user?.role?.name === "super_admin"
+      ? [
+          {
+            label: "Ringkasan",
+            href: dashboardPath,
+            icon: <LayoutDashboard size={18} strokeWidth={1.9} />,
+          },
+          {
+            label: "Pengguna",
+            href: `${dashboardPath}#users`,
+            section: "users",
+            icon: <Users size={18} strokeWidth={1.9} />,
+          },
+          {
+            label: "Organisasi Gitea",
+            href: `${dashboardPath}#gitea-organization`,
+            section: "gitea-organization",
+            icon: <GitBranch size={18} strokeWidth={1.9} />,
+          },
+        ]
+      : user?.role?.name === "member"
+        ? [
+            {
+              label: "Tugas saya",
+              href: dashboardPath,
+              icon: <ClipboardList size={18} strokeWidth={1.9} />,
+            },
+          ]
+        : [
+            {
+              label: "Dashboard",
+              href: dashboardPath,
+              icon: <LayoutDashboard size={18} strokeWidth={1.9} />,
+            },
+            {
+              label: "Workspace",
+              href: "/admin/workspace",
+              icon: <FolderKanban size={18} strokeWidth={1.9} />,
+            },
+          ];
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-5 pt-7 pb-6">
+      <div className="flex items-center justify-between gap-2 px-5 pt-7 pb-6">
         <Link
-          href="/dashboard"
+          href={dashboardPath}
           onClick={onNavigate}
           aria-label="AGSATU, ke dashboard"
           className="flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-4 focus-visible:ring-offset-[#1a0a2e]"
@@ -64,29 +116,50 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             className="h-10 w-auto"
           />
         </Link>
+        <NotificationBell onDark align="start" />
       </div>
 
       <nav className="px-3.5" aria-label="Navigasi utama">
-        <p className="px-3.5 pb-2.5 font-mono text-[11px] text-plum-200/60">
-          Menu
-        </p>
-        <div className="space-y-1.5">
-          <NavLink
-            href="/dashboard"
-            active={pathname === "/dashboard"}
-            onNavigate={onNavigate}
-          >
-            <LayoutDashboard size={20} strokeWidth={1.9} />
-            Dashboard
-          </NavLink>
-          <NavLink
-            href="/settings"
-            active={pathname === "/settings"}
-            onNavigate={onNavigate}
-          >
-            <Settings size={20} strokeWidth={1.9} />
-            Settings
-          </NavLink>
+        <div className="space-y-6">
+          <section aria-label="Navigasi pekerjaan">
+            <p className="px-3.5 pb-2.5 text-xs font-medium text-plum-200/60">
+              {user?.role?.name === "super_admin"
+                ? "Platform"
+                : user?.role?.name === "member"
+                  ? "Pekerjaan"
+                  : "Workspace"}
+            </p>
+            <div className="space-y-1">
+              {dashboardLinks.map((item) => (
+                <NavLink
+                  key={item.label}
+                  href={item.href}
+                  active={
+                    pathname === item.href.split("#")[0] &&
+                    activeSection === (item.href.split("#")[1] ?? "")
+                  }
+                  onNavigate={onNavigate}
+                >
+                  {item.icon}
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          </section>
+
+          <section aria-label="Pengaturan akun">
+            <p className="px-3.5 pb-2.5 text-xs font-medium text-plum-200/60">
+              Akun
+            </p>
+            <NavLink
+              href={settingsPath}
+              active={isSettingsPath(pathname)}
+              onNavigate={onNavigate}
+            >
+              <Settings size={18} strokeWidth={1.9} />
+              Pengaturan
+            </NavLink>
+          </section>
         </div>
       </nav>
 
@@ -117,7 +190,8 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePage().url.split("?")[0];
+  const { user } = useAuth();
+  const dashboardPath = getDashboardPath(user?.role?.name);
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -169,22 +243,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-40 flex h-20 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:px-5 lg:hidden">
+          <Link
+            href={dashboardPath}
+            className="flex min-w-0 shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-2"
+            aria-label="AGSATU, ke dashboard"
+          >
+            <BrandLogo
+              variant="horizontal"
+              tone="light"
+              priority
+              className="h-11 w-auto"
+            />
+          </Link>
+
+          <div className="ml-auto flex items-center gap-1.5">
+            <div className="hidden sm:block lg:hidden">
+              <TimerWidget />
+            </div>
+            <NotificationBell />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileOpen(true)}
+              className="size-12 text-slate-500 hover:bg-secondary hover:text-slate-900 lg:hidden"
+              title="Buka menu"
+              aria-label="Buka menu"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav"
+            >
+              <Menu className="size-8" />
+            </Button>
+          </div>
+        </header>
+
         <main
           className="min-h-0 flex-1 overflow-auto"
         >
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            onClick={() => setMobileOpen(true)}
-            className="fixed right-5 bottom-5 z-40 size-12 rounded-full shadow-lg lg:hidden"
-            title="Buka menu"
-            aria-label="Buka menu"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav"
-          >
-            <Menu className="size-6" />
-          </Button>
           {children}
         </main>
       </div>

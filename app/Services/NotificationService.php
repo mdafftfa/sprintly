@@ -98,7 +98,7 @@ class NotificationService
         }
 
         $card = Card::query()
-            ->with(['list:id,title,board_id', 'list.board:id,title'])
+            ->with(['status:id,title,board_id', 'status.board:id,title'])
             ->find($cardId);
 
         if ($card === null) {
@@ -112,8 +112,8 @@ class NotificationService
             'message' => sprintf(
                 '%s menugaskanmu di %s · %s',
                 $this->actorName($actorId),
-                $card->list?->board?->title ?? 'Board',
-                $card->list?->title ?? 'Kolom',
+                $card->status?->board?->title ?? 'Board',
+                $card->status?->title ?? 'Kolom',
             ),
         ]);
 
@@ -124,8 +124,8 @@ class NotificationService
     {
         $card = Card::query()
             ->with([
-                'list:id,title,board_id',
-                'list.board:id,title',
+                'status:id,title,board_id',
+                'status.board:id,title',
                 'assignees:card_id,user_id',
             ])
             ->find($cardId);

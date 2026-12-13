@@ -18,7 +18,7 @@ export default function RegisterPage() {
       title="Daftar ke Sprintly"
       subtitle="Gunakan akun Gitea untuk membuat akun Sprintly. Nama, username, dan foto profil akan diambil dari Gitea."
     >
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_10px_30px_-24px_rgba(23,33,28,0.35)]">
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]">
         <Button type="button" onClick={startGiteaSignup} className="w-full">
           <GitBranch size={15} /> Daftar dengan Gitea
         </Button>

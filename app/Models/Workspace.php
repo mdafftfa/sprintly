@@ -8,7 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'description', 'owner_id', 'gitea_repo_owner', 'gitea_repo_name'])]
+#[Fillable([
+    'name',
+    'description',
+    'owner_id',
+    'gitea_repo_owner',
+    'gitea_repo_name',
+    'gitea_repo_url',
+    'gitea_repo_avatar_url',
+])]
 class Workspace extends Model
 {
     use HasCuid;

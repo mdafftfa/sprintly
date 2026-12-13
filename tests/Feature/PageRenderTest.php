@@ -17,6 +17,44 @@ it('renders the inertia pages', function (string $uri, string $component) {
     ['/settings', 'settings'],
 ]);
 
+it('renders the dashboard page for each dedicated role route', function () {
+    $this->withoutVite();
+
+    foreach ([
+        '/superadmin/dashboard',
+        '/admin/dashboard',
+        '/member/dashboard',
+    ] as $uri) {
+        $this->get($uri)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('dashboard'));
+    }
+});
+
+it('renders the settings page for each dedicated role route', function () {
+    $this->withoutVite();
+
+    foreach ([
+        '/superadmin/settings',
+        '/admin/settings',
+        '/member/settings',
+    ] as $uri) {
+        $this->get($uri)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('settings'));
+    }
+});
+
+it('redirects short role paths to their dashboard routes', function () {
+    foreach ([
+        '/superadmin' => '/superadmin/dashboard',
+        '/admin' => '/admin/dashboard',
+        '/member' => '/member/dashboard',
+    ] as $path => $dashboardPath) {
+        $this->get($path)->assertRedirect($dashboardPath);
+    }
+});
+
 it('passes the route parameter to the board page', function () {
     $this->withoutVite();
 
