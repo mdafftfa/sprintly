@@ -72,6 +72,9 @@ class DocService
         return $doc;
     }
 
+    /**
+     * @param  array{title?: string|null, content?: string|null, parentId?: string|null}  $data
+     */
     public function create(User $user, string $workspaceId, array $data): Doc
     {
         $this->permissions->requireMembership($user, $workspaceId);
@@ -100,6 +103,9 @@ class DocService
         ]);
     }
 
+    /**
+     * @param  array{title?: string|null, content?: string|null, parentId?: string|null, position?: int|null}  $data
+     */
     public function update(User $user, string $docId, array $data): Doc
     {
         $doc = Doc::find($docId);
