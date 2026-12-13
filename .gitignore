@@ -14,8 +14,11 @@
 .env
 .env.backup
 .env.production
-.phpactor.json
-.phpunit.result.cache
+/.phpactor.json
+/.phpunit.result.cache
+/_ide_helper.php
+/_ide_helper_models.php
+/.phpstorm.meta.php
 Homestead.json
 Homestead.yaml
 npm-debug.log

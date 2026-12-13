@@ -26,11 +26,17 @@ class BoardStatus extends Model
         return $this->belongsTo(Board::class);
     }
 
+    /**
+     * @return HasMany<Card, $this>
+     */
     public function cards(): HasMany
     {
         return $this->hasMany(Card::class, 'status_id');
     }
 
+    /**
+     * @return HasMany<StatusChecklistItem, $this>
+     */
     public function checklistItems(): HasMany
     {
         return $this->hasMany(StatusChecklistItem::class, 'status_id');
