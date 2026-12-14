@@ -6,7 +6,7 @@ use App\Exceptions\ApiException;
 use App\Models\GiteaSetting;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -130,7 +130,11 @@ class GiteaOAuthService
             throw new RuntimeException('Gitea OAuth refresh tidak mengembalikan access token');
         }
 
-        $credentials = $this->oauthCredentials($tokenData);
+        $credentials = $this->oauthCredentials([
+            'access_token' => $accessToken,
+            'refresh_token' => $tokenData['refresh_token'] ?? null,
+            'expires_in' => $tokenData['expires_in'] ?? null,
+        ]);
         $setting->forceFill([
             ...$credentials,
             'gitea_oauth_refresh_token' => $credentials['gitea_oauth_refresh_token'] ?? $refreshToken,
@@ -204,7 +208,11 @@ class GiteaOAuthService
             throw new RuntimeException('Gitea OAuth tidak mengembalikan access token');
         }
 
-        return $tokenData;
+        return [
+            'access_token' => $accessToken,
+            'refresh_token' => $tokenData['refresh_token'] ?? null,
+            'expires_in' => $tokenData['expires_in'] ?? null,
+        ];
     }
 
     /**
@@ -212,7 +220,7 @@ class GiteaOAuthService
      * @return array{
      *     gitea_oauth_access_token: string,
      *     gitea_oauth_refresh_token: ?string,
-     *     gitea_oauth_expires_at: Carbon|null
+     *     gitea_oauth_expires_at: CarbonImmutable|null
      * }
      */
     private function oauthCredentials(array $tokenData): array
@@ -294,6 +302,10 @@ class GiteaOAuthService
         $user = User::where('gitea_oauth_id', $giteaOAuthId)->first();
 
         if ($user !== null) {
+            if (! $user->is_active) {
+                throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
+            }
+
             $user->update($profileAttributes);
 
             return $user->refresh();
@@ -305,6 +317,10 @@ class GiteaOAuthService
             $existingByEmail = User::where('email', $email)->first();
 
             if ($existingByEmail !== null) {
+                if (! $existingByEmail->is_active) {
+                    throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
+                }
+
                 $existingByEmail->update([
                     'gitea_oauth_id' => $giteaOAuthId,
                     ...$profileAttributes,

@@ -14,10 +14,15 @@ Route::redirect('/superadmin', '/superadmin/dashboard')->name('role.superadmin.l
 Route::redirect('/admin', '/admin/dashboard')->name('role.admin.legacy');
 Route::redirect('/member', '/member/dashboard')->name('role.member.legacy');
 Route::inertia('/superadmin/dashboard', 'dashboard')->name('role.superadmin');
+Route::inertia('/superadmin/workspace', 'dashboard')->name('role.superadmin.workspace');
+Route::inertia('/superadmin/users', 'super-admin-users')->name('role.superadmin.users');
 Route::inertia('/admin/dashboard', 'dashboard')->name('role.admin');
 Route::inertia('/admin/workspace', 'dashboard')->name('role.admin.workspace');
 Route::inertia('/member/dashboard', 'dashboard')->name('role.member');
+Route::inertia('/member/workspace', 'dashboard')->name('role.member.workspace');
 Route::inertia('/settings', 'settings')->name('settings');
+Route::inertia('/notifications', 'notifications')->name('notifications');
+Route::inertia('/audit-log', 'audit-log')->name('audit-log');
 Route::inertia('/superadmin/settings', 'settings')->name('role-settings.superadmin');
 Route::inertia('/admin/settings', 'settings')->name('role-settings.admin');
 Route::inertia('/member/settings', 'settings')->name('role-settings.member');
@@ -26,13 +31,13 @@ Route::get('/board/{boardId}', fn (string $boardId) => Inertia::render('board', 
     'boardId' => $boardId,
 ]))->name('board');
 
+Route::get('/card/{cardId}', fn (string $cardId) => Inertia::render('card', [
+    'cardId' => $cardId,
+]))->name('card');
+
 Route::get('/wiki/{workspaceId}', fn (string $workspaceId) => Inertia::render('wiki', [
     'workspaceId' => $workspaceId,
 ]))->name('wiki');
-
-Route::get('/workspace/{workspaceId}/members', fn (string $workspaceId) => Inertia::render('workspace-members', [
-    'workspaceId' => $workspaceId,
-]))->name('workspace.members');
 
 Route::get('/workspace/{workspaceId}/archive', fn (string $workspaceId) => Inertia::render('workspace-archive', [
     'workspaceId' => $workspaceId,

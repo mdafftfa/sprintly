@@ -2,8 +2,10 @@
 
 use App\Exceptions\ApiException;
 use App\Http\Middleware\AuthenticateJwt;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimitRequests;
+use App\Http\Middleware\LogSlowRequests;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -22,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(LogSlowRequests::class);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -29,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'jwt' => AuthenticateJwt::class,
+            'superadmin' => EnsureSuperAdmin::class,
             'api.limit' => LimitRequests::class,
         ]);
     })

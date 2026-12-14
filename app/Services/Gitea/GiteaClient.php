@@ -57,7 +57,7 @@ class GiteaClient
      */
     public function listIssues(string $owner, string $repo, string $state = 'open', int $page = 1, int $limit = 30): ?array
     {
-        return $this->request('GET', "/repos/{$owner}/{$repo}/issues", query: [
+        return $this->listRequest('GET', "/repos/{$owner}/{$repo}/issues", query: [
             'state' => $state,
             'page' => $page,
             'limit' => $limit,
@@ -71,7 +71,7 @@ class GiteaClient
      */
     public function listRepos(int $page = 1, int $limit = 50): ?array
     {
-        return $this->request('GET', '/user/repos', query: [
+        return $this->listRequest('GET', '/user/repos', query: [
             'page' => $page,
             'limit' => $limit,
         ]);
@@ -82,7 +82,7 @@ class GiteaClient
      */
     public function listOrganizations(int $page = 1, int $limit = 50): ?array
     {
-        return $this->request('GET', '/user/orgs', query: [
+        return $this->listRequest('GET', '/user/orgs', query: [
             'page' => $page,
             'limit' => $limit,
         ]);
@@ -93,7 +93,7 @@ class GiteaClient
      */
     public function listOrganizationRepos(string $organization, int $page = 1, int $limit = 50): ?array
     {
-        return $this->request('GET', '/orgs/'.rawurlencode($organization).'/repos', query: [
+        return $this->listRequest('GET', '/orgs/'.rawurlencode($organization).'/repos', query: [
             'page' => $page,
             'limit' => $limit,
         ]);
@@ -104,19 +104,30 @@ class GiteaClient
      */
     public function listBranches(string $owner, string $repo): ?array
     {
-        return $this->request('GET', "/repos/{$owner}/{$repo}/branches");
+        return $this->listRequest('GET', "/repos/{$owner}/{$repo}/branches");
     }
 
     /**
      * @return array<int, array<string, mixed>>|null
      */
-    public function listCommits(string $owner, string $repo, string $branch = 'main', int $limit = 10, int $page = 1): ?array
+    public function listCommits(string $owner, string $repo, ?string $branch = null, int $limit = 10, int $page = 1): ?array
     {
-        return $this->request('GET', "/repos/{$owner}/{$repo}/commits", query: [
-            'sha' => $branch,
+        return $this->listRequest('GET', "/repos/{$owner}/{$repo}/commits", query: [
+            'sha' => $branch ?? $this->defaultBranch($owner, $repo),
             'limit' => $limit,
             'page' => $page,
         ]);
+    }
+
+    /**
+     * Branch default repo di Gitea (bisa main/master/ lainnya).
+     */
+    public function defaultBranch(string $owner, string $repo): string
+    {
+        $repository = $this->getRepo($owner, $repo);
+        $branch = $repository['default_branch'] ?? null;
+
+        return is_string($branch) && $branch !== '' ? $branch : 'main';
     }
 
     /**
@@ -124,7 +135,49 @@ class GiteaClient
      */
     public function listPullRequests(string $owner, string $repo, string $state = 'open'): ?array
     {
-        return $this->request('GET', "/repos/{$owner}/{$repo}/pulls", query: ['state' => $state]);
+        return $this->listRequest('GET', "/repos/{$owner}/{$repo}/pulls", query: ['state' => $state]);
+    }
+
+    /**
+     * Pull request tertentu; null bila issue bukan PR (404).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getPullRequest(string $owner, string $repo, int $index): ?array
+    {
+        try {
+            return $this->request('GET', "/repos/{$owner}/{$repo}/pulls/{$index}");
+        } catch (RuntimeException) {
+            return null;
+        }
+    }
+
+    /**
+     * Status commit/CI untuk satu ref (mis. head SHA PR).
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function listCommitStatuses(string $owner, string $repo, string $ref): ?array
+    {
+        try {
+            return $this->listRequest('GET', "/repos/{$owner}/{$repo}/commits/{$ref}/statuses");
+        } catch (RuntimeException) {
+            return null;
+        }
+    }
+
+    /**
+     * Review sebuah pull request (APPROVED / REQUEST_CHANGES / COMMENT / PENDING).
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function listPullRequestReviews(string $owner, string $repo, int $index): ?array
+    {
+        try {
+            return $this->listRequest('GET', "/repos/{$owner}/{$repo}/pulls/{$index}/reviews");
+        } catch (RuntimeException) {
+            return null;
+        }
     }
 
     /**
@@ -141,7 +194,7 @@ class GiteaClient
      */
     public function listWebhooks(string $owner, string $repo): ?array
     {
-        return $this->request('GET', "/repos/{$owner}/{$repo}/hooks");
+        return $this->listRequest('GET', "/repos/{$owner}/{$repo}/hooks");
     }
 
     /**
@@ -160,6 +213,34 @@ class GiteaClient
             'events' => $data['events'] ?? ['issues', 'issue_comment', 'pull_request', 'push'],
             'active' => true,
         ]);
+    }
+
+    /**
+     * Endpoint daftar Gitea mengembalikan array JSON (list of object).
+     * Normalisasi agar bernilai list berisi map string=>mixed.
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>>|null
+     */
+    private function listRequest(string $method, string $path, array $payload = [], array $query = []): ?array
+    {
+        $result = $this->request($method, $path, $payload, $query);
+
+        if ($result === null) {
+            return null;
+        }
+
+        $items = [];
+
+        foreach ($result as $item) {
+            if (is_array($item)) {
+                /** @var array<string, mixed> $item */
+                $items[] = $item;
+            }
+        }
+
+        return $items;
     }
 
     /**

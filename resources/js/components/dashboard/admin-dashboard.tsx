@@ -15,6 +15,8 @@ import { toast } from "sonner";
 import api, { apiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
 import { PageContainer, PageHeader } from "@/components/layout/page-container";
+import { EmptyState } from "@/components/layout/empty-state";
+import { SectionCard } from "@/components/layout/section-card";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -183,7 +185,8 @@ export function AdminDashboard() {
             {data.boards.length === 0 ? (
               <EmptyState
                 icon={LayoutGrid}
-                text="Belum ada board. Buat board dari halaman Workspace."
+                title="Belum ada board"
+                description="Buat board dari halaman Workspace."
               />
             ) : (
               <div className="divide-y divide-border/70">
@@ -227,7 +230,11 @@ export function AdminDashboard() {
         <aside className="min-w-0">
           <SectionCard title="Tim" icon={Users} count={data.members.length}>
             {data.members.length === 0 ? (
-              <EmptyState icon={Users} text="Belum ada anggota di workspace." />
+              <EmptyState
+                icon={Users}
+                title="Belum ada anggota"
+                description="Anggota workspace akan tampil di sini."
+              />
             ) : (
               <ul className="divide-y divide-border/70">
                 {data.members.map((member) => (
@@ -281,7 +288,8 @@ function WorkspaceSection({ workspaces }: { workspaces: WorkspaceRow[] }) {
       {workspaces.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
-          text="Belum ada workspace. Workspace dibuat otomatis dari repo Gitea."
+          title="Belum ada workspace"
+          description="Workspace dibuat otomatis dari repo Gitea."
         />
       ) : (
         <div className="overflow-x-auto">
@@ -378,53 +386,6 @@ function WorkspaceSection({ workspaces }: { workspaces: WorkspaceRow[] }) {
   );
 }
 
-function SectionCard({
-  title,
-  icon: Icon,
-  count,
-  action,
-  children,
-}: {
-  title: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-  count: number;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]">
-      <header className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 ring-1 ring-brand-100">
-            <Icon size={16} />
-          </span>
-          <h2 className="truncate font-display text-[15px] font-semibold tracking-tight text-slate-900">
-            {title}
-          </h2>
-          <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
-            {count}
-          </span>
-        </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
-      </header>
-      {children}
-    </section>
-  );
-}
 
-function EmptyState({
-  icon: Icon,
-  text,
-}: {
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-  text: string;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2.5 px-5 py-12 text-center">
-      <span className="grid size-10 place-items-center rounded-full bg-secondary text-slate-400">
-        <Icon size={18} />
-      </span>
-      <p className="max-w-xs text-sm leading-6 text-slate-500">{text}</p>
-    </div>
-  );
-}
+
+

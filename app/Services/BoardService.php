@@ -17,7 +17,14 @@ class BoardService
      *
      * @var array<int, string>
      */
-    private const DEFAULT_STATUSES = ['To Do', 'In Progress', 'Review', 'Done'];
+    public const DEFAULT_STATUSES = ['To Do', 'In Progress', 'Review / Testing', 'Done'];
+
+    /**
+     * Judul board yang otomatis dibuat saat workspace baru hasil sync Gitea.
+     */
+    public const DEFAULT_BOARD_TITLE = 'Sprint 1';
+
+    public const DEFAULT_BOARD_COLOR = '#3b82f6';
 
     public function __construct(private readonly PermissionService $permissions) {}
 
@@ -77,6 +84,7 @@ class BoardService
                     ->orderBy('position')
                     ->withCount(['comments', 'giteaLinks']),
                 'statuses.cards.labels.label',
+                'statuses.cards.creator:id,name,avatar_url',
                 'statuses.cards.assignees.user:id,name,avatar_url',
                 'statuses.cards.checklistItems',
             ])

@@ -7,7 +7,9 @@ import {
   ExternalLink,
   GitBranch,
   LogOut,
+  ShieldCheck,
   Unlink,
+  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -20,17 +22,19 @@ import {
   superAdminGiteaStatus,
 } from "@/actions/App/Http/Controllers/Api/DashboardController";
 import api, { apiErrorMessage, getApiRouteUrl } from "@/lib/api";
+import { SuperAdminGiteaOrganizations } from "@/components/settings/superadmin-gitea-organizations";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getSettingsPath } from "@/lib/settings-path";
 import { useAuth } from "@/contexts/auth-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { UserAvatar } from "@/components/ui/avatar";
 import {
   PageContainer,
   PageHeader,
 } from "@/components/layout/page-container";
+import { SectionCard } from "@/components/layout/section-card";
 import type { User } from "@/types";
 
 const roleSettingsInfo = {
@@ -163,28 +167,26 @@ export default function SettingsPage() {
         description={roleInfo.description}
       />
 
-      <RoleSettingsPanel
-        accessTitle={roleInfo.accessTitle}
-        accessDescription={roleInfo.accessDescription}
-        areas={roleInfo.areas}
-        roleLabel={user.role?.label ?? "Member"}
-        tone={roleInfo.tone}
-      />
+      <div className="space-y-5">
+        <RoleSettingsPanel
+          accessTitle={roleInfo.accessTitle}
+          accessDescription={roleInfo.accessDescription}
+          areas={roleInfo.areas}
+          roleLabel={user.role?.label ?? "Member"}
+        />
 
-      <div className="max-w-3xl">
         {user.role?.name === "super_admin" && (
-          <SuperAdminGiteaSetting refreshKey={giteaRefreshKey} />
+          <>
+            <SuperAdminGiteaSetting refreshKey={giteaRefreshKey} />
+            <SuperAdminGiteaOrganizations refreshKey={giteaRefreshKey} />
+          </>
         )}
-        <Card className="gap-0 overflow-hidden p-0">
-          <div className="border-b border-border/70 px-5 py-4">
-            <h2 className="font-display text-[15px] font-semibold text-slate-900">
-              Profil
-            </h2>
-            <p className="mt-1 text-[13px] text-slate-500">
-              Foto profil mengikuti akun Gitea.
-            </p>
-          </div>
 
+        <SectionCard
+          title="Profil"
+          description="Foto profil mengikuti akun Gitea."
+          icon={UserRound}
+        >
           <div className="space-y-5 p-5">
             <div className="flex items-center gap-4">
               <UserAvatar name={user?.name} src={user?.avatarUrl} size="xl" />
@@ -210,7 +212,7 @@ export default function SettingsPage() {
             </dl>
 
             <p className="text-xs leading-5 text-slate-400">
-              Nama dan email dikelola lewat akun AGSATU, bukan dari halaman ini.
+              Nama dan email dikelola lewat akun Gitea, bukan dari halaman ini.
             </p>
 
             <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -232,7 +234,7 @@ export default function SettingsPage() {
               </Button>
             </div>
           </div>
-        </Card>
+        </SectionCard>
       </div>
     </PageContainer>
   );
@@ -240,6 +242,7 @@ export default function SettingsPage() {
 
 function SuperAdminGiteaSetting({ refreshKey }: { refreshKey: number }) {
   const { updateUser } = useAuth();
+  const confirm = useConfirm();
   const [connected, setConnected] = React.useState(false);
   const [giteaUsername, setGiteaUsername] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -282,7 +285,14 @@ function SuperAdminGiteaSetting({ refreshKey }: { refreshKey: number }) {
   };
 
   const disconnect = async () => {
-    if (!confirm("Putuskan akun Gitea bersama untuk seluruh platform?")) {
+    if (
+      !(await confirm({
+        title: "Putuskan akun Gitea bersama?",
+        description:
+          "Akun Gitea bersama akan diputuskan untuk seluruh platform. Integrasi Gitea berhenti sampai akun dihubungkan lagi.",
+        confirmLabel: "Putuskan akun",
+      }))
+    ) {
       return;
     }
 
@@ -303,33 +313,21 @@ function SuperAdminGiteaSetting({ refreshKey }: { refreshKey: number }) {
   };
 
   return (
-    <Card className="mb-5 gap-0 overflow-hidden p-0">
-      <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
-            <GitBranch size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="font-display text-[15px] font-semibold text-slate-900">
-              Akun Gitea organisasi
-            </h2>
-            <p className="mt-1 max-w-lg text-[13px] leading-5 text-slate-500">
-              Koneksi ini dipakai Sprintly untuk mengambil repo organisasi.
-              Akses pengelolaan workspace tetap mengikuti role di Sprintly.
-            </p>
-            {connected && giteaUsername && (
-              <p className="mt-2 text-sm font-medium text-brand-800">
-                @{giteaUsername}
-              </p>
-            )}
-          </div>
-        </div>
-
+    <SectionCard
+      title="Akun Gitea organisasi"
+      description="Koneksi ini dipakai Sprintly untuk mengambil repo organisasi. Akses pengelolaan workspace tetap mengikuti role di Sprintly."
+      icon={GitBranch}
+      action={
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
           {loading ? (
             <span className="text-sm text-slate-500">Memeriksa koneksi...</span>
           ) : connected ? (
             <>
+              {giteaUsername ? (
+                <span className="font-mono text-xs text-brand-800">
+                  @{giteaUsername}
+                </span>
+              ) : null}
               <Badge color="green">
                 <CheckCircle2 size={11} /> Terhubung
               </Badge>
@@ -355,8 +353,8 @@ function SuperAdminGiteaSetting({ refreshKey }: { refreshKey: number }) {
             </Button>
           )}
         </div>
-      </div>
-    </Card>
+      }
+    />
   );
 }
 
@@ -365,57 +363,29 @@ function RoleSettingsPanel({
   accessDescription,
   areas,
   roleLabel,
-  tone,
 }: {
   accessTitle: string;
   accessDescription: string;
   areas: readonly string[];
   roleLabel: string;
-  tone: "superadmin" | "admin" | "member";
 }) {
-  const panelClass =
-    tone === "superadmin"
-      ? "border-[#1a0a2e] bg-[#1a0a2e] text-white"
-      : tone === "admin"
-        ? "border-brand-100 bg-brand-50 text-brand-950"
-        : "border-border bg-card text-slate-900";
-  const descriptionClass =
-    tone === "superadmin" ? "text-white/75" : "text-slate-600";
-  const tagClass =
-    tone === "superadmin"
-      ? "border-white/15 bg-white/10 text-white"
-      : tone === "admin"
-        ? "border-brand-200 bg-white/70 text-brand-900"
-        : "border-border bg-paper text-slate-600";
-
   return (
-    <section
-      aria-label={accessTitle}
-      className={`mb-6 rounded-2xl border p-5 sm:p-6 ${panelClass}`}
+    <SectionCard
+      title={accessTitle}
+      description={accessDescription}
+      icon={ShieldCheck}
+      action={<Badge color="purple">{roleLabel}</Badge>}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-semibold">{accessTitle}</h2>
-            <Badge color={tone === "superadmin" ? "slate" : tone === "admin" ? "green" : "blue"}>
-              {roleLabel}
-            </Badge>
-          </div>
-          <p className={`mt-2 max-w-2xl text-sm leading-6 ${descriptionClass}`}>
-            {accessDescription}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 sm:justify-end">
-          {areas.map((area) => (
-            <span
-              key={area}
-              className={`rounded-full border px-3 py-1 text-xs font-medium ${tagClass}`}
-            >
-              {area}
-            </span>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2 p-4 sm:p-5">
+        {areas.map((area) => (
+          <span
+            key={area}
+            className="rounded-full border border-brand-100 bg-brand-50/70 px-3 py-1 text-xs font-medium text-brand-800"
+          >
+            {area}
+          </span>
+        ))}
       </div>
-    </section>
+    </SectionCard>
   );
 }

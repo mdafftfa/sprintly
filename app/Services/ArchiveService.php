@@ -45,10 +45,10 @@ class ArchiveService
                 'title' => $card->title,
                 'archivedAt' => $card->archived_at?->toJSON(),
                 'status' => [
-                    'title' => $card->status?->title,
+                    'title' => $card->status->title,
                     'board' => [
-                        'id' => $card->status?->board?->id,
-                        'title' => $card->status?->board?->title,
+                        'id' => $card->status->board->id,
+                        'title' => $card->status->board->title,
                     ],
                 ],
             ])

@@ -118,13 +118,16 @@ class DashboardController extends Controller
         abort_unless($this->gitea->hasSharedAccount(), 409, 'Akun Gitea Superadmin belum terhubung.');
 
         $availableOrganizations = $this->gitea->listSharedOrganizations();
-        $selectedOrganizations = collect($data['organizations'])->map(function (string $login) use ($availableOrganizations): ?string {
-            $organization = collect($availableOrganizations)->first(
-                fn (array $available): bool => strcasecmp($available['login'], $login) === 0,
-            );
+        $requestedOrganizations = $data['organizations'];
+        $selectedOrganizations = collect(is_array($requestedOrganizations) ? $requestedOrganizations : [])
+            ->filter(fn ($login): bool => is_string($login))
+            ->map(function (string $login) use ($availableOrganizations): ?string {
+                $organization = collect($availableOrganizations)->first(
+                    fn (array $available): bool => strcasecmp($available['login'], $login) === 0,
+                );
 
-            return $organization['login'] ?? null;
-        });
+                return $organization['login'] ?? null;
+            });
 
         if ($selectedOrganizations->contains(null)) {
             return response()->json([
@@ -183,9 +186,13 @@ class DashboardController extends Controller
             'Member access required',
         );
 
-        $assignedCards = Card::query()
+        $myCards = Card::query()
             ->active()
-            ->whereHas('assignees', fn (Builder $query): Builder => $query->where('user_id', $user->id))
+            ->where(function (Builder $query) use ($user): void {
+                $query
+                    ->whereHas('assignees', fn (Builder $assigneeQuery): Builder => $assigneeQuery->where('user_id', $user->id))
+                    ->orWhere('created_by_id', $user->id);
+            })
             ->whereHas('status.board', fn (Builder $query): Builder => $query->whereNull('archived_at'))
             ->whereHas('status.board.workspace', function (Builder $query) use ($user): void {
                 $query->where(function (Builder $workspaceQuery) use ($user): void {
@@ -198,7 +205,7 @@ class DashboardController extends Controller
                 });
             });
 
-        $tasks = (clone $assignedCards)
+        $tasks = (clone $myCards)
             ->where('is_done', false)
             ->with([
                 'status:id,title,board_id',
@@ -207,16 +214,16 @@ class DashboardController extends Controller
             ])
             ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
             ->orderBy('due_date')
-            ->orderBy('title')
+            ->orderByDesc('created_at')
             ->limit(8)
             ->get();
 
         return response()->json([
             'stats' => [
-                'total' => (clone $assignedCards)->count(),
-                'open' => (clone $assignedCards)->where('is_done', false)->count(),
-                'completed' => (clone $assignedCards)->where('is_done', true)->count(),
-                'overdue' => (clone $assignedCards)
+                'total' => (clone $myCards)->count(),
+                'open' => (clone $myCards)->where('is_done', false)->count(),
+                'completed' => (clone $myCards)->where('is_done', true)->count(),
+                'overdue' => (clone $myCards)
                     ->where('is_done', false)
                     ->whereDate('due_date', '<', today()->toDateString())
                     ->count(),
@@ -281,7 +288,7 @@ class DashboardController extends Controller
                     'id' => $board->id,
                     'title' => $board->title,
                     'workspaceId' => $board->workspace_id,
-                    'workspaceName' => $board->workspace?->name,
+                    'workspaceName' => $board->workspace->name,
                     'statuses' => (int) $board->getAttribute('statuses_count'),
                 ])
                 ->values(),

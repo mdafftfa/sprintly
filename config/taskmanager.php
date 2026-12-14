@@ -16,6 +16,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Monitoring
+    |--------------------------------------------------------------------------
+    |
+    | Request yang lebih lambat dari ambang ini dicatat ke log (ms).
+    | Set 0 untuk mematikan.
+    |
+    */
+
+    'slow_request_ms' => (int) env('SLOW_REQUEST_MS', 1500),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Retensi Arsip
+    |--------------------------------------------------------------------------
+    |
+    | Board/card yang diarsipkan lebih lama dari ini dihapus permanen oleh
+    | command app:prune-archives (jadwal harian 03:30). Satuan: hari.
+    |
+    */
+
+    'archive_retention_days' => (int) env('ARCHIVE_RETENTION_DAYS', 90),
+
+    /*
+    |--------------------------------------------------------------------------
     | JWT
     |--------------------------------------------------------------------------
     |

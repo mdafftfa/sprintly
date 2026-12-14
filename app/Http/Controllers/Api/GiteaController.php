@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Gitea\LinkGiteaIssueRequest;
-use App\Http\Resources\CardResource;
 use App\Http\Resources\GiteaLinkResource;
 use App\Http\Resources\GiteaPushEventResource;
 use App\Models\GiteaSetting;
@@ -22,7 +21,7 @@ class GiteaController extends Controller
         $result = $this->gitea->linkCardToIssue(
             $request->user(),
             $cardId,
-            $request->validated(),
+            $request->payload(),
         );
 
         return response()->json([
@@ -154,29 +153,6 @@ class GiteaController extends Controller
     public function boardBranches(Request $request, string $boardId): JsonResponse
     {
         return response()->json($this->gitea->listBoardBranches($request->user(), $boardId));
-    }
-
-    public function importableIssues(Request $request, string $boardId): JsonResponse
-    {
-        return response()->json($this->gitea->listImportableIssues($request->user(), $boardId));
-    }
-
-    public function import(Request $request, string $boardId): JsonResponse
-    {
-        $data = $request->validate([
-            'statusId' => ['required', 'string', 'regex:/^c[a-z0-9]{24}$/'],
-            'issueNumbers' => ['required', 'array', 'min:1'],
-            'issueNumbers.*' => ['integer'],
-        ]);
-
-        $cards = $this->gitea->importIssuesAsCards(
-            $request->user(),
-            $boardId,
-            $data['statusId'],
-            $data['issueNumbers'],
-        );
-
-        return response()->json(['cards' => CardResource::collection($cards)], 201);
     }
 
     public function pushEvents(Request $request, string $boardId): JsonResponse

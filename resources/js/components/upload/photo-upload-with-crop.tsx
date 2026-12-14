@@ -5,6 +5,7 @@ import { Camera, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ImageCropModal } from "@/components/upload/image-crop-modal";
@@ -24,6 +25,7 @@ export function PhotoUploadWithCrop({
   const [showCropModal, setShowCropModal] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
+  const confirm = useConfirm();
 
   const handlePickFile = () => fileInputRef.current?.click();
 
@@ -73,7 +75,14 @@ export function PhotoUploadWithCrop({
   };
 
   const handleRemove = async () => {
-    if (!confirm("Hapus foto profil?")) return;
+    if (
+      !(await confirm({
+        title: "Hapus foto profil?",
+        description: "Foto profil akan dikembalikan ke avatar default.",
+        confirmLabel: "Hapus foto",
+      }))
+    )
+      return;
     setRemoving(true);
     try {
       const { data } = await api.delete<{ user: User }>("/auth/avatar");

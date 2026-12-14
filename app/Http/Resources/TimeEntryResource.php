@@ -35,11 +35,11 @@ class TimeEntryResource extends JsonResource
             'card' => $this->whenLoaded('card', fn (): array => [
                 'id' => $this->card->id,
                 'title' => $this->card->title,
-                'status' => $this->card->relationLoaded('status') && $this->card->status !== null
+                'status' => $this->card->relationLoaded('status')
                     ? [
                         'id' => $this->card->status->id,
                         'title' => $this->card->status->title,
-                        'board' => $this->card->status->relationLoaded('board') && $this->card->status->board !== null
+                        'board' => $this->card->status->relationLoaded('board')
                             ? [
                                 'id' => $this->card->status->board->id,
                                 'title' => $this->card->status->board->title,

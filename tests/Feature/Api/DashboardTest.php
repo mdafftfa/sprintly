@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Board;
 use App\Models\Card;
 use App\Models\GiteaSetting;
 use App\Models\Role;
@@ -37,10 +38,8 @@ function provisionDashboardBoard(TestCase $test, User $owner): array
         'color' => '#3b82f6',
     ])->assertCreated()->json('board.id');
 
-    $statusId = $test->postJson('/api/statuses', [
-        'boardId' => $boardId,
-        'title' => 'To Do',
-    ])->assertCreated()->json('status.id');
+    $statusId = Board::query()->findOrFail($boardId)
+        ->statuses()->orderBy('position')->firstOrFail()->id;
 
     $cardId = $test->postJson('/api/cards', [
         'statusId' => $statusId,
@@ -241,8 +240,8 @@ it('lets superadmins select an organization and loads all its repositories', fun
         ->assertJsonPath('selectedOrganizations.0', 'yakuzaa')
         ->assertJsonPath('selectedOrganizations.1', 'agsatu')
         ->assertJsonCount(52, 'repositories')
-        ->assertJsonPath('repositories.0.fullName', 'agsatu/sprintly')
-        ->assertJsonPath('repositories.51.fullName', 'yakuzaa/repo-51')
+        ->assertJsonPath('repositories.0.fullName', 'yakuzaa/repo-1')
+        ->assertJsonPath('repositories.51.fullName', 'agsatu/sprintly')
         ->assertJsonPath('repositories.51.private', true);
 
     Http::assertSent(fn (ClientRequest $request): bool => str_contains(
@@ -376,7 +375,9 @@ it('scopes Gitea repository access to workspace permissions', function () {
 
     $this->withToken(Jwt::sign($member))
         ->getJson("/api/gitea/repos?workspaceId={$board['workspaceId']}")
-        ->assertForbidden();
+        ->assertOk()
+        ->assertJsonPath('connected', true)
+        ->assertJsonPath('organization', 'agsatu');
 
     $this->withToken(Jwt::sign($member))
         ->getJson("/api/gitea/repos?cardId={$board['cardId']}")
@@ -387,9 +388,11 @@ it('scopes Gitea repository access to workspace permissions', function () {
         ->assertJsonPath('repos.0.fullName', 'agsatu/sprintly')
         ->assertJsonPath('repos.0.private', true);
 
+    // Workspace terbuka: user non-anggota tetap boleh mengakses repos via card.
     $this->withToken(Jwt::sign($outsider))
         ->getJson("/api/gitea/repos?cardId={$board['cardId']}")
-        ->assertForbidden();
+        ->assertOk()
+        ->assertJsonPath('connected', true);
 
     $this->withToken(Jwt::sign($member))
         ->getJson("/api/gitea/repos/agsatu/sprintly/issues?cardId={$board['cardId']}")
@@ -438,7 +441,7 @@ it('does not expose personal repositories before a superadmin connects an organi
     Http::assertNothingSent();
 });
 
-it("returns only the member's assigned open tasks and scoped totals", function () {
+it("returns only the member's own tasks (assigned or created) and scoped totals", function () {
     $owner = User::factory()->create();
     $board = provisionDashboardBoard($this, $owner);
 
@@ -447,29 +450,28 @@ it("returns only the member's assigned open tasks and scoped totals", function (
     $otherMember = User::factory()->create();
     $outsider = User::factory()->create(['role_id' => $memberRole->id]);
 
-    $memberInviteId = $this->withToken(Jwt::sign($owner))
-        ->postJson("/api/workspaces/{$board['workspaceId']}/members", [
-            'email' => $member->email,
-        ])->assertCreated()->json('member.id');
+    WorkspaceMember::create([
+        'workspace_id' => $board['workspaceId'],
+        'user_id' => $member->id,
+        'role' => 'member',
+        'status' => 'accepted',
+        'joined_at' => now(),
+    ]);
 
-    $this->withToken(Jwt::sign($member))
-        ->postJson("/api/workspaces/invites/{$memberInviteId}/accept")
-        ->assertOk();
-
-    $otherInviteId = $this->withToken(Jwt::sign($owner))
-        ->postJson("/api/workspaces/{$board['workspaceId']}/members", [
-            'email' => $otherMember->email,
-        ])->assertCreated()->json('member.id');
-
-    $this->withToken(Jwt::sign($otherMember))
-        ->postJson("/api/workspaces/invites/{$otherInviteId}/accept")
-        ->assertOk();
+    WorkspaceMember::create([
+        'workspace_id' => $board['workspaceId'],
+        'user_id' => $otherMember->id,
+        'role' => 'member',
+        'status' => 'accepted',
+        'joined_at' => now(),
+    ]);
 
     $completedCardId = $this->withToken(Jwt::sign($owner))
         ->postJson('/api/cards', [
             'statusId' => $board['statusId'],
             'title' => 'Completed task',
         ])->assertCreated()->json('card.id');
+
     $otherCardId = $this->withToken(Jwt::sign($owner))
         ->postJson('/api/cards', [
             'statusId' => $board['statusId'],
@@ -505,6 +507,46 @@ it("returns only the member's assigned open tasks and scoped totals", function (
         ->assertJsonPath('tasks.0.workspace.name', 'Dashboard Workspace');
 
     $this->withToken(Jwt::sign($outsider))
+        ->getJson('/api/dashboard/member')
+        ->assertOk()
+        ->assertJsonPath('stats.total', 0)
+        ->assertJsonCount(0, 'tasks');
+});
+
+it('shows cards a member created even without assignees', function () {
+    $owner = User::factory()->create();
+    $board = provisionDashboardBoard($this, $owner);
+
+    $memberRole = Role::factory()->default()->create();
+    $member = User::factory()->create(['role_id' => $memberRole->id]);
+    $otherMember = User::factory()->create(['role_id' => $memberRole->id]);
+
+    foreach ([$member, $otherMember] as $workspaceMember) {
+        WorkspaceMember::create([
+            'workspace_id' => $board['workspaceId'],
+            'user_id' => $workspaceMember->id,
+            'role' => 'member',
+            'status' => 'accepted',
+            'joined_at' => now(),
+        ]);
+    }
+
+    $createdCardId = $this->withToken(Jwt::sign($member))
+        ->postJson('/api/cards', [
+            'statusId' => $board['statusId'],
+            'title' => 'Dibuat sendiri',
+        ])->assertCreated()->json('card.id');
+
+    $this->withToken(Jwt::sign($member))
+        ->getJson('/api/dashboard/member')
+        ->assertOk()
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('stats.open', 1)
+        ->assertJsonCount(1, 'tasks')
+        ->assertJsonPath('tasks.0.id', $createdCardId)
+        ->assertJsonPath('tasks.0.title', 'Dibuat sendiri');
+
+    $this->withToken(Jwt::sign($otherMember))
         ->getJson('/api/dashboard/member')
         ->assertOk()
         ->assertJsonPath('stats.total', 0)

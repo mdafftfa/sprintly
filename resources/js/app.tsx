@@ -4,10 +4,21 @@ import type { ComponentType, ReactNode } from 'react';
 
 import { AuthProvider } from '@/contexts/auth-context';
 import { Toaster } from '@/components/ui/sonner';
+import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 
-const appPages = new Set(['dashboard', 'board', 'settings', 'wiki']);
+const appPages = new Set([
+    'dashboard',
+    'super-admin-users',
+    'audit-log',
+    'board',
+    'card',
+    'settings',
+    'wiki',
+    'notifications',
+    'workspace-archive',
+]);
 const guestPages = new Set(['auth/login', 'auth/register']);
 
 type LayoutComponent = ComponentType & {
@@ -49,8 +60,10 @@ void createInertiaApp({
     setup({ el, App, props }) {
         createRoot(el).render(
             <AuthProvider>
-                <App {...props} />
-                <Toaster />
+                <ConfirmProvider>
+                    <App {...props} />
+                    <Toaster />
+                </ConfirmProvider>
             </AuthProvider>,
         );
     },

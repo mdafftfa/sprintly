@@ -20,7 +20,7 @@ class DocResource extends JsonResource
             'id' => $this->id,
             'workspaceId' => $this->workspace_id,
             'title' => $this->title,
-            'content' => $this->when($this->content !== null, fn () => $this->content),
+            'content' => $this->content,
             'parentId' => $this->parent_id,
             'position' => $this->position,
             'deletedAt' => $this->deleted_at?->toJSON(),

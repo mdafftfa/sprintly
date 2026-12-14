@@ -3,35 +3,37 @@
 import * as React from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
-  ClipboardList,
+  BellRing,
   FolderKanban,
-  GitBranch,
   LayoutDashboard,
   Menu,
+  ScrollText,
   Settings,
   Users,
   X,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/auth-context";
-import { getDashboardPath } from "@/lib/dashboard-path";
+import { getDashboardPath, getWorkspacePath } from "@/lib/dashboard-path";
 import { getSettingsPath, isSettingsPath } from "@/lib/settings-path";
 import { cn } from "@/lib/utils";
+import { useNotificationsCount } from "@/hooks/use-notifications-count";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { NotificationBell } from "@/components/layout/notification-bell";
 import { TimerWidget } from "@/components/time/timer-widget";
 
 function NavLink({
   href,
   active,
   onNavigate,
+  badge,
   children,
 }: {
   href: string;
   active: boolean;
   onNavigate?: () => void;
+  badge?: number;
   children: React.ReactNode;
 }) {
   return (
@@ -40,19 +42,25 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[1.375rem] font-medium transition-colors",
+        "relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] font-medium leading-5 transition-colors",
         active
           ? "bg-white/[0.08] text-white before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-green-500"
           : "text-plum-100/75 hover:bg-white/[0.06] hover:text-white",
       )}
     >
       {children}
+      {typeof badge === "number" && badge > 0 && (
+        <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
     </Link>
   );
 }
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth();
+  const notificationsCount = useNotificationsCount();
   const pageUrl = usePage().url;
   const pathname = pageUrl.split(/[?#]/)[0];
   const activeSection = pageUrl.split("#")[1]?.split("?")[0] ?? "";
@@ -62,29 +70,37 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
     user?.role?.name === "super_admin"
       ? [
           {
-            label: "Ringkasan",
+            label: "Dashboard",
             href: dashboardPath,
             icon: <LayoutDashboard size={18} strokeWidth={1.9} />,
           },
           {
+            label: "Workspace",
+            href: "/superadmin/workspace",
+            icon: <FolderKanban size={18} strokeWidth={1.9} />,
+          },
+          {
             label: "Pengguna",
-            href: `${dashboardPath}#users`,
-            section: "users",
+            href: "/superadmin/users",
             icon: <Users size={18} strokeWidth={1.9} />,
           },
           {
-            label: "Organisasi Gitea",
-            href: `${dashboardPath}#gitea-organization`,
-            section: "gitea-organization",
-            icon: <GitBranch size={18} strokeWidth={1.9} />,
+            label: "Audit",
+            href: "/audit-log",
+            icon: <ScrollText size={18} strokeWidth={1.9} />,
           },
         ]
       : user?.role?.name === "member"
         ? [
             {
-              label: "Tugas saya",
+              label: "Dashboard",
               href: dashboardPath,
-              icon: <ClipboardList size={18} strokeWidth={1.9} />,
+              icon: <LayoutDashboard size={18} strokeWidth={1.9} />,
+            },
+            {
+              label: "Workspace",
+              href: "/member/workspace",
+              icon: <FolderKanban size={18} strokeWidth={1.9} />,
             },
           ]
         : [
@@ -95,8 +111,13 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             },
             {
               label: "Workspace",
-              href: "/admin/workspace",
+              href: getWorkspacePath(user?.role?.name),
               icon: <FolderKanban size={18} strokeWidth={1.9} />,
+            },
+            {
+              label: "Audit",
+              href: "/audit-log",
+              icon: <ScrollText size={18} strokeWidth={1.9} />,
             },
           ];
 
@@ -116,18 +137,13 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             className="h-10 w-auto"
           />
         </Link>
-        <NotificationBell onDark align="start" />
       </div>
 
       <nav className="px-3.5" aria-label="Navigasi utama">
         <div className="space-y-6">
           <section aria-label="Navigasi pekerjaan">
             <p className="px-3.5 pb-2.5 text-xs font-medium text-plum-200/60">
-              {user?.role?.name === "super_admin"
-                ? "Platform"
-                : user?.role?.name === "member"
-                  ? "Pekerjaan"
-                  : "Workspace"}
+              Menu
             </p>
             <div className="space-y-1">
               {dashboardLinks.map((item) => (
@@ -151,14 +167,25 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             <p className="px-3.5 pb-2.5 text-xs font-medium text-plum-200/60">
               Akun
             </p>
-            <NavLink
-              href={settingsPath}
-              active={isSettingsPath(pathname)}
-              onNavigate={onNavigate}
-            >
-              <Settings size={18} strokeWidth={1.9} />
-              Pengaturan
-            </NavLink>
+            <div className="space-y-1">
+              <NavLink
+                href="/notifications"
+                active={pathname === "/notifications"}
+                onNavigate={onNavigate}
+                badge={notificationsCount}
+              >
+                <BellRing size={18} strokeWidth={1.9} />
+                Notifications
+              </NavLink>
+              <NavLink
+                href={settingsPath}
+                active={isSettingsPath(pathname)}
+                onNavigate={onNavigate}
+              >
+                <Settings size={18} strokeWidth={1.9} />
+                Settings
+              </NavLink>
+            </div>
           </section>
         </div>
       </nav>
@@ -261,7 +288,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="hidden sm:block lg:hidden">
               <TimerWidget />
             </div>
-            <NotificationBell />
+            <Link
+              href="/notifications"
+              aria-label="Notifikasi"
+              title="Notifikasi"
+              className="relative inline-flex size-12 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-secondary hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-2"
+            >
+              <BellRing className="size-8" />
+            </Link>
             <Button
               type="button"
               variant="ghost"

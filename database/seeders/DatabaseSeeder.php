@@ -94,7 +94,7 @@ class DatabaseSeeder extends Seeder
 
         $statusTodo = BoardStatus::create(['title' => 'To Do', 'board_id' => $board->id, 'position' => 0]);
         $statusInProgress = BoardStatus::create(['title' => 'In Progress', 'board_id' => $board->id, 'position' => 1]);
-        BoardStatus::create(['title' => 'Review', 'board_id' => $board->id, 'position' => 2]);
+        BoardStatus::create(['title' => 'Review / Testing', 'board_id' => $board->id, 'position' => 2]);
         $statusDone = BoardStatus::create(['title' => 'Done', 'board_id' => $board->id, 'position' => 3]);
 
         $card1 = Card::create([

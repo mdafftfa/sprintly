@@ -11,14 +11,14 @@ import {
   Loader2,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
-  UserPlus,
-  Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { joinCounts } from "@/lib/join-counts";
 import { useAuth } from "@/contexts/auth-context";
 import { getDashboardPath } from "@/lib/dashboard-path";
@@ -26,8 +26,6 @@ import { GiteaRepoModal } from "@/components/dashboard/gitea-repo-modal";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { MemberDashboard } from "@/components/dashboard/member-dashboard";
 import { SuperAdminDashboard } from "@/components/dashboard/super-admin-dashboard";
-import type { BadgeColor } from "@/components/ui/badge";
-import { Badge } from "@/components/ui/badge";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -41,19 +39,23 @@ import {
   PageContainer,
   PageHeader,
 } from "@/components/layout/page-container";
-import type { Board, Role, Workspace } from "@/types";
+import { EmptyState } from "@/components/layout/empty-state";
+import type { Board, Workspace } from "@/types";
 
-const ROLE_BADGE_COLOR: Record<Role, BadgeColor> = {
-  owner: "blue",
-  admin: "purple",
-  member: "slate",
-};
-
-const ROLE_LABEL: Record<Role, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-};
+const MONTH_LABELS = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
 
 function initialsOf(name = "") {
   return (
@@ -69,14 +71,16 @@ function initialsOf(name = "") {
 
 function WorkspaceDashboard() {
   const { user } = useAuth();
+  const confirm = useConfirm();
 
   const [workspaces, setWorkspaces] = React.useState<Workspace[]>([]);
   const [loading, setLoading] = React.useState(true);
 
   // --- Pencarian & filter ---
   const [query, setQuery] = React.useState("");
-  const [roleFilter, setRoleFilter] = React.useState("all");
-  const [repoFilter, setRepoFilter] = React.useState("all");
+  const [orgFilter, setOrgFilter] = React.useState("all");
+  const [yearFilter, setYearFilter] = React.useState("all");
+  const [monthFilter, setMonthFilter] = React.useState("all");
 
   const [showBoardModal, setShowBoardModal] = React.useState(false);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = React.useState<
@@ -205,15 +209,18 @@ function WorkspaceDashboard() {
       : false;
 
     if (
-      !confirm(
-        contents
-          ? `Arsipkan board "${board.title}"? Board ini berisi ${contents}. Semuanya dipindahkan ke arsip dan bisa dipulihkan kapan saja dari tombol Arsip.${
+      !(await confirm({
+        title: `Arsipkan board "${board.title}"?`,
+        tone: "default",
+        confirmLabel: "Arsipkan board",
+        description: contents
+          ? `Board ini berisi ${contents}. Semuanya dipindahkan ke arsip dan bisa dipulihkan kapan saja dari tombol Arsip.${
               hasGiteaLinks
                 ? " Tautan ke issue Gitea ikut tersimpan selama board diarsipkan."
                 : ""
             }`
-          : `Arsipkan board "${board.title}"? Board beserta kolom dan card di dalamnya dipindahkan ke arsip, bukan dihapus. Kamu bisa memulihkannya dari tombol Arsip.`,
-      )
+          : "Board beserta kolom dan card di dalamnya dipindahkan ke arsip, bukan dihapus. Kamu bisa memulihkannya dari tombol Arsip.",
+      }))
     )
       return;
 
@@ -229,35 +236,109 @@ function WorkspaceDashboard() {
     }
   };
 
-  const isFilterActive = roleFilter !== "all" || repoFilter !== "all";
+  type FilteredWorkspace = Workspace & { matchedBoardsOnly?: boolean };
+
+  const orgOptions = React.useMemo<string[]>(() => {
+    const owners = new Set<string>();
+    for (const ws of workspaces) {
+      if (ws.giteaRepoOwner) owners.add(ws.giteaRepoOwner);
+    }
+    return [...owners].sort((a, b) => a.localeCompare(b));
+  }, [workspaces]);
+
+  const yearOptions = React.useMemo<string[]>(() => {
+    const years = new Set<string>();
+    for (const ws of workspaces) {
+      if (!ws.giteaRepoCreatedAt) continue;
+      const date = new Date(ws.giteaRepoCreatedAt);
+      if (!Number.isNaN(date.getTime())) years.add(String(date.getFullYear()));
+    }
+    return [...years].sort((a, b) => Number(b) - Number(a));
+  }, [workspaces]);
+
+  const hasSearch = query.trim().length > 0;
+  const isFilterActive =
+    orgFilter !== "all" ||
+    yearFilter !== "all" ||
+    monthFilter !== "all" ||
+    hasSearch;
 
   const resetFilters = () => {
-    setRoleFilter("all");
-    setRepoFilter("all");
+    setOrgFilter("all");
+    setYearFilter("all");
+    setMonthFilter("all");
+    setQuery("");
   };
 
-  const filteredWorkspaces = React.useMemo(() => {
+  const filteredWorkspaces = React.useMemo<FilteredWorkspace[]>(() => {
     const term = query.trim().toLowerCase();
-    return workspaces
-      .map((ws) => {
-        if (roleFilter !== "all" && ws.role !== roleFilter) return null;
-        if (repoFilter === "connected" && !ws.giteaRepoOwner) return null;
-        if (repoFilter === "disconnected" && ws.giteaRepoOwner) return null;
+    const results: FilteredWorkspace[] = [];
 
-        if (!term) return ws;
-        const workspaceMatch =
-          ws.name.toLowerCase().includes(term) ||
-          (ws.description || "").toLowerCase().includes(term);
-        if (workspaceMatch) return ws;
-        const boards = (ws.boards || []).filter((board) =>
-          board.title.toLowerCase().includes(term),
-        );
-        return boards.length ? { ...ws, boards } : null;
-      })
-      .filter((ws): ws is Workspace => ws !== null);
-  }, [workspaces, query, roleFilter, repoFilter]);
+    for (const ws of workspaces) {
+      if (orgFilter !== "all" && (ws.giteaRepoOwner ?? "") !== orgFilter) {
+        continue;
+      }
+
+      if (yearFilter !== "all" || monthFilter !== "all") {
+        const created = ws.giteaRepoCreatedAt
+          ? new Date(ws.giteaRepoCreatedAt)
+          : null;
+
+        if (!created || Number.isNaN(created.getTime())) {
+          continue;
+        }
+
+        if (
+          yearFilter !== "all" &&
+          String(created.getFullYear()) !== yearFilter
+        ) {
+          continue;
+        }
+
+        if (
+          monthFilter !== "all" &&
+          String(created.getMonth() + 1) !== monthFilter
+        ) {
+          continue;
+        }
+      }
+
+      const boards = ws.boards ?? [];
+
+      if (!term) {
+        results.push({ ...ws, matchedBoardsOnly: false });
+        continue;
+      }
+
+      const workspaceMatch = [
+        ws.name,
+        ws.description,
+        ws.giteaRepoOwner,
+        ws.giteaRepoName,
+      ].some((value) => (value ?? "").toLowerCase().includes(term));
+
+      if (workspaceMatch) {
+        results.push({ ...ws, matchedBoardsOnly: false });
+        continue;
+      }
+
+      const matchedBoards = boards.filter((board) =>
+        board.title.toLowerCase().includes(term),
+      );
+
+      if (matchedBoards.length > 0) {
+        results.push({ ...ws, boards: matchedBoards, matchedBoardsOnly: true });
+      }
+    }
+
+    return results;
+  }, [workspaces, query, orgFilter, yearFilter, monthFilter]);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || "kamu";
+  const activeOrgLabel = orgFilter !== "all" ? orgFilter : null;
+  const activeYearLabel = yearFilter !== "all" ? yearFilter : null;
+  const activeMonthLabel =
+    monthFilter !== "all" ? (MONTH_LABELS[Number(monthFilter) - 1] ?? null) : null;
   const [today] = React.useState(() =>
     new Intl.DateTimeFormat("id-ID", {
       weekday: "long",
@@ -286,69 +367,145 @@ function WorkspaceDashboard() {
       />
 
       {workspaces.length > 0 && (
-        <div className="mb-5 flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)] sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative w-full sm:max-w-xs">
-            <Search
-              size={16}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
-            />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari workspace atau board..."
-              className="pr-9 pl-9"
-              aria-label="Cari workspace atau board"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-                aria-label="Bersihkan pencarian"
+        <div className="mb-5 rounded-2xl border border-border bg-card p-3 shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)] sm:p-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_10rem_8rem_8rem_auto] xl:items-end">
+            <div>
+              <label
+                htmlFor="workspace-search"
+                className="mb-1 block text-xs font-medium text-slate-500"
               >
-                <X size={16} />
-              </button>
-            )}
-          </div>
+                Cari
+              </label>
+              <div className="relative">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+                />
+                <Input
+                  id="workspace-search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Nama workspace, repo, atau board..."
+                  className="pr-9 pl-9"
+                />
+                {hasSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                    aria-label="Bersihkan pencarian"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <NativeSelect
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="w-[calc(50%-0.25rem)] text-sm sm:w-36"
-              aria-label="Filter peran workspace"
-            >
-              <option value="all">Semua peran</option>
-              <option value="owner">Owner</option>
-              <option value="admin">Admin</option>
-              <option value="member">Member</option>
-            </NativeSelect>
-            <NativeSelect
-              value={repoFilter}
-              onChange={(e) => setRepoFilter(e.target.value)}
-              className="w-[calc(50%-0.25rem)] text-sm sm:w-44"
-              aria-label="Filter status repo Gitea"
-            >
-              <option value="all">Semua repo</option>
-              <option value="connected">Terhubung Gitea</option>
-              <option value="disconnected">Belum terhubung</option>
-            </NativeSelect>
-            {isFilterActive && (
+            <div>
+              <label
+                htmlFor="workspace-org-filter"
+                className="mb-1 block text-xs font-medium text-slate-500"
+              >
+                Organisasi
+              </label>
+              <NativeSelect
+                id="workspace-org-filter"
+                value={orgFilter}
+                onChange={(e) => setOrgFilter(e.target.value)}
+                className="w-full text-sm"
+              >
+                <option value="all">Semua organisasi</option>
+                {orgOptions.map((org) => (
+                  <option key={org} value={org}>
+                    {org}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+
+            <div>
+              <label
+                htmlFor="workspace-year-filter"
+                className="mb-1 block text-xs font-medium text-slate-500"
+              >
+                Tahun
+              </label>
+              <NativeSelect
+                id="workspace-year-filter"
+                value={yearFilter}
+                onChange={(e) => setYearFilter(e.target.value)}
+                className="w-full text-sm"
+              >
+                <option value="all">Semua tahun</option>
+                {yearOptions.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+
+            <div>
+              <label
+                htmlFor="workspace-month-filter"
+                className="mb-1 block text-xs font-medium text-slate-500"
+              >
+                Bulan
+              </label>
+              <NativeSelect
+                id="workspace-month-filter"
+                value={monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value)}
+                className="w-full text-sm"
+              >
+                <option value="all">Semua bulan</option>
+                {MONTH_LABELS.map((label, index) => (
+                  <option key={label} value={String(index + 1)}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+
+            <div className="sm:col-span-2 xl:col-span-1 xl:justify-self-end">
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={resetFilters}
-                className="gap-1 text-xs text-slate-500 [&_svg]:size-3.5"
+                disabled={!isFilterActive}
+                className="w-full gap-1.5 sm:w-auto"
               >
-                <X size={14} /> Reset filter
+                <RotateCcw size={13} /> Reset filter
               </Button>
-            )}
-            {(query.trim() || isFilterActive) && (
-              <span className="text-xs text-slate-500">
-                {filteredWorkspaces.length} dari {workspaces.length} workspace
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/70 pt-2.5 text-xs text-slate-500">
+            <span>
+              Menampilkan <strong>{filteredWorkspaces.length}</strong> dari{" "}
+              {workspaces.length} workspace
+            </span>
+            {activeOrgLabel ? (
+              <span className="rounded-full bg-secondary px-2 py-0.5">
+                Organisasi: {activeOrgLabel}
               </span>
-            )}
+            ) : null}
+            {activeYearLabel ? (
+              <span className="rounded-full bg-secondary px-2 py-0.5">
+                Tahun: {activeYearLabel}
+              </span>
+            ) : null}
+            {activeMonthLabel ? (
+              <span className="rounded-full bg-secondary px-2 py-0.5">
+                Bulan: {activeMonthLabel}
+              </span>
+            ) : null}
+            {hasSearch ? (
+              <span className="max-w-56 truncate rounded-full bg-secondary px-2 py-0.5">
+                Pencarian: “{query.trim()}”
+              </span>
+            ) : null}
           </div>
         </div>
       )}
@@ -358,7 +515,7 @@ function WorkspaceDashboard() {
           <span className="grid h-12 w-16 place-items-center rounded-xl border border-border bg-paper">
             <BrandLogo variant="mark" alt="" className="h-7 w-auto" />
           </span>
-          <h2 className="mt-4 text-lg font-semibold text-slate-900">
+          <h2 className="mt-4 font-display text-lg font-semibold text-slate-900">
             Belum ada workspace
           </h2>
           <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">
@@ -367,38 +524,31 @@ function WorkspaceDashboard() {
           </p>
         </div>
       ) : filteredWorkspaces.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-card/60 px-6 py-16 text-center">
-          <span className="grid size-12 place-items-center rounded-full bg-slate-100 text-slate-400">
-            <Search size={22} />
-          </span>
-          <p className="mt-4 max-w-sm text-sm leading-6 text-slate-500">
-            {query.trim() ? (
-              <>
-                Tidak ada workspace atau board yang cocok dengan{" "}
-                <span className="font-medium text-slate-700">
-                  &quot;{query}&quot;
-                </span>
-                .
-              </>
-            ) : (
-              "Tidak ada workspace yang cocok dengan filter yang dipilih."
-            )}
-          </p>
-          <Button
-            variant="link"
-            className="mt-1"
-            onClick={() => {
-              resetFilters();
-              setQuery("");
-            }}
-          >
-            {query.trim() ? "Bersihkan pencarian" : "Reset filter"}
-          </Button>
-        </div>
+        <EmptyState
+          icon={Search}
+          title="Tidak ada workspace yang cocok"
+          description={
+            query.trim()
+              ? `Tidak ada workspace atau board yang cocok dengan "${query.trim()}".`
+              : "Coba ubah atau reset filter yang dipilih."
+          }
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={resetFilters}
+            >
+              Reset filter
+            </Button>
+          }
+          className="rounded-2xl border border-dashed border-slate-300 bg-card/60"
+        />
       ) : (
         <div className="space-y-5">
           {filteredWorkspaces.map((ws) => {
             const canManage = ws.role === "owner" || ws.role === "admin";
+            const totalBoards = ws._count?.boards ?? ws.boards?.length ?? 0;
+            const shownBoards = ws.boards?.length ?? 0;
             const repo = ws.giteaRepoOwner
               ? `${ws.giteaRepoOwner}/${ws.giteaRepoName || ""}`
               : null;
@@ -408,53 +558,63 @@ function WorkspaceDashboard() {
                 id={`workspace-card-${ws.id}`}
                 className="gap-0 overflow-hidden p-0 transition-[border-color,box-shadow] hover:border-slate-300 hover:shadow-[0_6px_24px_-16px_rgba(26,10,46,0.35)]"
               >
-                <div className="flex flex-col gap-4 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex min-w-0 gap-3.5">
+                <div className="flex flex-col gap-4 border-b border-border/70 bg-linear-to-b from-white to-paper/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-3.5">
                     {ws.giteaRepoAvatarUrl ? (
                       <img
                         src={ws.giteaRepoAvatarUrl}
                         alt=""
-                        className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                        className="size-11 shrink-0 rounded-xl border border-border object-cover shadow-[0_2px_8px_-4px_rgba(26,10,46,0.35)]"
                         loading="lazy"
                       />
                     ) : (
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 font-display text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
+                      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 font-display text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
                         {initialsOf(ws.name)}
                       </div>
                     )}
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate font-display text-[17px] font-semibold text-slate-900">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h2 className="truncate font-display text-[17px] leading-tight font-semibold text-slate-900">
                           {ws.name}
                         </h2>
-                        {ws.role && (
-                          <Badge color={ROLE_BADGE_COLOR[ws.role] || "slate"}>
-                            {ROLE_LABEL[ws.role]}
-                          </Badge>
-                        )}
+                        {ws.giteaDefaultBranch ? (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50/60 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
+                            title="Branch default repo Gitea"
+                          >
+                            <GitBranch size={11} /> {ws.giteaDefaultBranch}
+                          </span>
+                        ) : null}
                       </div>
                       {ws.description && (
                         <p className="mt-1 line-clamp-2 max-w-2xl text-[13px] leading-5 text-slate-500">
                           {ws.description}
                         </p>
                       )}
-                      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                        <Link
-                          href={`/workspace/${ws.id}/members`}
-                          className="flex items-center gap-1 rounded py-1 transition hover:text-brand-600"
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-slate-500">
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-white px-2 py-0.5"
+                          title={
+                            ws.matchedBoardsOnly
+                              ? `${shownBoards} dari ${totalBoards} board cocok dengan pencarian`
+                              : `${totalBoards} board`
+                          }
                         >
-                          <Users size={14} /> {ws._count?.members || 0} Members
-                        </Link>
-                        <span className="flex items-center gap-1">
-                          <LayoutGrid size={14} /> {ws._count?.boards || 0}{" "}
+                          <LayoutGrid size={13} />{" "}
+                          {ws.matchedBoardsOnly
+                            ? `${shownBoards}/${totalBoards}`
+                            : totalBoards}{" "}
                           Boards
                         </span>
                         <Link
                           href={`/workspace/${ws.id}/archive`}
                           title="Board & card yang dihapus tersimpan di arsip"
-                          className="flex items-center gap-1 rounded py-1 transition hover:text-brand-600"
+                          className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-white px-2 py-0.5 transition-colors hover:border-brand-200 hover:text-brand-700"
                         >
-                          <Archive size={14} /> Archives
+                          <Archive size={13} />{" "}
+                          {(ws._count?.archivedBoards ?? 0) +
+                            (ws._count?.archivedCards ?? 0)}{" "}
+                          Archives
                         </Link>
                         {ws.giteaRepoOwner && ws.giteaRepoUrl ? (
                           <a
@@ -462,10 +622,10 @@ function WorkspaceDashboard() {
                             target="_blank"
                             rel="noreferrer"
                             title={ws.giteaRepoUrl}
-                            className="flex min-w-0 items-center gap-1 rounded py-1 transition hover:text-brand-600"
+                            className="inline-flex min-w-0 items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50/60 px-2 py-0.5 text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
                           >
-                            <GitBranch size={14} className="text-emerald-500" />
-                            <span className="max-w-[14rem] truncate">
+                            <GitBranch size={13} className="shrink-0" />
+                            <span className="max-w-56 truncate">
                               {repo}
                             </span>
                           </a>
@@ -473,10 +633,10 @@ function WorkspaceDashboard() {
                           <button
                             type="button"
                             onClick={() => setGiteaRepoWorkspace(ws)}
-                            className="flex min-w-0 items-center gap-1 rounded py-1 transition hover:text-brand-600"
+                            className="inline-flex min-w-0 items-center gap-1 rounded-full border border-border/70 bg-white px-2 py-0.5 transition-colors hover:border-brand-200 hover:text-brand-700"
                           >
-                            <GitBranch size={14} />
-                            <span className="max-w-[14rem] truncate">
+                            <GitBranch size={13} className="shrink-0" />
+                            <span className="max-w-56 truncate">
                               {repo || "Belum terhubung ke Gitea"}
                             </span>
                           </button>
@@ -491,13 +651,6 @@ function WorkspaceDashboard() {
                         <BookOpen size={14} /> Wiki
                       </Link>
                     </Button>
-                    {canManage && (
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link href={`/workspace/${ws.id}/members`}>
-                          <UserPlus size={14} /> Members
-                        </Link>
-                      </Button>
-                    )}
                     <Button
                       variant="success"
                       size="sm"
@@ -507,12 +660,17 @@ function WorkspaceDashboard() {
                       }}
                       className="gap-1.5"
                     >
-                      <Plus size={14} /> Tambah Board
+                      <Plus size={14} /> Tambah board
                     </Button>
                   </div>
                 </div>
 
                 <div className="p-4 sm:p-5">
+                  {ws.matchedBoardsOnly ? (
+                    <p className="mb-2 text-[11px] text-slate-500">
+                      Hanya menampilkan board yang cocok dengan pencarian.
+                    </p>
+                  ) : null}
                   {ws.boards && ws.boards.length > 0 ? (
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                       {ws.boards.map((board) => (
@@ -538,7 +696,7 @@ function WorkspaceDashboard() {
                               {board.title}
                             </Link>
                             <p className="text-xs text-slate-500">
-                              {board._count?.statuses || 0} statuses
+                              {board._count?.statuses || 0} kolom
                             </p>
                           </div>
 
@@ -615,12 +773,12 @@ function WorkspaceDashboard() {
       <Modal
         open={showBoardModal}
         onClose={() => setShowBoardModal(false)}
-        title="Buat Board Baru"
+        title="Buat board baru"
         size="sm"
       >
         <form onSubmit={createBoard}>
           <TextField
-            label="Judul Board"
+            label="Judul board"
             value={newBoard.title}
             onChange={(e) => setNewBoard({ ...newBoard, title: e.target.value })}
             placeholder="Sprint 1"
@@ -645,7 +803,7 @@ function WorkspaceDashboard() {
             >
               Batal
             </Button>
-            <Button type="submit" variant="success">Buat</Button>
+            <Button type="submit" variant="success">Buat board</Button>
           </div>
         </form>
       </Modal>
@@ -654,12 +812,12 @@ function WorkspaceDashboard() {
       <Modal
         open={!!editingBoard}
         onClose={() => setEditingBoard(null)}
-        title="Edit Board"
+        title="Edit board"
         size="sm"
       >
         <form onSubmit={saveEditBoard}>
           <TextField
-            label="Judul Board"
+            label="Judul board"
             value={editBoardForm.title}
             onChange={(e) =>
               setEditBoardForm({ ...editBoardForm, title: e.target.value })
@@ -717,7 +875,12 @@ export default function DashboardPage() {
     !!user &&
     user.role?.name !== "super_admin" &&
     user.role?.name !== "member";
-  const isWorkspacePath = isAdminRole && currentPath === "/admin/workspace";
+  const isMemberRole = user?.role?.name === "member";
+  const isWorkspacePath =
+    (isAdminRole && currentPath === "/admin/workspace") ||
+    (isMemberRole && currentPath === "/member/workspace") ||
+    (user?.role?.name === "super_admin" &&
+      currentPath === "/superadmin/workspace");
   const isAllowedPath = currentPath === dashboardPath || isWorkspacePath;
 
   React.useEffect(() => {
@@ -730,16 +893,16 @@ export default function DashboardPage() {
     return <Spinner size="lg" className="h-64" />;
   }
 
+  if (isWorkspacePath) {
+    return <WorkspaceDashboard />;
+  }
+
   if (user.role?.name === "super_admin") {
     return <SuperAdminDashboard />;
   }
 
-  if (user.role?.name === "member") {
+  if (isMemberRole) {
     return <MemberDashboard />;
-  }
-
-  if (isWorkspacePath) {
-    return <WorkspaceDashboard />;
   }
 
   return <AdminDashboard />;

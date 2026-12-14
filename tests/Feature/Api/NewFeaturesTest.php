@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Board;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
@@ -26,8 +27,8 @@ function provisionForNewFeatures($test, User $user): array
     $workspaceId = $workspace->id;
     $boardId = $test->postJson('/api/boards', ['workspaceId' => $workspaceId, 'title' => 'Board'])
         ->assertCreated()->json('board.id');
-    $statusId = $test->postJson('/api/statuses', ['boardId' => $boardId, 'title' => 'To Do'])
-        ->assertCreated()->json('status.id');
+    $statusId = Board::query()->findOrFail($boardId)
+        ->statuses()->orderBy('position')->firstOrFail()->id;
     $cardId = $test->postJson('/api/cards', ['statusId' => $statusId, 'title' => 'Card'])
         ->assertCreated()->json('card.id');
 
@@ -114,12 +115,13 @@ it('notifies assignees and comment recipients', function () {
 
     $bob = User::factory()->create(['email' => 'bob@example.com', 'name' => 'Bob']);
 
-    $inviteId = $this->postJson("/api/workspaces/{$workspaceId}/members", ['email' => 'bob@example.com'])
-        ->assertCreated()->json('member.id');
-
-    $this->withToken(Jwt::sign($bob))
-        ->postJson("/api/workspaces/invites/{$inviteId}/accept")
-        ->assertOk();
+    WorkspaceMember::create([
+        'workspace_id' => $workspaceId,
+        'user_id' => $bob->id,
+        'role' => 'member',
+        'status' => 'accepted',
+        'joined_at' => now(),
+    ]);
 
     $this->withToken(Jwt::sign($this->owner))
         ->postJson("/api/cards/{$cardId}/assignees", ['userId' => $bob->id])
@@ -176,6 +178,53 @@ it('archives and restores boards and cards', function () {
     $this->getJson("/api/workspaces/{$workspaceId}/impact")
         ->assertOk()
         ->assertJsonPath('impact.boards', 1);
+});
+
+it('only lets workspace owners and admins archive or delete cards', function () {
+    ['workspaceId' => $workspaceId, 'cardId' => $cardId] =
+        provisionForNewFeatures($this, $this->owner);
+
+    $member = User::factory()->create([
+        'email' => 'feature-member@example.com',
+        'name' => 'Feature Member',
+    ]);
+
+    WorkspaceMember::create([
+        'workspace_id' => $workspaceId,
+        'user_id' => $member->id,
+        'role' => 'member',
+    ]);
+
+    $memberToken = Jwt::sign($member);
+    $ownerToken = Jwt::sign($this->owner);
+
+    // Assignee/member tidak boleh mengarsipkan maupun menghapus permanen.
+    $this->withToken($memberToken)
+        ->deleteJson("/api/cards/{$cardId}")
+        ->assertForbidden();
+
+    $this->withToken($memberToken)
+        ->deleteJson("/api/cards/{$cardId}?permanent=true")
+        ->assertForbidden();
+
+    // Owner/admin boleh mengarsipkan.
+    $this->withToken($ownerToken)
+        ->deleteJson("/api/cards/{$cardId}")
+        ->assertNoContent();
+
+    // Member tetap boleh memulihkan card dari arsip.
+    $this->withToken($memberToken)
+        ->postJson("/api/cards/{$cardId}/restore")
+        ->assertOk();
+
+    // Owner/admin boleh menghapus permanen.
+    $this->withToken($ownerToken)
+        ->deleteJson("/api/cards/{$cardId}?permanent=true")
+        ->assertNoContent();
+
+    $this->withToken($ownerToken)
+        ->getJson("/api/cards/{$cardId}")
+        ->assertNotFound();
 });
 
 it('marks cards done and keeps completedAt in sync', function () {

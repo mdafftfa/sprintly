@@ -1,7 +1,7 @@
 export type Role = 'owner' | 'admin' | 'member';
 export type Priority = 'low' | 'normal' | 'high' | 'urgent';
 export type InviteStatus = 'pending' | 'accepted';
-export type TaskTab = 'comments' | 'gitea' | 'activity';
+export type TaskTab = 'comments' | 'activity' | 'assignees';
 
 export interface User {
     id: string;
@@ -16,6 +16,7 @@ export interface User {
     } | null;
     hasGiteaPat?: boolean;
     hasGiteaAccess?: boolean;
+    isActive?: boolean;
     createdAt?: string;
 }
 
@@ -41,13 +42,19 @@ export interface Workspace {
     role?: Role;
     giteaRepoOwner?: string | null;
     giteaRepoName?: string | null;
+    giteaDefaultBranch?: string | null;
+    giteaRepoCreatedAt?: string | null;
     giteaRepoUrl?: string | null;
     giteaRepoAvatarUrl?: string | null;
+    createdAt?: string | null;
+    updatedAt?: string | null;
     members?: WorkspaceMember[];
     boards?: Board[];
     _count?: {
         members?: number;
         boards?: number;
+        archivedBoards?: number;
+        archivedCards?: number;
     };
 }
 
@@ -76,6 +83,17 @@ export interface ChecklistItem {
     content: string;
     isDone: boolean;
     position?: number;
+    refs?: ChecklistRef[];
+}
+
+export interface ChecklistRef {
+    id: string;
+    refKey: string;
+    message?: string | null;
+    url?: string | null;
+    author?: string | null;
+    branch?: string | null;
+    createdAt?: string;
 }
 
 export interface Comment {
@@ -124,7 +142,10 @@ export interface Card {
     completedAt?: string | null;
     archivedAt?: string | null;
     position?: number;
-    status?: { id: string; title: string };
+    status?: { id: string; title: string; boardId?: string };
+    source?: "manual" | "gitea" | string;
+    creatorRole?: "owner" | "admin" | "member" | null;
+    createdBy?: User | null;
     labels?: CardLabel[];
     assignees?: CardAssignee[];
     comments?: Comment[];
@@ -154,16 +175,6 @@ export interface Board {
     labels: Label[];
     _count?: {
         statuses?: number;
-    };
-}
-
-export interface PendingInvite {
-    id: string;
-    role: Role;
-    workspace: {
-        name: string;
-        description?: string | null;
-        owner?: User | null;
     };
 }
 
@@ -203,6 +214,27 @@ export interface GiteaCommitItem {
     date?: string | null;
     url?: string | null;
     branch?: string | null;
+}
+
+export interface CardApprovalVoter {
+    userId: string;
+    name?: string | null;
+    avatarUrl?: string | null;
+    vote?: "approve" | "reject" | null;
+    note?: string | null;
+}
+
+export interface CardApproval {
+    hasAssignees: boolean;
+    total: number;
+    approved: number;
+    rejected: number;
+    pending: number;
+    allApproved: boolean;
+    anyRejected: boolean;
+    canVote: boolean;
+    myVote?: "approve" | "reject" | null;
+    voters: CardApprovalVoter[];
 }
 
 export interface ArchivedBoard {

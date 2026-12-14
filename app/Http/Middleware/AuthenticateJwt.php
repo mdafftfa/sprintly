@@ -29,10 +29,14 @@ class AuthenticateJwt
             throw new ApiException(401, 'Invalid or expired token');
         }
 
-        $user = User::find($payload['sub']);
+        $user = User::query()->whereKey($payload['sub'])->first();
 
         if ($user === null) {
             throw new ApiException(401, 'User no longer exists');
+        }
+
+        if (! $user->is_active) {
+            throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
         }
 
         Auth::setUser($user);

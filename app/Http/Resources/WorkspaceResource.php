@@ -8,6 +8,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * @mixin Workspace
+ *
+ * @property string|null $role
+ * @property int|null $archived_boards_count
+ * @property int|null $archived_cards_count
  */
 class WorkspaceResource extends JsonResource
 {
@@ -23,6 +27,8 @@ class WorkspaceResource extends JsonResource
             'ownerId' => $this->owner_id,
             'giteaRepoOwner' => $this->gitea_repo_owner,
             'giteaRepoName' => $this->gitea_repo_name,
+            'giteaDefaultBranch' => $this->gitea_default_branch,
+            'giteaRepoCreatedAt' => $this->gitea_repo_created_at?->toJSON(),
             'giteaRepoUrl' => $this->gitea_repo_url,
             'giteaRepoAvatarUrl' => $this->gitea_repo_avatar_url,
             'createdAt' => $this->created_at?->toJSON(),
@@ -36,6 +42,8 @@ class WorkspaceResource extends JsonResource
                 fn (): array => array_filter([
                     'boards' => $this->boards_count,
                     'members' => $this->members_count,
+                    'archivedBoards' => $this->archived_boards_count,
+                    'archivedCards' => $this->archived_cards_count,
                 ], fn ($value): bool => $value !== null),
             ),
         ];

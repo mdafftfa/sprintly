@@ -6,12 +6,13 @@ import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import {
   Calendar,
-  Check,
   CheckSquare,
+  GitBranch,
   MessageSquare,
   Paperclip,
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/avatar";
 import { dueState } from "@/lib/due-date";
 import type { Card } from "@/types";
@@ -23,15 +24,26 @@ const PRIORITY_BORDER: Record<string, string> = {
   urgent: "border-l-red-500",
 };
 
+// Warna ring avatar pembuat menandai peran di workspace.
+const CREATOR_RING: Record<string, string> = {
+  owner: "ring-sky-400",
+  admin: "ring-violet-400",
+  member: "ring-slate-300",
+};
+
+const CREATOR_ROLE_LABEL: Record<string, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Member",
+};
+
 export function CardItem({
   card,
   onClick,
-  onToggleDone,
   dragDisabled,
 }: {
   card: Card;
   onClick: () => void;
-  onToggleDone: (card: Card, nextDone: boolean) => void;
   dragDisabled: boolean;
 }) {
   const {
@@ -55,6 +67,8 @@ export function CardItem({
 
   const isDone = Boolean(card.isDone);
   const due = dueState(card.dueDate, { isDone });
+  const isGitea = card.source === "gitea";
+  const assignees = card.assignees ?? [];
 
   return (
     <div
@@ -82,39 +96,13 @@ export function CardItem({
         </div>
       )}
 
-      <div className="flex items-start gap-1.5">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={isDone}
-          aria-label={isDone ? "Tandai belum selesai" : "Tandai selesai"}
-          title={isDone ? "Tandai belum selesai" : "Tandai selesai"}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleDone(card, !isDone);
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-          className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded text-slate-400 transition hover:bg-secondary hover:text-slate-700"
-        >
-          <span
-            className={`flex size-4 items-center justify-center rounded-[4px] border transition-colors ${
-              isDone
-                ? "border-brand-600 bg-brand-600 text-white"
-                : "border-slate-300 bg-white"
-            }`}
-          >
-            {isDone && <Check size={12} strokeWidth={3} />}
-          </span>
-        </button>
-        <p
-          className={`min-w-0 flex-1 text-[13.5px] leading-5 font-medium ${
-            isDone ? "text-slate-400 line-through" : "text-slate-800"
-          }`}
-        >
-          {card.title}
-        </p>
-      </div>
+      <p
+        className={`min-w-0 flex-1 text-[13.5px] leading-5 font-medium ${
+          isDone ? "text-slate-400 line-through" : "text-slate-800"
+        }`}
+      >
+        {card.title}
+      </p>
 
       {/* Meta */}
       <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
@@ -166,19 +154,65 @@ export function CardItem({
         )}
       </div>
 
-      {/* Assignees */}
-      {card.assignees && card.assignees.length > 0 && (
-        <div className="mt-2.5 flex -space-x-1">
-          {card.assignees.slice(0, 4).map((a) => (
-            <UserAvatar
-              key={a.userId}
-              name={a.user?.name}
-              src={a.user?.avatarUrl}
-              size="sm"
-            />
-          ))}
+      {/* Footer: pembuat & pengerja */}
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {isGitea ? (
+            <span
+              title="Dibuat otomatis dari issue Gitea"
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-100"
+            >
+              <GitBranch size={11} /> Gitea
+            </span>
+          ) : card.createdBy ? (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span
+                title={`Dibuat oleh ${card.createdBy.name}${
+                  card.creatorRole
+                    ? ` (${CREATOR_ROLE_LABEL[card.creatorRole] ?? card.creatorRole})`
+                    : ""
+                }`}
+                className={cn(
+                  "inline-flex shrink-0 rounded-full ring-2 ring-offset-1 ring-offset-white",
+                  CREATOR_RING[card.creatorRole ?? "member"] ?? "ring-slate-300",
+                )}
+              >
+                <UserAvatar
+                  name={card.createdBy.name}
+                  src={card.createdBy.avatarUrl}
+                  size="sm"
+                />
+              </span>
+              <span className="min-w-0 truncate text-[11px] font-medium text-slate-500">
+                {card.createdBy.name}
+              </span>
+            </span>
+          ) : null}
         </div>
-      )}
+
+        {assignees.length > 0 && (
+          <div className="flex shrink-0 -space-x-1.5">
+            {assignees.slice(0, 4).map((assignee) => (
+              <span
+                key={assignee.userId}
+                title={`Dikerjakan oleh ${assignee.user?.name ?? "user"}`}
+                className="inline-flex rounded-full ring-2 ring-white"
+              >
+                <UserAvatar
+                  name={assignee.user?.name}
+                  src={assignee.user?.avatarUrl}
+                  size="sm"
+                />
+              </span>
+            ))}
+            {assignees.length > 4 && (
+              <span className="inline-flex size-6 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-2 ring-white">
+                +{assignees.length - 4}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

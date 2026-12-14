@@ -94,7 +94,7 @@ final class Jwt
      */
     private static function encode(array $value): string
     {
-        return self::base64UrlEncode(json_encode($value, JSON_UNESCAPED_SLASHES));
+        return self::base64UrlEncode(json_encode($value, JSON_UNESCAPED_SLASHES) ?: '');
     }
 
     private static function base64UrlEncode(string $value): string

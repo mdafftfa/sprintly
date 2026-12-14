@@ -49,6 +49,10 @@ class AuthService
             );
         }
 
+        if (! $user->is_active) {
+            throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
+        }
+
         if (! Hash::check($credentials['password'], $user->password_hash)) {
             throw new ApiException(401, 'Invalid email or password');
         }

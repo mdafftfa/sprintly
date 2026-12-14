@@ -22,6 +22,9 @@ class TimeTrackingService
             ->first();
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function startTimer(User $user, string $cardId, array $data): TimeEntry
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
@@ -34,6 +37,7 @@ class TimeTrackingService
         $entry = TimeEntry::create([
             'card_id' => $cardId,
             'user_id' => $user->id,
+            'started_at' => Carbon::now(),
             'note' => $data['note'] ?? null,
         ]);
 
@@ -47,6 +51,9 @@ class TimeTrackingService
         return $entry;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function stopTimer(User $user, array $data): TimeEntry
     {
         $running = $this->runningEntry($user);
@@ -75,6 +82,9 @@ class TimeTrackingService
         return $running->refresh();
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function addManualEntry(User $user, string $cardId, array $data): TimeEntry
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
@@ -109,6 +119,9 @@ class TimeTrackingService
         return $entry;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function updateEntry(User $user, string $entryId, array $data): TimeEntry
     {
         $entry = TimeEntry::find($entryId);
@@ -237,9 +250,9 @@ class TimeTrackingService
             if (! isset($perUser[$entry->user_id])) {
                 $perUser[$entry->user_id] = [
                     'user' => [
-                        'id' => $entry->user?->id,
-                        'name' => $entry->user?->name,
-                        'avatarUrl' => $entry->user?->avatar_url,
+                        'id' => $entry->user->id,
+                        'name' => $entry->user->name,
+                        'avatarUrl' => $entry->user->avatar_url,
                     ],
                     'duration' => 0,
                     'billableDuration' => 0,
@@ -255,14 +268,14 @@ class TimeTrackingService
             if (! isset($perCard[$entry->card_id])) {
                 $perCard[$entry->card_id] = [
                     'card' => [
-                        'id' => $entry->card?->id,
-                        'title' => $entry->card?->title,
-                        'status' => $entry->card?->status !== null ? [
+                        'id' => $entry->card->id,
+                        'title' => $entry->card->title,
+                        'status' => [
                             'board' => [
-                                'id' => $entry->card->status->board?->id,
-                                'title' => $entry->card->status->board?->title,
+                                'id' => $entry->card->status->board->id,
+                                'title' => $entry->card->status->board->title,
                             ],
-                        ] : null,
+                        ],
                     ],
                     'duration' => 0,
                     'billableDuration' => 0,
@@ -281,8 +294,8 @@ class TimeTrackingService
 
         return [
             'total' => $total,
-            'perUser' => array_values($perUser),
-            'perCard' => array_values($perCard),
+            'perUser' => $perUser,
+            'perCard' => $perCard,
             'entries' => $entries,
         ];
     }

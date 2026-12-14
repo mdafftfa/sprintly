@@ -2,16 +2,19 @@
 
 import * as React from "react";
 import { Link, usePage } from "@inertiajs/react";
-import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { useAuth } from "@/contexts/auth-context";
+import { getWorkspacePath } from "@/lib/dashboard-path";
 import { ArchiveModal } from "@/components/dashboard/archive-modal";
+import { BackLink } from "@/components/layout/back-link";
 import { PageContainer, PageHeader } from "@/components/layout/page-container";
 import { Spinner } from "@/components/ui/spinner";
 import type { Workspace } from "@/types";
 
 export default function WorkspaceArchivePage() {
+  const { user } = useAuth();
   const { workspaceId } = usePage<{ workspaceId: string }>().props;
   const [workspace, setWorkspace] = React.useState<Workspace | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -42,7 +45,7 @@ export default function WorkspaceArchivePage() {
       <PageContainer className="py-10">
         <p className="text-sm text-slate-500">
           Workspace tidak ditemukan.{" "}
-          <Link href="/admin/workspace" className="font-medium text-brand-700 hover:underline">
+          <Link href={getWorkspacePath(user?.role?.name)} className="font-medium text-brand-700 hover:underline">
             Kembali ke workspace
           </Link>
         </p>
@@ -54,12 +57,7 @@ export default function WorkspaceArchivePage() {
 
   return (
     <PageContainer className="py-8 sm:py-10">
-      <Link
-        href="/admin/workspace"
-        className="mb-4 inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs text-slate-500 transition-colors hover:bg-secondary hover:text-slate-800"
-      >
-        <ChevronLeft size={14} /> Workspace
-      </Link>
+      <BackLink href={getWorkspacePath(user?.role?.name)}>Workspace</BackLink>
 
       <PageHeader
         title="Archives"

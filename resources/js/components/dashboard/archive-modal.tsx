@@ -7,6 +7,7 @@ import { ArchiveRestore, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Spinner } from "@/components/ui/spinner";
@@ -44,6 +45,7 @@ export function ArchiveModal({
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [busyKey, setBusyKey] = React.useState<string | null>(null);
+  const confirm = useConfirm();
 
   const load = React.useCallback(async () => {
     if (!workspace) return;
@@ -97,13 +99,15 @@ export function ArchiveModal({
   const purgeBoard = async (board: ArchivedBoard) => {
     const statuses = board._count?.statuses || 0;
     if (
-      !confirm(
-        `Hapus permanen board "${board.title}"? ${plural(
+      !(await confirm({
+        title: `Hapus permanen board "${board.title}"?`,
+        description: `${plural(
           statuses,
           "kolom",
           "kolom",
         )} beserta card dan riwayatnya akan dihapus selamanya. Tindakan ini tidak bisa dibatalkan.`,
-      )
+        confirmLabel: "Hapus permanen",
+      }))
     )
       return;
 
@@ -122,9 +126,12 @@ export function ArchiveModal({
 
   const purgeCard = async (card: ArchivedCard) => {
     if (
-      !confirm(
-        `Hapus permanen card "${card.title}"? Komentar, checklist, dan tautan issue-nya ikut terhapus dan tidak bisa dikembalikan.`,
-      )
+      !(await confirm({
+        title: `Hapus permanen card "${card.title}"?`,
+        description:
+          "Komentar, checklist, dan tautan issue-nya ikut terhapus dan tidak bisa dikembalikan.",
+        confirmLabel: "Hapus permanen",
+      }))
     )
       return;
 
@@ -267,23 +274,30 @@ export function ArchiveModal({
                         >
                           <ArchiveRestore size={16} />
                         </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => purgeCard(card)}
-                          disabled={busy}
-                          title="Hapus permanen"
-                          aria-label={`Hapus permanen card ${card.title}`}
-                          className="size-8 text-slate-400 hover:bg-red-50 hover:text-red-600 [&_svg]:size-3.5"
-                        >
-                          <Trash2 size={16} />
-                        </Button>
+                        {canManage && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => purgeCard(card)}
+                            disabled={busy}
+                            title="Hapus permanen"
+                            aria-label={`Hapus permanen card ${card.title}`}
+                            className="size-8 text-slate-400 hover:bg-red-50 hover:text-red-600 [&_svg]:size-3.5"
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        )}
                       </div>
                     </li>
                   );
                 })}
               </ul>
+              {!canManage && (
+                <p className="mt-1 px-1 text-[11px] text-slate-400">
+                  Hanya admin/owner workspace yang bisa menghapus card permanen.
+                </p>
+              )}
             </section>
           )}
         </div>

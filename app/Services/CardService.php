@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\ActivityLog;
+use App\Models\BoardStatus;
 use App\Models\Card;
 use App\Models\CardAssignee;
 use App\Models\CardLabel;
 use App\Models\ChecklistItem;
+use App\Models\ChecklistItemRef;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,7 +25,7 @@ class CardService
     public function create(User $user, string $statusId, array $data): Card
     {
         $workspaceId = $this->permissions->workspaceIdFromList($statusId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $role = $this->permissions->requireMembership($user, $workspaceId);
 
         $maxPosition = Card::query()->where('status_id', $statusId)->max('position');
 
@@ -34,6 +36,9 @@ class CardService
             'due_date' => ! empty($data['dueDate']) ? Carbon::parse($data['dueDate']) : null,
             'status_id' => $statusId,
             'position' => ($maxPosition ?? -1) + 1,
+            'created_by_id' => $user->id,
+            'source' => 'manual',
+            'creator_role' => $role,
         ]);
 
         ActivityLog::create([
@@ -54,13 +59,16 @@ class CardService
         $card = Card::query()
             ->with([
                 'status:id,title,board_id',
+                'creator:id,name,avatar_url',
                 'labels.label',
                 'assignees.user:id,name,avatar_url',
                 'comments' => fn ($query) => $query
                     ->orderBy('created_at')
                     ->with('user:id,name,avatar_url'),
                 'giteaLinks',
-                'checklistItems' => fn ($query) => $query->orderBy('position'),
+                'checklistItems' => fn ($query) => $query
+                    ->orderBy('position')
+                    ->with('refs'),
             ])
             ->find($cardId);
 
@@ -79,7 +87,7 @@ class CardService
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
         $this->permissions->requireMembership($user, $workspaceId);
 
-        $card = Card::findOrFail($cardId);
+        $card = Card::query()->findOrFail($cardId);
         $payload = Arr::only($data, ['title', 'description', 'priority', 'position', 'statusId']);
 
         if (array_key_exists('statusId', $payload)) {
@@ -96,7 +104,44 @@ class CardService
             $payload['completed_at'] = $data['isDone'] ? now() : null;
         }
 
+        $leftReview = false;
+
+        if (array_key_exists('status_id', $payload) && $payload['status_id'] !== $card->status_id) {
+            $newStatus = BoardStatus::query()->whereKey($payload['status_id'])->first();
+            $currentStatus = BoardStatus::query()->whereKey($card->status_id)->first();
+            $currentTitle = $currentStatus instanceof BoardStatus
+                ? mb_strtolower($currentStatus->title)
+                : '';
+            $newTitle = $newStatus instanceof BoardStatus
+                ? mb_strtolower($newStatus->title)
+                : '';
+
+            // Gate Gitea: card tertaut hanya boleh masuk Done setelah check CI
+            // sukses dan semua reviewer PR menyetujui.
+            if ($newTitle === 'done' && $currentTitle !== 'done') {
+                app(GiteaReviewService::class)->assertCanEnterDone($card, $user);
+            }
+
+            // Jaga konsistensi: status Done ⇔ is_done/completed_at. Kecuali
+            // klien mengirim isDone eksplisit (toggle manual).
+            if (! array_key_exists('isDone', $data)) {
+                $isDoneNow = $newTitle === 'done';
+                $payload['is_done'] = $isDoneNow;
+                $payload['completed_at'] = $isDoneNow
+                    ? ($card->completed_at ?? now())
+                    : null;
+            }
+
+            // Keluar dari Review / Testing → hapus persetujuan assignee basi.
+            $leftReview = in_array($currentTitle, GiteaReviewService::REVIEW_STATUS_TITLES, true)
+                && ! in_array($newTitle, GiteaReviewService::REVIEW_STATUS_TITLES, true);
+        }
+
         $card->update($payload);
+
+        if ($leftReview) {
+            app(CardApprovalService::class)->resetVotes($card);
+        }
 
         ActivityLog::create([
             'card_id' => $card->id,
@@ -111,7 +156,8 @@ class CardService
     public function archive(User $user, string $cardId): Card
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        // Hapus/arsip card hanya owner/admin workspace (assignee biasa tidak).
+        $this->permissions->requireAdmin($user, $workspaceId);
 
         $card = Card::findOrFail($cardId);
         $card->update(['archived_at' => now()]);
@@ -147,7 +193,8 @@ class CardService
     public function remove(User $user, string $cardId): void
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        // Hapus permanen hanya untuk owner/admin workspace (OQ-03).
+        $this->permissions->requireAdmin($user, $workspaceId);
 
         Card::findOrFail($cardId)->delete();
     }
@@ -289,5 +336,70 @@ class CardService
         }
 
         $item->delete();
+    }
+
+    /**
+     * Tautkan item checklist ke satu commit Gitea; item otomatis ditandai selesai.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function linkChecklistCommit(User $user, string $cardId, string $itemId, array $data): ChecklistItemRef
+    {
+        $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
+        $this->permissions->requireMembership($user, $workspaceId);
+
+        $item = ChecklistItem::query()
+            ->where('id', $itemId)
+            ->where('card_id', $cardId)
+            ->first();
+
+        if ($item === null) {
+            throw new ApiException(404, 'Checklist item not found');
+        }
+
+        $ref = ChecklistItemRef::query()->updateOrCreate(
+            [
+                'checklist_item_id' => $item->id,
+                'ref_key' => (string) $data['sha'],
+            ],
+            [
+                'message' => $data['message'] ?? null,
+                'author' => $data['author'] ?? null,
+                'url' => $data['url'] ?? null,
+                'branch' => $data['branch'] ?? null,
+            ],
+        );
+
+        $item->update(['is_done' => true]);
+
+        ActivityLog::create([
+            'card_id' => $cardId,
+            'user_id' => $user->id,
+            'action' => 'checklist_commit_linked',
+            'metadata' => [
+                'item' => $item->content,
+                'sha' => $ref->ref_key,
+                'branch' => $ref->branch,
+            ],
+        ]);
+
+        return $ref->refresh();
+    }
+
+    public function unlinkChecklistCommit(User $user, string $cardId, string $itemId, string $refId): void
+    {
+        $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
+        $this->permissions->requireMembership($user, $workspaceId);
+
+        $ref = ChecklistItemRef::query()
+            ->where('id', $refId)
+            ->where('checklist_item_id', $itemId)
+            ->first();
+
+        if ($ref === null) {
+            throw new ApiException(404, 'Commit link not found');
+        }
+
+        $ref->delete();
     }
 }

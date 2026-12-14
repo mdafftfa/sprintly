@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ export function GiteaPanel({
 }) {
   const [showLink, setShowLink] = React.useState(false);
   const [mode, setMode] = React.useState<LinkMode>("existing");
+  const confirm = useConfirm();
 
   const [repos, setRepos] = React.useState<GiteaRepo[]>([]);
   const [reposLoading, setReposLoading] = React.useState(false);
@@ -179,7 +181,15 @@ export function GiteaPanel({
   };
 
   const unlink = async (linkId: string) => {
-    if (!confirm("Putuskan link ini?")) return;
+    if (
+      !(await confirm({
+        title: "Putuskan link ini?",
+        description:
+          "Tautan card ke issue Gitea akan dilepas. Issue di Gitea tidak terpengaruh.",
+        confirmLabel: "Putuskan link",
+      }))
+    )
+      return;
     try {
       await api.delete(`/gitea/cards/${cardId}/link/${linkId}`);
       toast.success("Link diputuskan");

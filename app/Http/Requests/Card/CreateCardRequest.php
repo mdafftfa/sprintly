@@ -26,6 +26,19 @@ class CreateCardRequest extends FormRequest
     }
 
     /**
+     * Data tervalidasi dengan bentuk yang pasti.
+     *
+     * @return array{statusId: string, title: string, description?: string|null, priority?: string|null, dueDate?: string|null}
+     */
+    public function payload(): array
+    {
+        /** @var array{statusId: string, title: string, description?: string|null, priority?: string|null, dueDate?: string|null} $data */
+        $data = $this->validated();
+
+        return $data;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array

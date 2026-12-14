@@ -31,7 +31,7 @@ class AuthController extends Controller
     {
         $this->ensureRegistrationAllowed();
 
-        $user = $this->auth->register($request->validated());
+        $user = $this->auth->register($request->payload());
 
         return response()->json([
             'user' => new UserResource($user),
@@ -43,7 +43,7 @@ class AuthController extends Controller
     {
         $this->ensurePasswordLoginAllowed();
 
-        $user = $this->auth->login($request->validated());
+        $user = $this->auth->login($request->payload());
 
         return response()->json([
             'user' => new UserResource($user),

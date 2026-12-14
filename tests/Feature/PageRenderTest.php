@@ -15,6 +15,9 @@ it('renders the inertia pages', function (string $uri, string $component) {
     ['/auth/gitea/callback', 'auth/gitea-callback'],
     ['/dashboard', 'dashboard'],
     ['/settings', 'settings'],
+    ['/notifications', 'notifications'],
+    ['/audit-log', 'audit-log'],
+    ['/superadmin/users', 'super-admin-users'],
 ]);
 
 it('renders the dashboard page for each dedicated role route', function () {
@@ -22,8 +25,11 @@ it('renders the dashboard page for each dedicated role route', function () {
 
     foreach ([
         '/superadmin/dashboard',
+        '/superadmin/workspace',
         '/admin/dashboard',
+        '/admin/workspace',
         '/member/dashboard',
+        '/member/workspace',
     ] as $uri) {
         $this->get($uri)
             ->assertOk()
@@ -62,6 +68,16 @@ it('passes the route parameter to the board page', function () {
         fn (Assert $page) => $page
             ->component('board')
             ->where('boardId', 'board-123')
+    );
+});
+
+it('passes the route parameter to the card page', function () {
+    $this->withoutVite();
+
+    $this->get('/card/card-123')->assertInertia(
+        fn (Assert $page) => $page
+            ->component('card')
+            ->where('cardId', 'card-123')
     );
 });
 

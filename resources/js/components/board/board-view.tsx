@@ -12,23 +12,17 @@ import type { Board, BoardStatus, Card } from "@/types";
 export function BoardView({
   board,
   onCardClick,
-  onCardToggledDone,
-  onStatusUpdated,
-  onStatusDeleted,
   visibleCardIds,
   dragDisabled,
 }: {
   board: Board;
   onCardClick: (card: Card) => void;
-  onCardToggledDone: (card: Card, nextDone: boolean) => void;
-  onStatusUpdated: (statusId: string, patch: Partial<BoardStatus>) => void;
-  onStatusDeleted: (statusId: string) => void;
   visibleCardIds: Set<string> | null;
   dragDisabled: boolean;
 }) {
   return (
     <div
-      className="flex h-full gap-4"
+      className="flex h-full items-stretch gap-4"
       style={{ minHeight: "calc(100vh - 220px)" }}
     >
       <SortableContext
@@ -36,16 +30,17 @@ export function BoardView({
         strategy={verticalListSortingStrategy}
       >
         {board.statuses.map((status) => (
-          <Column
+          <div
             key={status.id}
-            status={status}
-            onCardClick={onCardClick}
-            onCardToggledDone={onCardToggledDone}
-            onStatusUpdated={onStatusUpdated}
-            onStatusDeleted={onStatusDeleted}
-            visibleCardIds={visibleCardIds}
-            dragDisabled={dragDisabled}
-          />
+            className="flex min-w-70 flex-1 flex-col"
+          >
+            <Column
+              status={status}
+              onCardClick={onCardClick}
+              visibleCardIds={visibleCardIds}
+              dragDisabled={dragDisabled}
+            />
+          </div>
         ))}
       </SortableContext>
     </div>

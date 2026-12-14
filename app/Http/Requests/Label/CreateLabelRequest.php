@@ -24,6 +24,19 @@ class CreateLabelRequest extends FormRequest
     }
 
     /**
+     * Data tervalidasi dengan bentuk yang pasti.
+     *
+     * @return array{boardId: string, name: string, color: string}
+     */
+    public function payload(): array
+    {
+        /** @var array{boardId: string, name: string, color: string} $data */
+        $data = $this->validated();
+
+        return $data;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array

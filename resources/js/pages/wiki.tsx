@@ -17,6 +17,7 @@ import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,6 +51,7 @@ interface SearchResult {
 
 export default function WikiPage() {
   const { workspaceId } = usePage<{ workspaceId: string }>().props;
+  const confirm = useConfirm();
 
   const [tree, setTree] = React.useState<DocNode[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
@@ -161,9 +163,12 @@ export default function WikiPage() {
   const deleteDoc = async () => {
     if (!activeDoc) return;
     if (
-      !window.confirm(
-        `Hapus "${activeDoc.title}"? Doc ini dan semua sub-doc di bawahnya akan dihapus. Kamu masih bisa me-restore dari daftar terhapus.`,
-      )
+      !(await confirm({
+        title: `Hapus "${activeDoc.title}"?`,
+        description:
+          "Doc ini dan semua sub-doc di bawahnya akan dihapus. Kamu masih bisa me-restore dari daftar terhapus.",
+        confirmLabel: "Hapus doc",
+      }))
     ) {
       return;
     }

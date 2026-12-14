@@ -26,6 +26,19 @@ class LinkGiteaIssueRequest extends FormRequest
     }
 
     /**
+     * Data tervalidasi dengan bentuk yang pasti.
+     *
+     * @return array{owner: string, repo: string, issueId?: int|null, title?: string|null, body?: string|null}
+     */
+    public function payload(): array
+    {
+        /** @var array{owner: string, repo: string, issueId?: int|null, title?: string|null, body?: string|null} $data */
+        $data = $this->validated();
+
+        return $data;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array

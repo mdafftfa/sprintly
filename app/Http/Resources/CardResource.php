@@ -34,6 +34,11 @@ class CardResource extends JsonResource
                 'title' => $this->status->title,
                 'boardId' => $this->status->board_id,
             ]),
+            'source' => $this->source,
+            'creatorRole' => $this->creator_role,
+            'createdBy' => $this->created_by_id !== null && $this->relationLoaded('creator')
+                ? UserResource::make($this->creator)
+                : null,
             'labels' => CardLabelResource::collection($this->whenLoaded('labels')),
             'assignees' => CardAssigneeResource::collection($this->whenLoaded('assignees')),
             'comments' => CommentResource::collection($this->whenLoaded('comments')),

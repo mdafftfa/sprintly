@@ -6,12 +6,16 @@ import {
   CalendarDays,
   CircleCheck,
   ClipboardList,
+  FolderKanban,
   ListTodo,
   TriangleAlert,
 } from "lucide-react";
 import { Link } from "@inertiajs/react";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-container";
+import { EmptyState } from "@/components/layout/empty-state";
+import { Metric, MetricGrid } from "@/components/layout/metric";
+import { SectionCard } from "@/components/layout/section-card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { apiErrorMessage, getApiRouteUrl } from "@/lib/api";
@@ -37,7 +41,30 @@ type MemberDashboardResponse = {
   }>;
 };
 
+type MemberWorkspace = {
+  id: string;
+  name: string;
+  giteaRepoOwner?: string | null;
+  giteaRepoName?: string | null;
+  giteaRepoAvatarUrl?: string | null;
+  _count?: { boards?: number };
+};
+
 const numberFormat = new Intl.NumberFormat("id-ID");
+
+function initialsOf(name = "") {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((word) => word[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "?"
+  );
+}
+
 const dueDateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "short",
@@ -62,8 +89,26 @@ export function MemberDashboard() {
   const { user } = useAuth();
   const [dashboard, setDashboard] =
     React.useState<MemberDashboardResponse | null>(null);
+  const [workspaces, setWorkspaces] = React.useState<MemberWorkspace[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+
+    api
+      .get<{ workspaces: MemberWorkspace[] }>("/workspaces")
+      .then(({ data }) => {
+        if (active) {
+          setWorkspaces(data.workspaces);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const loadDashboard = React.useCallback(async () => {
     setLoading(true);
@@ -90,8 +135,16 @@ export function MemberDashboard() {
   return (
     <PageContainer id="member-tasks" className="scroll-mt-6 py-8 sm:py-10">
       <PageHeader
-        title={`Tugas saya, ${firstName}`}
-        description="Fokus pada pekerjaan yang ditugaskan kepadamu."
+        title={`Halo, ${firstName}`}
+        description="Ringkasan tugas yang ditugaskan kepadamu atau kamu buat sendiri, plus pintasan ke workspace."
+        actions={
+          <Link
+            href="/member/workspace"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-100"
+          >
+            Buka Workspace <ArrowUpRight size={13} />
+          </Link>
+        }
       />
 
       {error ? (
@@ -103,72 +156,138 @@ export function MemberDashboard() {
           <Button onClick={() => void loadDashboard()}>Coba lagi</Button>
         </div>
       ) : loading && !dashboard ? (
-        <div
-          aria-label="Memuat tugas"
-          className="animate-pulse space-y-5"
-        >
+        <div aria-label="Memuat tugas" className="animate-pulse space-y-5">
           <div className="h-24 rounded-2xl bg-brand-100" />
           <div className="h-72 rounded-2xl bg-slate-100" />
         </div>
       ) : dashboard ? (
         <>
-          <section
-            aria-label="Ringkasan tugas"
-            className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4"
-          >
-            <MemberMetric
+          <MetricGrid label="Ringkasan tugas">
+            <Metric
               icon={ClipboardList}
               label="Total tugas"
               value={dashboard.stats.total}
             />
-            <MemberMetric
+            <Metric
               icon={ListTodo}
               label="Belum selesai"
               value={dashboard.stats.open}
-              emphasis
+              tone="brand"
             />
-            <MemberMetric
+            <Metric
               icon={TriangleAlert}
               label="Terlambat"
               value={dashboard.stats.overdue}
+              tone="warning"
             />
-            <MemberMetric
+            <Metric
               icon={CircleCheck}
               label="Selesai"
               value={dashboard.stats.completed}
-              success
+              tone="success"
             />
-          </section>
+          </MetricGrid>
 
-          <section className="mt-8">
-            <div className="mb-3 flex items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-xl font-semibold tracking-tight text-slate-900">
-                  Tugas terdekat
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Maksimal delapan tugas yang belum selesai.
-                </p>
+          <SectionCard
+            title="Workspace"
+            description="Repo Gitea yang bisa kamu kerjakan."
+            icon={FolderKanban}
+            count={workspaces.length}
+            action={
+              workspaces.length > 0 ? (
+                <Link
+                  href="/member/workspace"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50"
+                >
+                  Lihat semua <ArrowUpRight size={13} />
+                </Link>
+              ) : undefined
+            }
+            className="mt-6"
+          >
+            {workspaces.length > 0 ? (
+              <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
+                {workspaces.slice(0, 4).map((workspace) => {
+                  const repo = workspace.giteaRepoName
+                    ? `${workspace.giteaRepoOwner ?? ""}/${workspace.giteaRepoName}`
+                    : null;
+
+                  return (
+                    <Link
+                      key={workspace.id}
+                      href="/member/workspace"
+                      className="group flex items-center gap-3 rounded-xl border border-border bg-white px-4 py-3.5 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
+                    >
+                      {workspace.giteaRepoAvatarUrl ? (
+                        <img
+                          src={workspace.giteaRepoAvatarUrl}
+                          alt=""
+                          className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 font-display text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
+                          {initialsOf(workspace.name)}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium text-slate-900">
+                          {workspace.name}
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-slate-500">
+                          {repo || "Workspace"} ·{" "}
+                          {numberFormat.format(workspace._count?.boards ?? 0)}{" "}
+                          board
+                        </span>
+                      </span>
+                      <ArrowUpRight
+                        size={15}
+                        className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-600"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  );
+                })}
               </div>
-              <span className="hidden text-sm font-medium text-slate-500 sm:block">
-                {numberFormat.format(dashboard.stats.open)} belum selesai
-              </span>
-            </div>
+            ) : (
+              <EmptyState
+                icon={FolderKanban}
+                title="Belum ada workspace"
+                description="Workspace dibuat otomatis dari repo Gitea organisasi."
+                action={
+                  <Link
+                    href="/member/workspace"
+                    className="text-sm font-medium text-brand-700 hover:text-brand-800"
+                  >
+                    Buka halaman Workspace
+                  </Link>
+                }
+              />
+            )}
+          </SectionCard>
 
+          <SectionCard
+            title="Tugas terdekat"
+            description="Maksimal delapan tugas belum selesai — ditugaskan kepadamu atau kamu buat sendiri."
+            icon={ClipboardList}
+            count={dashboard.stats.open}
+            className="mt-6"
+          >
             {dashboard.tasks.length > 0 ? (
-              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+              <div>
                 {dashboard.tasks.map((task) => (
                   <Link
                     key={task.id}
                     href={`/board/${task.board.id}`}
-                    className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border px-4 py-4 outline-none transition-colors last:border-b-0 hover:bg-brand-50/50 focus-visible:bg-brand-50/50 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-5"
+                    className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-border/70 px-4 py-4 outline-none transition-colors last:border-b-0 hover:bg-brand-50/50 focus-visible:bg-brand-50/50 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-5"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-medium text-slate-900">
                         {task.title}
                       </span>
                       <span className="mt-1 block truncate text-xs text-slate-500">
-                        {task.workspace.name} / {task.board.title} / {task.status.title}
+                        {task.workspace.name} / {task.board.title} /{" "}
+                        {task.status.title}
                       </span>
                     </span>
                     <span
@@ -191,65 +310,15 @@ export function MemberDashboard() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
-                <span className="mx-auto grid size-11 place-items-center rounded-full bg-brand-50 text-brand-700">
-                  <CircleCheck size={20} aria-hidden="true" />
-                </span>
-                <h3 className="mt-4 font-display text-base font-semibold text-slate-900">
-                  Semua tugas sudah tertangani
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Tugas baru yang diberikan kepadamu akan muncul di sini.
-                </p>
-              </div>
+              <EmptyState
+                icon={CircleCheck}
+                title="Semua tugas sudah tertangani"
+                description="Tugas baru yang ditugaskan kepadamu atau kamu buat sendiri akan muncul di sini."
+              />
             )}
-          </section>
+          </SectionCard>
         </>
       ) : null}
     </PageContainer>
-  );
-}
-
-function MemberMetric({
-  icon: Icon,
-  label,
-  value,
-  emphasis = false,
-  success = false,
-}: {
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-  label: string;
-  value: number;
-  emphasis?: boolean;
-  success?: boolean;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-3 bg-card px-3 py-4 sm:px-6 sm:py-5">
-      <span className="flex items-center gap-2 text-[11px] leading-4 text-slate-500 sm:text-sm">
-        <Icon
-          size={15}
-          className={
-            success
-              ? "shrink-0 text-green-600"
-              : emphasis
-                ? "shrink-0 text-brand-600"
-                : "shrink-0 text-slate-400"
-          }
-          aria-hidden="true"
-        />
-        <span className="truncate">{label}</span>
-      </span>
-      <span
-        className={`font-display text-2xl font-semibold tabular-nums sm:text-3xl ${
-          success
-            ? "text-green-800"
-            : emphasis
-              ? "text-brand-800"
-              : "text-slate-900"
-        }`}
-      >
-        {numberFormat.format(value)}
-      </span>
-    </div>
   );
 }

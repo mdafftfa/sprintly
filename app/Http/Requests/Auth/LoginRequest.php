@@ -30,6 +30,19 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Data tervalidasi dengan bentuk yang pasti.
+     *
+     * @return array{email: string, password: string}
+     */
+    public function payload(): array
+    {
+        /** @var array{email: string, password: string} $data */
+        $data = $this->validated();
+
+        return $data;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array

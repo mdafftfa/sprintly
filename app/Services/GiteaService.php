@@ -64,6 +64,14 @@ class GiteaService
         return $this->sharedAccountToken() !== null;
     }
 
+    /**
+     * Client untuk proses latar (sync review/CI) memakai akun Gitea bersama.
+     */
+    public function reviewClient(): GiteaClient
+    {
+        return $this->sharedClient();
+    }
+
     public function sharedAccountUsername(): ?string
     {
         return GiteaSetting::query()->find(1)?->gitea_username;
@@ -78,7 +86,7 @@ class GiteaService
     }
 
     /**
-     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
+     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null, avatarUrl: string|null, defaultBranch: string|null, createdAt: string|null}>
      */
     public function listSharedOrganizationRepos(string $organization): array
     {
@@ -189,11 +197,12 @@ class GiteaService
     }
 
     /**
+     * @param  array<int, string>  $organizations
      * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
      */
     public function listRepositoriesForWorkspace(User $user, string $workspaceId, array $organizations): array
     {
-        $this->permissions->requireAdmin($user, $workspaceId);
+        $this->permissions->requireMembership($user, $workspaceId);
 
         return collect($organizations)
             ->flatMap(fn (string $organization): array => $this->listSharedOrganizationRepos($organization))
@@ -203,6 +212,7 @@ class GiteaService
     }
 
     /**
+     * @param  array<int, string>  $organizations
      * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
      */
     public function listRepositoriesForCard(User $user, string $cardId, array $organizations): array
@@ -228,7 +238,7 @@ class GiteaService
     }
 
     /**
-     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null, avatarUrl: string|null}>
+     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null, avatarUrl: string|null, defaultBranch: string|null, createdAt: string|null}>
      */
     private function listOrganizationRepositories(GiteaClient $client, string $organization): array
     {
@@ -248,6 +258,10 @@ class GiteaService
                     'private' => (bool) ($repository['private'] ?? false),
                     'description' => $repository['description'] ?? null,
                     'url' => $repository['html_url'] ?? null,
+                    'defaultBranch' => is_string($repository['default_branch'] ?? null) && $repository['default_branch'] !== ''
+                        ? $repository['default_branch']
+                        : null,
+                    'createdAt' => is_string($repository['created_at'] ?? null) ? $repository['created_at'] : null,
                     // Utamakan avatar khusus repo; baru fallback ke avatar owner/org.
                     'avatarUrl' => is_string($repository['avatar_url'] ?? null) && $repository['avatar_url'] !== ''
                         ? $repository['avatar_url']
@@ -537,6 +551,13 @@ class GiteaService
 
                     $results[] = $link->card_id;
                 }
+
+                // Issue baru di Gitea otomatis menjadi card di status "To Do".
+                if (($payload['action'] ?? null) === 'opened') {
+                    foreach ($this->autoImportIssue($issue, $repo) as $cardId) {
+                        $results[] = $cardId;
+                    }
+                }
             }
         }
 
@@ -590,6 +611,102 @@ class GiteaService
         }
 
         return ['processed' => count($results), 'cardIds' => $results];
+    }
+
+    /**
+     * Buat card di status "To Do" untuk setiap board yang repo-nya cocok
+     * dengan issue Gitea yang baru dibuka. Anti-duplikat via GiteaLink.
+     *
+     * @param  array<string, mixed>  $issue
+     * @param  array<string, mixed>  $repo
+     * @return array<int, string> ID card yang dibuat
+     */
+    private function autoImportIssue(array $issue, array $repo): array
+    {
+        $owner = $repo['owner']['login'] ?? $repo['owner']['name'] ?? null;
+        $repoName = $repo['name'] ?? null;
+        $issueNumber = (int) ($issue['number'] ?? 0);
+
+        if (! is_string($owner) || ! is_string($repoName) || $issueNumber === 0) {
+            return [];
+        }
+
+        $workspaces = Workspace::query()
+            ->where('gitea_repo_owner', $owner)
+            ->where('gitea_repo_name', $repoName)
+            ->get();
+
+        $createdCardIds = [];
+
+        foreach ($workspaces as $workspace) {
+            $boards = Board::query()
+                ->where('workspace_id', $workspace->id)
+                ->whereNull('archived_at')
+                ->get();
+
+            foreach ($boards as $board) {
+                $alreadyLinked = GiteaLink::query()
+                    ->where('gitea_issue_id', $issueNumber)
+                    ->where('gitea_repo_owner', $owner)
+                    ->where('gitea_repo_name', $repoName)
+                    ->whereHas('card.status', fn ($query) => $query->where('board_id', $board->id))
+                    ->exists();
+
+                if ($alreadyLinked) {
+                    continue;
+                }
+
+                $status = BoardStatus::query()
+                    ->where('board_id', $board->id)
+                    ->whereRaw('LOWER(title) = ?', ['to do'])
+                    ->first()
+                    ?? BoardStatus::query()
+                        ->where('board_id', $board->id)
+                        ->orderBy('position')
+                        ->first();
+
+                if ($status === null) {
+                    continue;
+                }
+
+                $position = (Card::query()->where('status_id', $status->id)->max('position') ?? -1) + 1;
+
+                $card = Card::create([
+                    'title' => (string) ($issue['title'] ?? 'Issue Gitea'),
+                    'description' => $issue['body'] ?? null,
+                    'status_id' => $status->id,
+                    'position' => $position,
+                    'source' => 'gitea',
+                    'created_by_id' => null,
+                    'creator_role' => null,
+                ]);
+
+                GiteaLink::create([
+                    'card_id' => $card->id,
+                    'gitea_issue_id' => $issueNumber,
+                    'gitea_repo_owner' => $owner,
+                    'gitea_repo_name' => $repoName,
+                    'gitea_issue_title' => $issue['title'] ?? null,
+                    'gitea_issue_state' => $issue['state'] ?? null,
+                    'last_synced_at' => now(),
+                ]);
+
+                ActivityLog::create([
+                    'card_id' => $card->id,
+                    'user_id' => null,
+                    'action' => 'gitea_imported',
+                    'metadata' => [
+                        'issueNumber' => $issueNumber,
+                        'repo' => "{$owner}/{$repoName}",
+                        'auto' => true,
+                    ],
+                ]);
+
+                $createdCardIds[] = $card->id;
+            }
+        }
+
+        return $createdCardIds;
     }
 
     /**
@@ -664,16 +781,19 @@ class GiteaService
         $safePage = max($page ?: 1, 1);
         $client = $this->clientForUser($user);
 
-        $commits = $client->listCommits($owner, $repo, $branch ?: 'main', $safeLimit, $safePage) ?? [];
+        // Ikuti branch default repo di Gitea (main/master/ lainnya), bukan
+        // hardcode "main".
+        $resolvedBranch = $branch ?: $client->defaultBranch($owner, $repo);
+        $commits = $client->listCommits($owner, $repo, $resolvedBranch, $safeLimit, $safePage) ?? [];
 
         return [
             'owner' => $owner,
             'repo' => $repo,
-            'branch' => $branch,
+            'branch' => $resolvedBranch,
             'page' => $safePage,
             'limit' => $safeLimit,
             'hasMore' => count($commits) === $safeLimit,
-            'commits' => array_map(function (array $commit) use ($branch): array {
+            'commits' => array_map(function (array $commit) use ($resolvedBranch): array {
                 $sha = (string) ($commit['sha'] ?? $commit['id'] ?? '');
                 $message = (string) ($commit['commit']['message'] ?? $commit['message'] ?? '');
 
@@ -687,7 +807,7 @@ class GiteaService
                         ?? null,
                     'date' => $commit['commit']['author']['date'] ?? $commit['created'] ?? null,
                     'url' => $commit['html_url'] ?? $commit['url'] ?? null,
-                    'branch' => $branch,
+                    'branch' => $resolvedBranch,
                 ];
             }, $commits),
         ];
@@ -710,96 +830,6 @@ class GiteaService
                 $branches,
             ))),
         ];
-    }
-
-    /**
-     * @return array{owner: string, repo: string, issues: array<int, array<string, mixed>>}
-     */
-    public function listImportableIssues(User $user, string $boardId): array
-    {
-        ['owner' => $owner, 'repo' => $repo] = $this->boardRepo($user, $boardId);
-
-        $issues = $this->clientForUser($user)->listIssues($owner, $repo, 'open', 1, 50) ?? [];
-
-        $linked = GiteaLink::query()
-            ->whereHas('card.status', fn ($query) => $query->where('board_id', $boardId))
-            ->where('gitea_repo_owner', $owner)
-            ->where('gitea_repo_name', $repo)
-            ->pluck('gitea_issue_id')
-            ->all();
-
-        $importable = collect($issues)
-            ->reject(fn (array $issue): bool => isset($issue['pull_request']))
-            ->reject(fn (array $issue): bool => in_array((int) $issue['number'], $linked, true))
-            ->map(fn (array $issue): array => [
-                'number' => (int) $issue['number'],
-                'title' => $issue['title'],
-                'state' => $issue['state'],
-            ])
-            ->values()
-            ->all();
-
-        return ['owner' => $owner, 'repo' => $repo, 'issues' => $importable];
-    }
-
-    /**
-     * @param  array<int, int>  $issueNumbers
-     * @return array<int, Card>
-     */
-    public function importIssuesAsCards(User $user, string $boardId, string $statusId, array $issueNumbers): array
-    {
-        ['owner' => $owner, 'repo' => $repo] = $this->boardRepo($user, $boardId);
-
-        $status = BoardStatus::query()->where('id', $statusId)->where('board_id', $boardId)->first();
-        if ($status === null) {
-            throw new ApiException(400, 'Status tidak valid untuk board ini');
-        }
-        if ($issueNumbers === []) {
-            throw new ApiException(400, 'Pilih minimal satu issue untuk di-import');
-        }
-
-        $client = $this->clientForUser($user);
-        $position = (Card::query()->where('status_id', $statusId)->max('position') ?? -1) + 1;
-        $cards = [];
-
-        foreach ($issueNumbers as $issueNumber) {
-            $issue = $client->getIssue($owner, $repo, (int) $issueNumber);
-            if ($issue === null) {
-                continue;
-            }
-
-            $card = Card::create([
-                'title' => $issue['title'],
-                'description' => $issue['body'] ?? null,
-                'status_id' => $statusId,
-                'position' => $position++,
-            ]);
-
-            GiteaLink::create([
-                'card_id' => $card->id,
-                'gitea_issue_id' => (int) $issue['number'],
-                'gitea_repo_owner' => $owner,
-                'gitea_repo_name' => $repo,
-                'gitea_issue_title' => $issue['title'] ?? null,
-                'gitea_issue_state' => $issue['state'] ?? null,
-                'last_synced_at' => now(),
-            ]);
-
-            ActivityLog::create([
-                'card_id' => $card->id,
-                'user_id' => $user->id,
-                'action' => 'gitea_linked',
-                'metadata' => [
-                    'issueId' => (int) $issue['number'],
-                    'repo' => "{$owner}/{$repo}",
-                    'imported' => true,
-                ],
-            ]);
-
-            $cards[] = $card;
-        }
-
-        return $cards;
     }
 
     /**
@@ -831,6 +861,9 @@ class GiteaService
         return ['owner' => $workspace->gitea_repo_owner, 'repo' => $workspace->gitea_repo_name];
     }
 
+    /**
+     * @param  array<int, string>  $organizations
+     */
     private function assertRepositoryOwner(string $owner, array $organizations): void
     {
         foreach ($organizations as $organization) {
@@ -878,7 +911,7 @@ class GiteaService
         }
 
         // HMAC dihitung dari body mentah yang dikirim Gitea, bukan JSON ulang.
-        $body = $rawBody !== '' ? $rawBody : json_encode($payload);
+        $body = $rawBody !== '' ? $rawBody : (json_encode($payload) ?: '');
         $expected = hash_hmac('sha256', $body, $secret);
 
         if (! hash_equals($expected, $signature) && ! hash_equals('sha256='.$expected, $signature)) {

@@ -12,28 +12,45 @@ use App\Http\Resources\CardAssigneeResource;
 use App\Http\Resources\CardLabelResource;
 use App\Http\Resources\CardResource;
 use App\Http\Resources\ChecklistItemResource;
+use App\Models\User;
 use App\Services\CardService;
+use App\Services\PermissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class CardController extends Controller
 {
-    public function __construct(private readonly CardService $cards) {}
+    public function __construct(
+        private readonly CardService $cards,
+        private readonly PermissionService $permissions,
+    ) {}
 
     public function store(CreateCardRequest $request): JsonResponse
     {
-        $data = $request->validated();
+        $data = $request->payload();
 
-        $card = $this->cards->create($request->user(), $data['statusId'], $data);
+        $card = $this->cards->create($request->user(), $data['statusId'], [
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'priority' => $data['priority'] ?? null,
+            'dueDate' => $data['dueDate'] ?? null,
+        ]);
 
         return response()->json(['card' => new CardResource($card)], 201);
     }
 
     public function show(Request $request, string $id): JsonResponse
     {
+        $card = $this->cards->getById($request->user(), $id);
+        $user = $request->user();
+        $role = $user instanceof User
+            ? $this->permissions->role($user, $this->permissions->workspaceIdFromCard($id))
+            : 'member';
+
         return response()->json([
-            'card' => new CardResource($this->cards->getById($request->user(), $id)),
+            'card' => new CardResource($card),
+            'canManage' => in_array($role, ['owner', 'admin'], true),
         ]);
     }
 
@@ -133,6 +150,37 @@ class CardController extends Controller
     public function removeChecklistItem(Request $request, string $id, string $itemId): Response
     {
         $this->cards->removeChecklistItem($request->user(), $id, $itemId);
+
+        return response()->noContent();
+    }
+
+    public function linkChecklistRef(Request $request, string $id, string $itemId): JsonResponse
+    {
+        $validated = $request->validate([
+            'sha' => ['required', 'string', 'min:7', 'max:64'],
+            'message' => ['nullable', 'string', 'max:500'],
+            'author' => ['nullable', 'string', 'max:255'],
+            'url' => ['nullable', 'string', 'max:500'],
+            'branch' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $ref = $this->cards->linkChecklistCommit($request->user(), $id, $itemId, $validated);
+
+        return response()->json([
+            'ref' => [
+                'id' => $ref->id,
+                'refKey' => $ref->ref_key,
+                'message' => $ref->message,
+                'url' => $ref->url,
+                'author' => $ref->author,
+                'branch' => $ref->branch,
+            ],
+        ], 201);
+    }
+
+    public function unlinkChecklistRef(Request $request, string $id, string $itemId, string $refId): Response
+    {
+        $this->cards->unlinkChecklistCommit($request->user(), $id, $itemId, $refId);
 
         return response()->noContent();
     }

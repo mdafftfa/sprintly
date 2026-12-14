@@ -36,11 +36,11 @@ class DocService
                 'position' => $doc->position,
                 'deletedAt' => $doc->deleted_at?->toJSON(),
                 'updatedAt' => $doc->updated_at?->toJSON(),
-                'createdBy' => $doc->createdBy !== null ? [
+                'createdBy' => [
                     'id' => $doc->createdBy->id,
                     'name' => $doc->createdBy->name,
                     'avatarUrl' => $doc->createdBy->avatar_url,
-                ] : null,
+                ],
                 'children' => [],
             ];
         }

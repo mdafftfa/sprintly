@@ -3,10 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Workspace\InviteMemberRequest;
 use App\Http\Resources\NotificationResource;
-use App\Http\Resources\UserResource;
-use App\Http\Resources\WorkspaceMemberResource;
 use App\Http\Resources\WorkspaceResource;
 use App\Services\ArchiveService;
 use App\Services\ImpactService;
@@ -57,54 +54,6 @@ class WorkspaceController extends Controller
         return response()->json([
             'workspace' => new WorkspaceResource($this->workspaces->listMembers($request->user(), $id)),
         ]);
-    }
-
-    public function searchUsers(Request $request, string $id): JsonResponse
-    {
-        $users = $this->workspaces->searchInvitableUsers(
-            $request->user(),
-            $id,
-            $request->query('q'),
-        );
-
-        return response()->json(['users' => UserResource::collection($users)]);
-    }
-
-    public function inviteMember(InviteMemberRequest $request, string $id): JsonResponse
-    {
-        $member = $this->workspaces->inviteMember($request->user(), $id, $request->validated());
-
-        return response()->json(['member' => new WorkspaceMemberResource($member)], 201);
-    }
-
-    public function removeMember(Request $request, string $id, string $userId): Response
-    {
-        $this->workspaces->removeMember($request->user(), $id, $userId);
-
-        return response()->noContent();
-    }
-
-    public function myInvites(Request $request): JsonResponse
-    {
-        return response()->json([
-            'invites' => WorkspaceMemberResource::collection(
-                $this->workspaces->listMyPendingInvites($request->user()),
-            ),
-        ]);
-    }
-
-    public function acceptInvite(Request $request, string $membershipId): JsonResponse
-    {
-        $membership = $this->workspaces->acceptInvite($request->user(), $membershipId);
-
-        return response()->json(['membership' => new WorkspaceMemberResource($membership)]);
-    }
-
-    public function declineInvite(Request $request, string $membershipId): Response
-    {
-        $this->workspaces->declineInvite($request->user(), $membershipId);
-
-        return response()->noContent();
     }
 
     public function impact(Request $request, string $id): JsonResponse

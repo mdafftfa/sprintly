@@ -24,6 +24,19 @@ class CreateBoardRequest extends FormRequest
     }
 
     /**
+     * Data tervalidasi dengan bentuk yang pasti.
+     *
+     * @return array{workspaceId: string, title: string, color?: string|null}
+     */
+    public function payload(): array
+    {
+        /** @var array{workspaceId: string, title: string, color?: string|null} $data */
+        $data = $this->validated();
+
+        return $data;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array

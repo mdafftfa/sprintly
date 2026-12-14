@@ -20,3 +20,16 @@ export function isDashboardPath(path: string): boolean {
     path === superadmin.url()
   );
 }
+
+/** Halaman daftar workspace sesuai role (member punya rute sendiri). */
+export function getWorkspacePath(roleName?: string | null): string {
+  if (roleName === "member") {
+    return "/member/workspace";
+  }
+
+  if (roleName === "super_admin") {
+    return "/superadmin/workspace";
+  }
+
+  return "/admin/workspace";
+}

@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import api from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +36,7 @@ export function LabelManagerModal({
 }) {
   const [name, setName] = React.useState("");
   const [color, setColor] = React.useState(DEFAULT_COLOR);
+  const confirm = useConfirm();
   const [creating, setCreating] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editName, setEditName] = React.useState("");
@@ -101,7 +103,13 @@ export function LabelManagerModal({
   };
 
   const deleteLabel = async (label: BoardLabel) => {
-    if (!confirm(`Hapus label "${label.name}"? Label akan dilepas dari semua card.`))
+    if (
+      !(await confirm({
+        title: `Hapus label "${label.name}"?`,
+        description: "Label akan dilepas dari semua card.",
+        confirmLabel: "Hapus label",
+      }))
+    )
       return;
 
     setDeletingId(label.id);

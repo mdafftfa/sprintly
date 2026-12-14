@@ -3,61 +3,93 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\Board;
+use App\Models\BoardStatus;
+use App\Models\Card;
 use App\Models\GiteaSetting;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class WorkspaceService
 {
     public function __construct(private readonly PermissionService $permissions) {}
 
     /**
-     * Workspace yang di-own + workspace tempat user jadi member (tanpa duplikat).
+     * Semua workspace (terbuka untuk semua pengguna). Role per workspace mengikuti
+     * aturan PermissionService::role(): owner → owner, akun global ber-izin
+     * `workspaces.manage` → admin, anggota eksplisit → perannya, selain itu member.
      *
      * @return Collection<int, Workspace>
      */
     public function listForUser(User $user): Collection
     {
-        $memberships = WorkspaceMember::query()
+        $roleByWorkspace = WorkspaceMember::query()
             ->where('user_id', $user->id)
-            ->with([
-                'workspace' => fn ($query) => $query
-                    ->withCount(['boards', 'members'])
-                    ->with([
-                        'boards' => fn ($boards) => $boards->withCount('statuses')->orderBy('created_at'),
-                        'owner:id,name',
-                    ]),
-            ])
-            ->get();
+            ->pluck('role', 'workspace_id');
 
-        $owned = Workspace::query()
-            ->where('owner_id', $user->id)
-            ->withCount(['boards', 'members'])
+        $workspaces = Workspace::query()
+            ->withCount([
+                'boards',
+                'members',
+                'boards as archived_boards_count' => fn ($boards) => $boards->whereNotNull('archived_at'),
+            ])
             ->with([
                 'boards' => fn ($boards) => $boards->withCount('statuses')->orderBy('created_at'),
                 'owner:id,name',
             ])
+            ->orderBy('created_at')
             ->get();
 
-        $ownedWorkspaces = $owned->map(function (Workspace $workspace): Workspace {
-            $workspace->role = 'owner';
+        $canManageAll = $user->hasPermission('workspaces.manage');
 
-            return $workspace;
+        $workspaces->each(function (Workspace $workspace) use ($user, $roleByWorkspace, $canManageAll): void {
+            $workspace->role = match (true) {
+                $workspace->owner_id === $user->id => 'owner',
+                $canManageAll => 'admin',
+                default => $roleByWorkspace[$workspace->id] ?? 'member',
+            };
         });
 
-        $memberWorkspaces = $memberships
-            ->filter(fn (WorkspaceMember $member): bool => $member->workspace !== null)
-            ->map(function (WorkspaceMember $member): Workspace {
-                $workspace = $member->workspace;
-                $workspace->role = $member->role;
+        $this->withArchivedCardCounts($workspaces);
 
-                return $workspace;
-            });
+        return $workspaces;
+    }
 
-        return $ownedWorkspaces->concat($memberWorkspaces)->unique('id')->values();
+    /**
+     * Lengkapi jumlah card terarsip per workspace (card arsip di board yang
+     * masih aktif) sebagai atribut `archived_cards_count`.
+     *
+     * @param  Collection<int, Workspace>  $workspaces
+     */
+    private function withArchivedCardCounts(Collection $workspaces): void
+    {
+        if ($workspaces->isEmpty()) {
+            return;
+        }
+
+        $counts = Card::query()
+            ->whereNotNull('cards.archived_at')
+            ->whereHas('status.board', fn ($query) => $query
+                ->whereNull('boards.archived_at')
+                ->whereIn('boards.workspace_id', $workspaces->pluck('id')->all()))
+            ->join('statuses', 'cards.status_id', '=', 'statuses.id')
+            ->join('boards', 'statuses.board_id', '=', 'boards.id')
+            ->selectRaw('boards.workspace_id as workspace_id, count(*) as aggregate')
+            ->groupBy('boards.workspace_id')
+            ->pluck('aggregate', 'workspace_id');
+
+        $workspaces->each(function (Workspace $workspace) use ($counts): void {
+            $workspace->setAttribute(
+                'archived_cards_count',
+                (int) ($counts[$workspace->id] ?? 0),
+            );
+        });
     }
 
     /**
@@ -88,6 +120,10 @@ class WorkspaceService
         $workspace->update([
             'gitea_repo_owner' => $owner,
             'gitea_repo_name' => $repo,
+            'gitea_default_branch' => is_string($repository['default_branch'] ?? null) && $repository['default_branch'] !== ''
+                ? $repository['default_branch']
+                : null,
+            'gitea_repo_created_at' => is_string($repository['created_at'] ?? null) ? $repository['created_at'] : null,
             'gitea_repo_url' => is_string($repository['html_url'] ?? null) ? $repository['html_url'] : null,
             'gitea_repo_avatar_url' => is_string($repository['avatar_url'] ?? null) && $repository['avatar_url'] !== ''
                 ? $repository['avatar_url']
@@ -116,7 +152,7 @@ class WorkspaceService
      * User yang menjalankan sync ditambahkan sebagai anggota agar
      * repo-workspace langsung terlihat olehnya.
      *
-     * @return array{created: int, existing: int, updated: int, total: int}
+     * @return array{created: int, existing: int, updated: int, deleted: int, total: int}
      */
     public function syncFromGiteaRepos(User $user): array
     {
@@ -128,19 +164,37 @@ class WorkspaceService
         $gitea = app(GiteaService::class);
 
         if ($organizations === [] || ! $gitea->hasSharedAccount()) {
-            return ['created' => 0, 'existing' => 0, 'updated' => 0, 'total' => 0];
+            return ['created' => 0, 'existing' => 0, 'updated' => 0, 'deleted' => 0, 'total' => 0];
         }
 
-        $repositories = collect($organizations)
-            ->flatMap(fn (string $organization): array => $gitea->listSharedOrganizationRepos($organization))
-            ->unique('fullName')
-            ->values();
+        // Semua organisasi wajib berhasil dibaca sebelum kita boleh menghapus
+        // workspace. Kalau ada organisasi yang gagal (API error/izin), sync
+        // hanya menambah/memperbarui tanpa menghapus apa pun.
+        $reachableOrganizations = [];
+        $allOrganizationsReadable = true;
+        $repositories = collect();
+
+        foreach ($organizations as $organization) {
+            try {
+                $repositories = $repositories->merge(
+                    $gitea->listSharedOrganizationRepos($organization),
+                );
+                $reachableOrganizations[] = $organization;
+            } catch (Throwable $exception) {
+                $allOrganizationsReadable = false;
+                Log::warning("Gagal membaca repo organisasi Gitea {$organization} saat sync: {$exception->getMessage()}");
+            }
+        }
+
+        $repositories = $repositories->unique('fullName')->values();
 
         $created = 0;
         $existing = 0;
         $updated = 0;
+        $deleted = 0;
 
-        DB::transaction(function () use ($user, $repositories, &$created, &$existing, &$updated): void {
+        DB::transaction(function () use ($user, $repositories, $allOrganizationsReadable, &$created, &$existing, &$updated, &$deleted): void {
+            $this->pruneMissingWorkspaces($repositories, $allOrganizationsReadable, $deleted);
             foreach ($repositories as $repository) {
                 $fullName = (string) ($repository['fullName'] ?? '');
 
@@ -155,6 +209,10 @@ class WorkspaceService
                 $description = $repository['description'] ?? null;
                 $repoUrl = is_string($repository['url'] ?? null) ? $repository['url'] : null;
                 $repoAvatar = is_string($repository['avatarUrl'] ?? null) ? $repository['avatarUrl'] : null;
+                $defaultBranch = is_string($repository['defaultBranch'] ?? null) && $repository['defaultBranch'] !== ''
+                    ? $repository['defaultBranch']
+                    : null;
+                $repoCreatedAt = is_string($repository['createdAt'] ?? null) ? $repository['createdAt'] : null;
 
                 $workspace = Workspace::query()
                     ->where('gitea_repo_owner', $owner)
@@ -168,6 +226,8 @@ class WorkspaceService
                         'owner_id' => $user->id,
                         'gitea_repo_owner' => $owner,
                         'gitea_repo_name' => $repo,
+                        'gitea_default_branch' => $defaultBranch,
+                        'gitea_repo_created_at' => $repoCreatedAt,
                         'gitea_repo_url' => $repoUrl,
                         'gitea_repo_avatar_url' => $repoAvatar,
                     ]);
@@ -179,6 +239,8 @@ class WorkspaceService
                         'status' => 'accepted',
                         'joined_at' => now(),
                     ]);
+
+                    $this->createDefaultBoard($workspace, $name);
 
                     $created++;
 
@@ -194,12 +256,16 @@ class WorkspaceService
                     || $workspace->description !== $description
                     || $workspace->gitea_repo_url !== $repoUrl
                     || $workspace->gitea_repo_avatar_url !== $repoAvatar
+                    || $workspace->gitea_default_branch !== $defaultBranch
+                    || $workspace->gitea_repo_created_at?->toJSON() !== ($repoCreatedAt !== null ? Carbon::parse($repoCreatedAt)->toJSON() : null)
                 ) {
                     $workspace->update([
                         'name' => $name,
                         'description' => $description,
                         'gitea_repo_url' => $repoUrl,
                         'gitea_repo_avatar_url' => $repoAvatar,
+                        'gitea_default_branch' => $defaultBranch,
+                        'gitea_repo_created_at' => $repoCreatedAt,
                     ]);
                     $updated++;
                 }
@@ -230,8 +296,71 @@ class WorkspaceService
             'created' => $created,
             'existing' => $existing,
             'updated' => $updated,
+            'deleted' => $deleted,
             'total' => $repositories->count(),
         ];
+    }
+
+    /**
+     * Hapus semua workspace yang tidak sinkron dengan repo Gitea, termasuk
+     * workspace yang belum/tidak lagi terhubung ke repo mana pun.
+     *
+     * Aman: hanya berjalan kalau SEMUA organisasi berhasil dibaca, sehingga
+     * gangguan API tidak memicu penghapusan massal. Board, status, card, doc,
+     * dan membership ikut terhapus via cascade.
+     *
+     * @param  Collection<int, array<string, mixed>>  $repositories
+     */
+    private function pruneMissingWorkspaces(Collection $repositories, bool $allOrganizationsReadable, int &$deleted): void
+    {
+        if (! $allOrganizationsReadable) {
+            return;
+        }
+
+        $remaining = $repositories
+            ->map(fn (array $repository): string => (string) ($repository['fullName'] ?? ''))
+            ->filter()
+            ->flip();
+
+        Workspace::query()
+            ->get()
+            ->each(function (Workspace $workspace) use ($remaining, &$deleted): void {
+                $fullName = $workspace->gitea_repo_owner !== null && $workspace->gitea_repo_name !== null
+                    ? $workspace->gitea_repo_owner.'/'.$workspace->gitea_repo_name
+                    : null;
+
+                if ($fullName !== null && $remaining->has($fullName)) {
+                    return;
+                }
+
+                $workspace->delete();
+                $deleted++;
+            });
+    }
+
+    /**
+     * Buat board awal beserta status default untuk workspace baru hasil sync.
+     * Judul board mengikuti nama fitur (nama repo), mis. "Sprint 1 - Sprintly".
+     */
+    private function createDefaultBoard(Workspace $workspace, string $featureName): void
+    {
+        $featureName = trim($featureName);
+
+        $board = Board::create([
+            'title' => $featureName !== ''
+                ? BoardService::DEFAULT_BOARD_TITLE.' - '.$featureName
+                : BoardService::DEFAULT_BOARD_TITLE,
+            'color' => BoardService::DEFAULT_BOARD_COLOR,
+            'workspace_id' => $workspace->id,
+        ]);
+
+        foreach (BoardService::DEFAULT_STATUSES as $position => $title) {
+            BoardStatus::create([
+                'board_id' => $board->id,
+                'title' => $title,
+                'position' => $position,
+            ]);
+        }
     }
 
     public function getWorkspaceOrThrow(string $workspaceId): Workspace
@@ -273,180 +402,5 @@ class WorkspaceService
         );
 
         return $workspace;
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    public function searchInvitableUsers(User $user, string $workspaceId, ?string $query): Collection
-    {
-        $this->permissions->requireAdmin($user, $workspaceId);
-
-        $term = trim((string) $query);
-
-        if (mb_strlen($term) < 2) {
-            return collect();
-        }
-
-        $workspace = Workspace::query()->with('members:id,workspace_id,user_id')->find($workspaceId);
-
-        if ($workspace === null) {
-            throw new ApiException(404, 'Workspace not found');
-        }
-
-        $excluded = $workspace->members->pluck('user_id')->push($workspace->owner_id)->all();
-        $pattern = '%'.mb_strtolower($term).'%';
-
-        return User::query()
-            ->whereNotIn('id', $excluded)
-            ->whereRaw('LOWER(name) LIKE ? OR LOWER(email) LIKE ?', [$pattern, $pattern])
-            ->orderBy('name')
-            ->limit(8)
-            ->get(['id', 'name', 'email', 'avatar_url']);
-    }
-
-    /**
-     * @param  array{email: string, role?: string|null}  $data
-     */
-    public function inviteMember(User $user, string $workspaceId, array $data): WorkspaceMember
-    {
-        $this->permissions->requireAdmin($user, $workspaceId);
-
-        $workspace = Workspace::find($workspaceId);
-
-        if ($workspace === null) {
-            throw new ApiException(404, 'Workspace not found');
-        }
-
-        $targetUser = User::where('email', $data['email'])->first();
-
-        if ($targetUser === null) {
-            throw new ApiException(
-                404,
-                'User dengan email tersebut belum terdaftar. Minta dia register dulu, baru bisa diundang.',
-            );
-        }
-
-        if ($targetUser->id === $workspace->owner_id) {
-            throw new ApiException(409, 'User ini sudah menjadi owner workspace');
-        }
-
-        $existing = WorkspaceMember::query()
-            ->where('workspace_id', $workspace->id)
-            ->where('user_id', $targetUser->id)
-            ->first();
-
-        if ($existing !== null) {
-            if ($existing->status === 'declined') {
-                $existing->update([
-                    'role' => $data['role'] ?? 'member',
-                    'status' => 'pending',
-                    'invited_by_id' => $user->id,
-                    'joined_at' => now(),
-                ]);
-
-                return $existing->load('user:id,name,email,avatar_url');
-            }
-
-            throw new ApiException(
-                409,
-                $existing->status === 'pending'
-                    ? 'User ini sudah diundang dan masih menunggu konfirmasi'
-                    : 'User ini sudah menjadi member workspace',
-            );
-        }
-
-        $member = WorkspaceMember::create([
-            'workspace_id' => $workspace->id,
-            'user_id' => $targetUser->id,
-            'role' => $data['role'] ?? 'member',
-            'status' => 'pending',
-            'invited_by_id' => $user->id,
-        ]);
-
-        return $member->load('user:id,name,email,avatar_url');
-    }
-
-    /**
-     * @return Collection<int, WorkspaceMember>
-     */
-    public function listMyPendingInvites(User $user): Collection
-    {
-        return WorkspaceMember::query()
-            ->where('user_id', $user->id)
-            ->where('status', 'pending')
-            ->with([
-                'workspace:id,name,description,owner_id',
-                'workspace.owner:id,name',
-            ])
-            ->orderByDesc('joined_at')
-            ->get();
-    }
-
-    public function acceptInvite(User $user, string $membershipId): WorkspaceMember
-    {
-        $membership = WorkspaceMember::query()
-            ->with('workspace:id,name')
-            ->find($membershipId);
-
-        if ($membership === null || $membership->user_id !== $user->id) {
-            throw new ApiException(404, 'Undangan tidak ditemukan');
-        }
-
-        if ($membership->status !== 'pending') {
-            throw new ApiException(409, 'Undangan ini sudah diproses sebelumnya');
-        }
-
-        $membership->update(['status' => 'accepted']);
-
-        return $membership->refresh()->load('workspace:id,name');
-    }
-
-    public function declineInvite(User $user, string $membershipId): void
-    {
-        $membership = WorkspaceMember::find($membershipId);
-
-        if ($membership === null || $membership->user_id !== $user->id) {
-            throw new ApiException(404, 'Undangan tidak ditemukan');
-        }
-
-        if ($membership->status !== 'pending') {
-            throw new ApiException(409, 'Undangan ini sudah diproses sebelumnya');
-        }
-
-        $membership->delete();
-    }
-
-    /**
-     * Owner/admin bisa keluarkan orang lain; anggota boleh keluar sendiri.
-     */
-    public function removeMember(User $user, string $workspaceId, string $targetUserId): void
-    {
-        $workspace = Workspace::find($workspaceId);
-
-        if ($workspace === null) {
-            throw new ApiException(404, 'Workspace not found');
-        }
-
-        if ($targetUserId === $workspace->owner_id) {
-            throw new ApiException(403, 'Owner tidak bisa dikeluarkan dari workspace');
-        }
-
-        if ($user->id !== $targetUserId) {
-            $this->permissions->requireAdmin($user, $workspaceId);
-        } else {
-            $this->permissions->requireMembership($user, $workspaceId);
-        }
-
-        $membership = WorkspaceMember::query()
-            ->where('workspace_id', $workspaceId)
-            ->where('user_id', $targetUserId)
-            ->first();
-
-        if ($membership === null) {
-            throw new ApiException(404, 'Membership not found');
-        }
-
-        $membership->delete();
     }
 }

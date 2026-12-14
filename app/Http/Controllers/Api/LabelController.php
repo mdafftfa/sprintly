@@ -26,9 +26,12 @@ class LabelController extends Controller
 
     public function store(CreateLabelRequest $request): JsonResponse
     {
-        $data = $request->validated();
+        $data = $request->payload();
 
-        $label = $this->labels->create($request->user(), $data['boardId'], $data);
+        $label = $this->labels->create($request->user(), $data['boardId'], [
+            'name' => $data['name'],
+            'color' => $data['color'],
+        ]);
 
         return response()->json(['label' => new LabelResource($label)], 201);
     }

@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { router } from "@inertiajs/react";
 import {
+  ArrowLeft,
   Calendar,
   Edit3,
   GitBranch,
@@ -15,7 +17,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import api from "@/lib/api";
+import api, { apiErrorMessage } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -28,8 +31,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ActivityTimeline } from "@/components/card/activity-timeline";
 import { ChecklistPanel } from "@/components/card/checklist-panel";
 import { CommentList } from "@/components/card/comment-list";
-import { GiteaPanel } from "@/components/card/gitea-panel";
-import { TimeTrackingPanel } from "@/components/card/time-tracking-panel";
+import { ApprovalPanel } from "@/components/card/approval-panel";
+import { ReviewPanel } from "@/components/card/review-panel";
+import { CardStatusStepper } from "@/components/card/status-stepper";
 import type { Board, Card, Priority, TaskTab } from "@/types";
 
 const PRIORITY_DOT: Record<Priority, string> = {
@@ -39,16 +43,26 @@ const PRIORITY_DOT: Record<Priority, string> = {
   urgent: "bg-red-500",
 };
 
+const CREATOR_ROLE_LABEL: Record<string, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Member",
+};
+
 export function CardModal({
   card,
   board,
   onClose,
   onUpdated,
+  variant = "modal",
+  canManage = true,
 }: {
   card: Card | null;
   board: Board | null;
   onClose: () => void;
   onUpdated?: () => void;
+  variant?: "modal" | "page";
+  canManage?: boolean;
 }) {
   const [detail, setDetail] = React.useState<Card | null>(card);
   const [editingTitle, setEditingTitle] = React.useState(false);
@@ -59,6 +73,8 @@ export function CardModal({
   );
   const [activeTab, setActiveTab] = React.useState<TaskTab>("comments");
   const [savingField, setSavingField] = React.useState<string | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const confirm = useConfirm();
   const { allUsers: members } = useWorkspaceMembers(board?.workspaceId);
 
   React.useEffect(() => {
@@ -112,15 +128,47 @@ export function CardModal({
     }
   };
 
+  const backToBoard = () => {
+    const boardId = board?.id ?? detail?.status?.boardId;
+    router.visit(boardId ? `/board/${boardId}` : "/dashboard");
+  };
+
+  const closeOrBack = () => {
+    if (variant === "page") {
+      backToBoard();
+      return;
+    }
+
+    onClose();
+  };
+
   const deleteCard = async () => {
-    if (!confirm("Hapus card ini?")) return;
+    if (
+      !(await confirm({
+        title: "Hapus card ini?",
+        description:
+          "Card beserta komentar, checklist, dan riwayatnya dipindahkan ke Arsip. Bisa dipulihkan dari halaman Arsip workspace.",
+        confirmLabel: "Hapus card",
+      }))
+    )
+      return;
+
+    setDeleting(true);
+
     try {
       await api.delete(`/cards/${card.id}`);
-      toast.success("Card dihapus");
-      onClose();
-      onUpdated?.();
-    } catch {
-      toast.error("Gagal menghapus");
+      toast.success("Card diarsipkan. Pulihkan kapan saja dari halaman Arsip.");
+
+      if (variant === "page") {
+        backToBoard();
+      } else {
+        onUpdated?.();
+        onClose();
+      }
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Gagal menghapus card"));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -196,16 +244,10 @@ export function CardModal({
   );
   const boardLabels = board?.labels ?? [];
 
-  return (
-    <Modal
-      open={!!card}
-      onClose={onClose}
-      size="lg"
-      className="pt-0"
-      bodyClassName="p-0"
-    >
+  const content = (
+    <>
       {/* Header */}
-      <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+      <div className="flex items-start justify-between gap-4 border-b border-border bg-linear-to-br from-brand-50/70 via-white to-white px-5 py-5 sm:px-6">
         <div className="flex-1">
           {editingTitle ? (
             <div className="flex items-center gap-2">
@@ -230,34 +272,83 @@ export function CardModal({
             </div>
           ) : (
             <h2
-              className="text-xl font-semibold text-slate-900"
+              className="font-display text-2xl leading-tight font-semibold tracking-[-0.01em] text-slate-900"
               onDoubleClick={() => setEditingTitle(true)}
+              title="Klik dua kali untuk mengubah judul"
             >
               {detail.title}
             </h2>
           )}
-          <p className="mt-1 text-xs text-slate-400">
-            di status <strong>{detail.status?.title}</strong>
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-100">
+              <span className="size-1.5 rounded-full bg-brand-500" />
+              {detail.status?.title}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
+            {detail.source === "gitea" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 ring-1 ring-emerald-100">
+                <GitBranch size={12} /> Dari issue Gitea
+              </span>
+            ) : detail.createdBy ? (
+              <span className="inline-flex items-center gap-1.5">
+                <UserAvatar
+                  name={detail.createdBy.name}
+                  src={detail.createdBy.avatarUrl}
+                  size="sm"
+                />
+                <span>
+                  Dibuat oleh <strong>{detail.createdBy.name}</strong>
+                  {detail.creatorRole
+                    ? ` · ${CREATOR_ROLE_LABEL[detail.creatorRole] ?? detail.creatorRole}`
+                    : ""}
+                </span>
+              </span>
+            ) : null}
+          </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
+          {canManage ? (
+            <Button
+              onClick={deleteCard}
+              loading={deleting}
+              variant="outline"
+              size="sm"
+              className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+              title="Arsipkan card ini"
+            >
+              <Trash2 size={14} />
+              <span className="hidden sm:inline">Hapus</span>
+            </Button>
+          ) : null}
           <Button
-            onClick={deleteCard}
+            onClick={closeOrBack}
             variant="ghost"
-            size="icon"
-            className="text-red-500 hover:bg-red-50"
+            size="sm"
+            className="gap-1.5 text-slate-600"
+            title={variant === "page" ? "Kembali ke board" : "Tutup"}
           >
-            <Trash2 size={16} />
-          </Button>
-          <Button onClick={onClose} variant="ghost" size="icon">
-            <X size={18} />
+            {variant === "page" ? (
+              <>
+                <ArrowLeft size={15} />
+                <span className="hidden sm:inline">Kembali</span>
+              </>
+            ) : (
+              <X size={18} />
+            )}
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row">
+      <CardStatusStepper
+        statuses={board?.statuses}
+        currentStatusId={detail.status?.id}
+        currentTitle={detail.status?.title}
+      />
+
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_19rem]">
         {/* Main Content */}
-        <div className="flex-1 p-6">
+        <div className="min-w-0 p-5 sm:p-6">
           {/* Labels */}
           {detail.labels && detail.labels.length > 0 && (
             <div className="mb-4">
@@ -334,13 +425,24 @@ export function CardModal({
             )}
           </div>
 
+          {["review / testing", "testing", "review"].includes(
+            (detail.status?.title ?? "").toLowerCase(),
+          ) ? (
+            <ReviewPanel
+              cardId={card.id}
+              onChanged={() => {
+                void reloadDetail();
+                onUpdated?.();
+              }}
+            />
+          ) : null}
+
           <ChecklistPanel
             cardId={card.id}
+            boardId={board?.id}
             items={detail.checklistItems}
             onReload={reloadDetail}
           />
-
-          <TimeTrackingPanel cardId={card.id} />
 
           {/* Tabs */}
           <Tabs
@@ -351,11 +453,11 @@ export function CardModal({
               <TabsTrigger value="comments">
                 <MessageSquare size={14} className="mr-1 inline" /> Komentar
               </TabsTrigger>
-              <TabsTrigger value="gitea">
-                <GitBranch size={14} className="mr-1 inline" /> Gitea
-              </TabsTrigger>
               <TabsTrigger value="activity">
                 <History size={14} className="mr-1 inline" /> Aktivitas
+              </TabsTrigger>
+              <TabsTrigger value="assignees">
+                <Users size={14} className="mr-1 inline" /> Assignees
               </TabsTrigger>
             </TabsList>
 
@@ -363,26 +465,31 @@ export function CardModal({
               <CommentList
                 cardId={card.id}
                 comments={detail.comments}
-                onReload={reloadDetail}
-              />
-            </TabsContent>
-            <TabsContent value="gitea">
-              <GiteaPanel
-                cardId={card.id}
-                links={detail.giteaLinks}
+                assignees={(detail.assignees ?? [])
+                  .map((assignee) => assignee.user)
+                  .filter((assignee): assignee is NonNullable<typeof assignee> => Boolean(assignee))}
                 onReload={reloadDetail}
               />
             </TabsContent>
             <TabsContent value="activity">
               <ActivityTimeline cardId={card.id} />
             </TabsContent>
+            <TabsContent value="assignees">
+              <ApprovalPanel
+                cardId={card.id}
+                onChanged={() => {
+                  void reloadDetail();
+                  onUpdated?.();
+                }}
+              />
+            </TabsContent>
           </Tabs>
         </div>
 
         {/* Sidebar */}
-        <div className="w-full border-t border-slate-200 p-6 md:w-64 md:border-t-0 md:border-l">
-          <div className="space-y-4">
-            <div>
+        <div className="border-t border-border p-5 lg:border-t-0 lg:border-l">
+          <div className="space-y-3 lg:sticky lg:top-4">
+            <div className="rounded-xl border border-border bg-white p-3">
               <Label htmlFor="card-due-date">
                 <Calendar size={12} className="mr-1 inline" /> Due Date
               </Label>
@@ -394,7 +501,7 @@ export function CardModal({
                 disabled={savingField === "dueDate"}
               />
             </div>
-            <div>
+            <div className="rounded-xl border border-border bg-white p-3">
               <Label htmlFor="card-priority">
                 <Tag size={12} className="mr-1 inline" /> Priority
               </Label>
@@ -418,7 +525,7 @@ export function CardModal({
                 </NativeSelect>
               </div>
             </div>
-            <div>
+            <div className="rounded-xl border border-border bg-white p-3">
               <Label>
                 <Users size={12} className="mr-1 inline" /> Assignees
               </Label>
@@ -469,7 +576,7 @@ export function CardModal({
               )}
             </div>
             {boardLabels.length > 0 && (
-              <div>
+              <div className="rounded-xl border border-border bg-white p-3">
                 <Label>
                   <Tag size={12} className="mr-1 inline" /> Label Tersedia
                 </Label>
@@ -505,6 +612,26 @@ export function CardModal({
           </div>
         </div>
       </div>
+    </>
+  );
+
+  if (variant === "page") {
+    return (
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      open={!!card}
+      onClose={onClose}
+      size="lg"
+      className="pt-0"
+      bodyClassName="p-0"
+    >
+      {content}
     </Modal>
   );
 }

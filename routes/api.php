@@ -1,24 +1,27 @@
 <?php
 
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BoardController;
+use App\Http\Controllers\Api\CardApprovalController;
 use App\Http\Controllers\Api\CardController;
+use App\Http\Controllers\Api\CardReviewController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocController;
 use App\Http\Controllers\Api\GiteaController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LabelController;
-use App\Http\Controllers\Api\StatusController;
+use App\Http\Controllers\Api\SuperAdminUserController;
 use App\Http\Controllers\Api\TimeTrackingController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/health', fn () => response()->json([
-    'status' => 'ok',
-    'time' => now()->toISOString(),
-]));
+Route::get('/health', [HealthController::class, 'show']);
 
 Route::get('/gitea/callback', [AuthController::class, 'giteaCallback'])->name('gitea.callback');
+
+Route::get('/audit-log', [AuditLogController::class, 'index'])->middleware('jwt');
 
 Route::prefix('auth')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register'])
@@ -62,14 +65,16 @@ Route::prefix('dashboard')->middleware('jwt')->name('dashboard.')->group(functio
     Route::get('/member', [DashboardController::class, 'member'])->name('member');
 });
 
+Route::prefix('super-admin')->middleware(['jwt', 'superadmin'])->group(function (): void {
+    Route::get('/users', [SuperAdminUserController::class, 'index']);
+    Route::post('/users', [SuperAdminUserController::class, 'store']);
+    Route::patch('/users/{id}', [SuperAdminUserController::class, 'update']);
+});
+
 Route::prefix('workspaces')->middleware('jwt')->group(function (): void {
     Route::get('/', [WorkspaceController::class, 'index']);
 
     Route::post('/sync-gitea', [WorkspaceController::class, 'syncGiteaRepos']);
-
-    Route::get('/invites/mine', [WorkspaceController::class, 'myInvites']);
-    Route::post('/invites/{membershipId}/accept', [WorkspaceController::class, 'acceptInvite']);
-    Route::post('/invites/{membershipId}/decline', [WorkspaceController::class, 'declineInvite']);
 
     Route::get('/notifications/mine', [WorkspaceController::class, 'notifications']);
     Route::post('/notifications/{notificationId}/read', [WorkspaceController::class, 'readNotification']);
@@ -77,9 +82,6 @@ Route::prefix('workspaces')->middleware('jwt')->group(function (): void {
     Route::get('/{id}', [WorkspaceController::class, 'show']);
 
     Route::get('/{id}/members', [WorkspaceController::class, 'members']);
-    Route::get('/{id}/members/search', [WorkspaceController::class, 'searchUsers']);
-    Route::post('/{id}/members', [WorkspaceController::class, 'inviteMember']);
-    Route::delete('/{id}/members/{userId}', [WorkspaceController::class, 'removeMember']);
 
     Route::get('/{id}/impact', [WorkspaceController::class, 'impact']);
     Route::get('/{id}/archive', [WorkspaceController::class, 'archive']);
@@ -97,12 +99,6 @@ Route::prefix('boards')->middleware('jwt')->group(function (): void {
     Route::post('/{id}/restore', [BoardController::class, 'restore']);
 });
 
-Route::prefix('statuses')->middleware('jwt')->group(function (): void {
-    Route::post('/', [StatusController::class, 'store']);
-    Route::patch('/{id}', [StatusController::class, 'update']);
-    Route::delete('/{id}', [StatusController::class, 'destroy']);
-});
-
 Route::prefix('cards')->middleware('jwt')->group(function (): void {
     Route::post('/', [CardController::class, 'store']);
     Route::get('/{id}', [CardController::class, 'show']);
@@ -116,9 +112,16 @@ Route::prefix('cards')->middleware('jwt')->group(function (): void {
     Route::delete('/{id}/assignees/{userId}', [CardController::class, 'removeAssignee']);
 
     Route::get('/{id}/activity', [CardController::class, 'activity']);
+    Route::get('/{id}/review-state', [CardReviewController::class, 'show']);
+    Route::post('/{id}/review-state/sync', [CardReviewController::class, 'sync']);
+    Route::post('/{id}/review-state/override', [CardReviewController::class, 'override']);
+    Route::get('/{id}/approvals', [CardApprovalController::class, 'show']);
+    Route::post('/{id}/approvals', [CardApprovalController::class, 'vote']);
     Route::post('/{id}/checklist', [CardController::class, 'addChecklistItem']);
     Route::patch('/{id}/checklist/{itemId}', [CardController::class, 'updateChecklistItem']);
     Route::delete('/{id}/checklist/{itemId}', [CardController::class, 'removeChecklistItem']);
+    Route::post('/{id}/checklist/{itemId}/refs', [CardController::class, 'linkChecklistRef']);
+    Route::delete('/{id}/checklist/{itemId}/refs/{refId}', [CardController::class, 'unlinkChecklistRef']);
 });
 
 Route::prefix('labels')->middleware('jwt')->group(function (): void {
@@ -168,8 +171,6 @@ Route::prefix('gitea')->group(function (): void {
         Route::get('/cards/{cardId}/repo-issues', [GiteaController::class, 'cardIssues']);
         Route::get('/boards/{boardId}/commits', [GiteaController::class, 'boardCommits']);
         Route::get('/boards/{boardId}/branches', [GiteaController::class, 'boardBranches']);
-        Route::get('/boards/{boardId}/importable-issues', [GiteaController::class, 'importableIssues']);
-        Route::post('/boards/{boardId}/import', [GiteaController::class, 'import']);
         Route::post('/cards/{cardId}/link', [GiteaController::class, 'link']);
         Route::post('/cards/{cardId}/sync', [GiteaController::class, 'sync']);
         Route::delete('/cards/{cardId}/link/{linkId}', [GiteaController::class, 'unlink']);

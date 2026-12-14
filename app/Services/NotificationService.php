@@ -112,12 +112,59 @@ class NotificationService
             'message' => sprintf(
                 '%s menugaskanmu di %s · %s',
                 $this->actorName($actorId),
-                $card->status?->board?->title ?? 'Board',
-                $card->status?->title ?? 'Kolom',
+                $card->status->board->title,
+                $card->status->title,
             ),
         ]);
 
         return 1;
+    }
+
+    /**
+     * Kabari pembuat & pengerja card saat gate review Gitea lulus/gagal.
+     */
+    public function createForReviewResult(Card $card, string $verdict): int
+    {
+        $card->loadMissing([
+            'status:id,title,board_id',
+            'status.board:id,title',
+            'creator:id,name',
+            'assignees:card_id,user_id',
+        ]);
+
+        $recipients = $card->assignees->pluck('user_id');
+
+        if ($card->creator !== null) {
+            $recipients->push($card->creator->id);
+        }
+
+        $recipients = $recipients->filter()->unique()->values();
+
+        if ($recipients->isEmpty()) {
+            return 0;
+        }
+
+        $passed = $verdict === 'passed';
+        $board = $card->status->board->title;
+
+        $title = $passed
+            ? "Review Gitea lulus: \"{$card->title}\""
+            : "Review Gitea gagal: \"{$card->title}\"";
+
+        $message = $passed
+            ? "Semua check sukses dan reviewer menyetujui. Card naik ke Done di {$board}."
+            : "Ada check gagal/error atau reviewer meminta perubahan. Card dikembalikan ke In Progress di {$board}.";
+
+        foreach ($recipients as $recipientId) {
+            Notification::create([
+                'user_id' => $recipientId,
+                'type' => $passed ? 'review_passed' : 'review_failed',
+                'title' => $title,
+                'message' => $message,
+            ]);
+        }
+
+        return $recipients->count();
     }
 
     public function createForCardComment(string $cardId, string $commenterId, string $content): int
@@ -187,7 +234,7 @@ class NotificationService
 
     private function firstLineOf(?string $message): string
     {
-        $line = trim(explode("\n", str_replace("\r", '', (string) $message))[0] ?? '');
+        $line = trim(explode("\n", str_replace("\r", '', (string) $message))[0]);
 
         return mb_strlen($line) > 100 ? mb_substr($line, 0, 100).'…' : $line;
     }

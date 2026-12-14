@@ -13,11 +13,8 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Link } from "@inertiajs/react";
+import { Link, router } from "@inertiajs/react";
 import {
-  ChevronLeft,
-  Download,
-  HelpCircle,
   History,
   Plus,
   Search,
@@ -26,18 +23,17 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import api from "@/lib/api";
+import api, { apiErrorMessage } from "@/lib/api";
+import { getWorkspacePath } from "@/lib/dashboard-path";
+import { useAuth } from "@/contexts/auth-context";
 import { DUE_FILTER_OPTIONS, matchesDueFilter, type DueFilter } from "@/lib/due-date";
+import { BackLink } from "@/components/layout/back-link";
 import { useDebounce } from "@/hooks/use-debounce";
 import { AddCardModal } from "@/components/board/add-card-modal";
-import { AddStatusModal } from "@/components/board/add-status-modal";
-import { BoardGuideModal } from "@/components/board/board-guide-modal";
 import { BoardView } from "@/components/board/board-view";
 import { CommitHistoryPanel } from "@/components/board/commit-history-panel";
 import { GiteaActivityFeed } from "@/components/board/gitea-activity-feed";
-import { ImportIssuesModal } from "@/components/board/import-issues-modal";
 import { LabelManagerModal } from "@/components/board/label-manager-modal";
-import { CardModal } from "@/components/card/card-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -45,10 +41,10 @@ import { Spinner } from "@/components/ui/spinner";
 import type { Board, BoardStatus, Card, Priority, User } from "@/types";
 
 export function BoardScreen({ boardId }: { boardId: string }) {
+  const { user } = useAuth();
   const [board, setBoard] = React.useState<Board | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [activeCard, setActiveCard] = React.useState<Card | null>(null);
-  const [selectedCard, setSelectedCard] = React.useState<Card | null>(null);
 
   // --- Search & filter ---
   const [search, setSearch] = React.useState("");
@@ -59,12 +55,9 @@ export function BoardScreen({ boardId }: { boardId: string }) {
   const [dueFilter, setDueFilter] = React.useState<DueFilter>("");
 
   // --- Tools ---
-  const [showImportModal, setShowImportModal] = React.useState(false);
-  const [showGuide, setShowGuide] = React.useState(false);
   const [showLabelManager, setShowLabelManager] = React.useState(false);
   const [showCommitHistory, setShowCommitHistory] = React.useState(false);
   const [showAddCard, setShowAddCard] = React.useState(false);
-  const [showAddStatus, setShowAddStatus] = React.useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -238,85 +231,9 @@ export function BoardScreen({ boardId }: { boardId: string }) {
         statusId: targetStatusId,
         position: targetIndex,
       });
-    } catch {
-      toast.error("Gagal memindahkan card");
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Gagal memindahkan card"));
       fetchBoard();
-    }
-  };
-
-  const refreshCard = async () => {
-    if (selectedCard) {
-      try {
-        const { data } = await api.get<{ card: Card }>(
-          `/cards/${selectedCard.id}`,
-        );
-        setSelectedCard((current) => (current ? data.card : current));
-      } catch {
-        // diamkan — board tetap di-refresh di bawah
-      }
-    }
-    fetchBoard();
-  };
-
-  const handleStatusAdded = (status: BoardStatus) => {
-    setBoard((prev) =>
-      prev
-        ? { ...prev, statuses: [...prev.statuses, { ...status, cards: [] }] }
-        : prev,
-    );
-  };
-
-  const handleStatusUpdated = (statusId: string, patch: Partial<BoardStatus>) => {
-    setBoard((prev) =>
-      prev
-        ? {
-            ...prev,
-            statuses: prev.statuses.map((status) =>
-              status.id === statusId ? { ...status, ...patch } : status,
-            ),
-          }
-        : prev,
-    );
-  };
-
-  const handleStatusDeleted = (statusId: string) => {
-    setBoard((prev) =>
-      prev
-        ? { ...prev, statuses: prev.statuses.filter((status) => status.id !== statusId) }
-        : prev,
-    );
-  };
-
-  // Toggle selesai per card: optimistic update dulu, rollback kalau gagal.
-  const handleCardToggledDone = async (card: Card, nextDone: boolean) => {
-    const applyDone = (done: boolean) => {
-      setBoard((prev) =>
-        prev
-          ? {
-              ...prev,
-              statuses: prev.statuses.map((status) => ({
-                ...status,
-                cards: status.cards.map((existing) =>
-                  existing.id === card.id
-                    ? {
-                        ...existing,
-                        isDone: done,
-                        completedAt: done ? new Date().toISOString() : null,
-                      }
-                    : existing,
-                ),
-              })),
-            }
-          : prev,
-      );
-    };
-
-    applyDone(nextDone);
-    try {
-      await api.patch(`/cards/${card.id}`, { isDone: nextDone });
-    } catch {
-      applyDone(!nextDone);
-      toast.error("Gagal mengubah status card");
     }
   };
 
@@ -335,11 +252,6 @@ export function BoardScreen({ boardId }: { boardId: string }) {
     );
   };
 
-  const handleIssuesImported = () => {
-    // Card hasil import butuh data relasi lengkap, jadi refetch board.
-    fetchBoard();
-  };
-
   if (loading) return <Spinner size="lg" className="h-64" />;
   if (!board)
     return (
@@ -355,12 +267,12 @@ export function BoardScreen({ boardId }: { boardId: string }) {
     <div className="flex h-full flex-col bg-paper">
       <div className="border-b border-border bg-card">
         <div className="page-shell flex items-center gap-1 py-4">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-0.5 rounded-md px-1.5 py-1 font-mono text-[12px] text-slate-500 transition-colors hover:bg-secondary hover:text-slate-800"
+          <BackLink
+            href={getWorkspacePath(user?.role?.name)}
+            className="mb-0"
           >
-            <ChevronLeft size={14} /> Dashboard
-          </Link>
+            Workspace
+          </BackLink>
           <span className="mx-1.5 text-slate-300">/</span>
           <span
             className="size-2 rounded-full"
@@ -483,27 +395,6 @@ export function BoardScreen({ boardId }: { boardId: string }) {
           <div className="flex shrink-0 items-center gap-1.5 xl:ml-auto xl:flex-wrap">
             <Button
               type="button"
-              onClick={() => setShowAddCard(true)}
-              disabled={board.statuses.length === 0}
-              title="Tambah card baru"
-              className="h-9 gap-1.5 px-3.5"
-            >
-              <Plus size={16} /> Tambah card
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowAddStatus(true)}
-              title="Tambah status/kolom baru"
-              className="h-9 gap-1.5 px-3.5"
-            >
-              <Plus size={16} /> Tambah status
-            </Button>
-
-            <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
-
-            <Button
-              type="button"
               variant="ghost"
               size="icon"
               onClick={() => setShowLabelManager(true)}
@@ -512,17 +403,6 @@ export function BoardScreen({ boardId }: { boardId: string }) {
               className="size-9 text-slate-500 hover:text-slate-900"
             >
               <Tag size={16} />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowGuide(true)}
-              title="Cara kerja board & integrasi Gitea"
-              aria-label="Cara kerja board & integrasi Gitea"
-              className="size-9 text-slate-500 hover:text-slate-900"
-            >
-              <HelpCircle size={16} />
             </Button>
             <Button
               type="button"
@@ -540,16 +420,18 @@ export function BoardScreen({ boardId }: { boardId: string }) {
             >
               <History size={16} />
             </Button>
+
+            <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowImportModal(true)}
-              title="Import dari Gitea"
-              aria-label="Import dari Gitea"
-              className="size-9 text-slate-500 hover:text-slate-900"
+              variant="success"
+              onClick={() => setShowAddCard(true)}
+              disabled={board.statuses.length === 0}
+              title="Tambah fitur baru"
+              className="h-9 gap-1.5 px-3.5"
             >
-              <Download size={16} />
+              <Plus size={16} /> Tambah fitur
             </Button>
           </div>
         </div>
@@ -569,15 +451,12 @@ export function BoardScreen({ boardId }: { boardId: string }) {
         onDragEnd={handleDragEnd}
       >
         <div className="kanban-scroll flex-1 overflow-x-auto px-5 py-5 sm:px-7 lg:px-9">
-          <div className="w-full">
+          <div className="h-full min-h-0 w-full">
             <BoardView
               board={board}
-              onCardClick={setSelectedCard}
-              onCardToggledDone={handleCardToggledDone}
-              onStatusUpdated={handleStatusUpdated}
-              onStatusDeleted={handleStatusDeleted}
+              onCardClick={(card) => router.visit(`/card/${card.id}`)}
               visibleCardIds={visibleCardIds}
-              dragDisabled={isFilterActive}
+              dragDisabled
             />
           </div>
         </div>
@@ -592,36 +471,12 @@ export function BoardScreen({ boardId }: { boardId: string }) {
         </DragOverlay>
       </DndContext>
 
-      <CardModal
-        card={selectedCard}
-        board={board}
-        onClose={() => setSelectedCard(null)}
-        onUpdated={refreshCard}
-      />
-
       <AddCardModal
         open={showAddCard}
         onClose={() => setShowAddCard(false)}
         statuses={board.statuses}
         onCardAdded={handleCardAdded}
       />
-
-      <AddStatusModal
-        open={showAddStatus}
-        onClose={() => setShowAddStatus(false)}
-        boardId={board.id}
-        onStatusAdded={handleStatusAdded}
-      />
-
-      <ImportIssuesModal
-        open={showImportModal}
-        boardId={board.id}
-        statuses={board.statuses}
-        onClose={() => setShowImportModal(false)}
-        onImported={handleIssuesImported}
-      />
-
-      <BoardGuideModal open={showGuide} onClose={() => setShowGuide(false)} />
 
       <LabelManagerModal
         open={showLabelManager}

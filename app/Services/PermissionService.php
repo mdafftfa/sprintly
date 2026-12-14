@@ -13,7 +13,14 @@ class PermissionService
 {
     /**
      * Peran akun di workspace: 'owner', 'admin', atau 'member'.
-     * Melempar 403 kalau bukan anggota workspace.
+     *
+     * Aturan (deterministik):
+     * - Pemilik workspace (`owner_id`) → 'owner'.
+     * - Akun dengan izin global `workspaces.manage` (Superadmin/Admin) → 'admin'.
+     * - Anggota eksplisit → peran keanggotaannya.
+     * - Selain itu → 'member': tetap boleh melihat & mengerjakan workspace
+     *   (workspace terbuka), tetapi TIDAK boleh aksi merusak (arsip/hapus board,
+     *   hubungkan repo, kelola label, hapus card).
      */
     public function role(User $user, string $workspaceId): string
     {
@@ -29,13 +36,19 @@ class PermissionService
             return 'owner';
         }
 
-        $membership = $workspace->members->first();
-
-        if ($membership === null) {
-            throw new ApiException(403, 'You are not a member of this workspace');
+        // Superadmin/Admin global bisa mengelola semua workspace.
+        if ($user->hasPermission('workspaces.manage')) {
+            return 'admin';
         }
 
-        return $membership->role;
+        $membership = $workspace->members->first();
+
+        if ($membership !== null) {
+            return $membership->role;
+        }
+
+        // Workspace terbuka: user lain boleh bekerja sebagai 'member'.
+        return 'member';
     }
 
     public function requireMembership(User $user, string $workspaceId): string
@@ -80,7 +93,7 @@ class PermissionService
     {
         $card = Card::query()->with('status:id,board_id')->find($cardId);
 
-        if ($card === null || $card->status === null) {
+        if ($card === null) {
             throw new ApiException(404, 'Card not found');
         }
 

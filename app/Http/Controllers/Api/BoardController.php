@@ -30,9 +30,12 @@ class BoardController extends Controller
 
     public function store(CreateBoardRequest $request): JsonResponse
     {
-        $data = $request->validated();
+        $data = $request->payload();
 
-        $board = $this->boards->create($request->user(), $data['workspaceId'], $data);
+        $board = $this->boards->create($request->user(), $data['workspaceId'], [
+            'title' => $data['title'],
+            'color' => $data['color'] ?? null,
+        ]);
 
         return response()->json(['board' => new BoardResource($board)], 201);
     }

@@ -5,6 +5,7 @@ import { Check, GitBranch, Link2, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { joinCounts } from "@/lib/join-counts";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,7 @@ export function GiteaRepoModal({
   const [selectedRepo, setSelectedRepo] = React.useState("");
   const [connecting, setConnecting] = React.useState(false);
   const [disconnecting, setDisconnecting] = React.useState(false);
+  const confirm = useConfirm();
 
   const canManage =
     workspace?.role === "owner" || workspace?.role === "admin";
@@ -152,11 +154,13 @@ export function GiteaRepoModal({
       : null;
 
     if (
-      !confirm(
-        links
-          ? `Putuskan koneksi repo Gitea? Masih ada ${links} di workspace ini. Tautannya tidak dihapus dan issue di Gitea tidak terpengaruh, tapi fitur Gitea berhenti sampai repo dihubungkan lagi.`
-          : "Putuskan koneksi repo Gitea? Fitur Gitea berhenti sampai repo dihubungkan lagi. Card yang sudah tertaut tidak terpengaruh.",
-      )
+      !(await confirm({
+        title: "Putuskan koneksi repo Gitea?",
+        description: links
+          ? `Masih ada ${links} di workspace ini. Tautannya tidak dihapus dan issue di Gitea tidak terpengaruh, tapi fitur Gitea berhenti sampai repo dihubungkan lagi.`
+          : "Fitur Gitea berhenti sampai repo dihubungkan lagi. Card yang sudah tertaut tidak terpengaruh.",
+        confirmLabel: "Putuskan koneksi",
+      }))
     )
       return;
 

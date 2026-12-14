@@ -24,6 +24,22 @@ class ActivityLogResource extends JsonResource
             'metadata' => $this->metadata,
             'createdAt' => $this->created_at?->toJSON(),
             'user' => UserResource::make($this->whenLoaded('user')),
+            'card' => $this->whenLoaded('card', function (): ?array {
+                $card = $this->card;
+
+                if ($card === null) {
+                    return null;
+                }
+
+                return [
+                    'id' => $card->id,
+                    'title' => $card->title,
+                    'boardId' => $card->status->board->id,
+                    'boardTitle' => $card->status->board->title,
+                    'workspaceId' => $card->status->board->workspace->id,
+                    'workspaceName' => $card->status->board->workspace->name,
+                ];
+            }),
         ];
     }
 }
