@@ -1,9 +1,11 @@
 <?php
 
+use App\Mail\EmailVerificationMail;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Jwt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 function superAdminContext(): array
 {
@@ -136,4 +138,60 @@ it('validates duplicate emails when creating users', function () {
         ])
         ->assertStatus(400)
         ->assertJsonPath('error', 'Validation failed');
+});
+
+it('creates a user pending email verification and sends a verification email', function () {
+    Mail::fake();
+    ['superAdmin' => $superAdmin, 'memberRole' => $memberRole] = superAdminContext();
+
+    $this->withToken(Jwt::sign($superAdmin))
+        ->postJson('/api/super-admin/users', [
+            'name' => 'Member Baru',
+            'email' => 'member.baru@agsatu.net',
+            'roleId' => $memberRole->id,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('emailSent', true);
+
+    $user = User::query()->where('email', 'member.baru@agsatu.net')->firstOrFail();
+
+    expect($user->email_verification_token)->not->toBeNull()
+        ->and($user->email_verified_at)->toBeNull()
+        ->and($user->password_hash)->toBeNull();
+
+    $verifyUrl = null;
+    Mail::assertSent(EmailVerificationMail::class, function (EmailVerificationMail $mail) use (&$verifyUrl): bool {
+        $verifyUrl = $mail->verifyUrl;
+
+        return true;
+    });
+    expect($verifyUrl)->not->toBeNull();
+
+    // Sebelum verifikasi: login ditolak.
+    $this->postJson('/api/auth/login', [
+        'email' => 'member.baru@agsatu.net',
+        'password' => 'apa-saja-123',
+    ])->assertStatus(403);
+
+    parse_str((string) parse_url((string) $verifyUrl, PHP_URL_QUERY), $query);
+    $token = (string) ($query['token'] ?? '');
+    expect($token)->not->toBe('');
+
+    $this->postJson('/api/auth/verify-email', [
+        'token' => $token,
+        'password' => 'passwordBaru123',
+    ])->assertOk();
+
+    // Setelah verifikasi: login berhasil.
+    $this->postJson('/api/auth/login', [
+        'email' => 'member.baru@agsatu.net',
+        'password' => 'passwordBaru123',
+    ])->assertOk();
+});
+
+it('rejects verifying email with an invalid token', function () {
+    $this->postJson('/api/auth/verify-email', [
+        'token' => str_repeat('a', 64),
+        'password' => 'passwordBaru123',
+    ])->assertStatus(400);
 });

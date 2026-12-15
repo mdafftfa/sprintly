@@ -51,7 +51,12 @@ return [
     'jwt' => [
         'secret' => env('JWT_SECRET') ?: env('APP_KEY'),
         'expires_in' => env('JWT_EXPIRES_IN', '7d'),
+        // Lama token saat pengguna mencentang "Ingat saya".
+        'remember_days' => (int) env('JWT_REMEMBER_DAYS', 30),
     ],
+
+    // Masa berlaku tautan verifikasi email (hari).
+    'email_verify_days' => (int) env('EMAIL_VERIFY_DAYS', 7),
 
     /*
     |--------------------------------------------------------------------------

@@ -53,6 +53,35 @@ it('logs in and fetches the current user', function () {
         ->assertJsonPath('user.email', 'alice@agsatu.net');
 });
 
+it('extends the token lifetime to 30 days when remember is checked', function () {
+    config([
+        'taskmanager.jwt.expires_in' => '7d',
+        'taskmanager.jwt.remember_days' => 30,
+    ]);
+
+    User::factory()->create([
+        'email' => 'remember@example.com',
+        'password_hash' => Hash::make('secret123'),
+    ]);
+
+    $short = (string) $this->postJson('/api/auth/login', [
+        'email' => 'remember@example.com',
+        'password' => 'secret123',
+    ])->assertOk()->json('token');
+
+    $long = (string) $this->postJson('/api/auth/login', [
+        'email' => 'remember@example.com',
+        'password' => 'secret123',
+        'remember' => true,
+    ])->assertOk()->json('token');
+
+    $shortPayload = Jwt::decode($short) ?? [];
+    $longPayload = Jwt::decode($long) ?? [];
+
+    expect(($shortPayload['exp'] ?? 0) - ($shortPayload['iat'] ?? 0))->toBe(7 * 86400)
+        ->and(($longPayload['exp'] ?? 0) - ($longPayload['iat'] ?? 0))->toBe(30 * 86400);
+});
+
 it('reports a valid Gitea OAuth token as connected without exposing it', function () {
     $user = User::factory()->create([
         'gitea_oauth_access_token' => 'oauth-access-token',

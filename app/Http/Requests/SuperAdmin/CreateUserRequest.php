@@ -20,7 +20,7 @@ class CreateUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8', 'max:100'],
+            'password' => ['sometimes', 'nullable', 'string', 'min:8', 'max:100'],
             'roleId' => ['required', 'string', Rule::exists('roles', 'id')],
         ];
     }
@@ -44,11 +44,16 @@ class CreateUserRequest extends FormRequest
     }
 
     /**
-     * @return array{name: string, email: string, password: string, roleId: string}
+     * Data tervalidasi dengan bentuk yang pasti.
+     *
+     * `password` opsional: bila kosong, pengguna dibuat menunggu verifikasi email
+     * dan membuat password sendiri lewat tautan verifikasi.
+     *
+     * @return array{name: string, email: string, password?: string|null, roleId: string}
      */
     public function payload(): array
     {
-        /** @var array{name: string, email: string, password: string, roleId: string} $data */
+        /** @var array{name: string, email: string, password?: string|null, roleId: string} $data */
         $data = $this->validated();
 
         return $data;

@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Gitea\GiteaClient;
 use App\Support\PatCipher;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -40,6 +41,13 @@ class AuthService
 
         if ($user === null) {
             throw new ApiException(401, 'Invalid email or password');
+        }
+
+        if ($user->email_verification_token !== null) {
+            throw new ApiException(
+                403,
+                'Akun belum diverifikasi. Silakan cek email kamu dan verifikasi akun terlebih dahulu.',
+            );
         }
 
         if (blank($user->password_hash)) {
@@ -144,5 +152,39 @@ class AuthService
             'password_reset_token' => null,
             'password_reset_expires' => null,
         ]);
+    }
+
+    /**
+     * Verifikasi email + set password dari tautan email verifikasi.
+     */
+    public function verifyEmail(string $rawToken, string $newPassword): User
+    {
+        $user = User::where('email_verification_token', hash('sha256', $rawToken))->first();
+
+        if ($user === null) {
+            throw new ApiException(
+                400,
+                'Link verifikasi tidak valid atau sudah digunakan. Minta Superadmin mengirim ulang.',
+            );
+        }
+
+        $expires = $user->email_verification_expires;
+
+        if ($expires === null || Carbon::parse($expires)->isPast()) {
+            throw new ApiException(
+                400,
+                'Link verifikasi sudah kedaluwarsa. Minta Superadmin mengirim ulang.',
+            );
+        }
+
+        $user->forceFill([
+            'password_hash' => Hash::make($newPassword),
+            'email_verified_at' => now(),
+            'email_verification_token' => null,
+            'email_verification_expires' => null,
+            'is_active' => true,
+        ])->save();
+
+        return $user->refresh()->loadMissing('role');
     }
 }

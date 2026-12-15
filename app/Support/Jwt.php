@@ -10,7 +10,7 @@ use App\Models\User;
  */
 final class Jwt
 {
-    public static function sign(User $user): string
+    public static function sign(User $user, ?int $ttlSeconds = null): string
     {
         $now = time();
 
@@ -20,7 +20,7 @@ final class Jwt
                 'sub' => $user->id,
                 'email' => $user->email,
                 'iat' => $now,
-                'exp' => $now + self::ttlSeconds(),
+                'exp' => $now + ($ttlSeconds ?? self::ttlSeconds()),
             ]),
         ];
 

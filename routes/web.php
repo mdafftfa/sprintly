@@ -7,6 +7,12 @@ Route::inertia('/', 'landing')->name('home');
 
 Route::inertia('/login', 'auth/login')->name('login');
 Route::inertia('/register', 'auth/register')->name('register');
+Route::get('/verify-email', fn () => Inertia::render('auth/verify-email', [
+    'token' => (string) request('token', ''),
+]))->name('verify-email');
+Route::get('/reset-password', fn () => Inertia::render('auth/reset-password', [
+    'token' => (string) request('token', ''),
+]))->name('reset-password');
 Route::inertia('/auth/gitea/callback', 'auth/gitea-callback')->name('gitea.callback.page');
 
 Route::inertia('/dashboard', 'dashboard')->name('dashboard');

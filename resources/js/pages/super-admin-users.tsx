@@ -12,6 +12,7 @@ import { Metric, MetricGrid } from "@/components/layout/metric";
 import { SectionCard } from "@/components/layout/section-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
@@ -40,19 +41,20 @@ const ROLE_BADGE: Record<string, "blue" | "purple" | "slate"> = {
 
 export default function SuperAdminUsersPage() {
   const { user: currentUser } = useAuth();
+  const confirm = useConfirm();
 
   const [users, setUsers] = React.useState<ManagedUser[]>([]);
   const [roles, setRoles] = React.useState<RoleOption[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
+  const [togglingId, setTogglingId] = React.useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [createForm, setCreateForm] = React.useState({
     name: "",
     email: "",
-    password: "",
     roleId: "",
   });
 
@@ -101,13 +103,19 @@ export default function SuperAdminUsersPage() {
     setCreating(true);
 
     try {
-      await api.post("/super-admin/users", createForm);
-      toast.success("Pengguna berhasil dibuat");
+      const { data } = await api.post<{ emailSent?: boolean }>(
+        "/super-admin/users",
+        createForm,
+      );
+      toast.success(
+        data.emailSent
+          ? "Pengguna dibuat. Email verifikasi sudah dikirim."
+          : "Pengguna berhasil dibuat",
+      );
       setCreateOpen(false);
       setCreateForm({
         name: "",
         email: "",
-        password: "",
         roleId: roles[0]?.id ?? "",
       });
       await loadUsers();
@@ -128,6 +136,41 @@ export default function SuperAdminUsersPage() {
       isActive: managedUser.isActive !== false,
       password: "",
     });
+  };
+
+  const toggleActive = async (managedUser: ManagedUser) => {
+    const active = managedUser.isActive !== false;
+
+    if (
+      !(await confirm({
+        title: active
+          ? `Nonaktifkan ${managedUser.name}?`
+          : `Aktifkan ${managedUser.name}?`,
+        description: active
+          ? "Akun tidak bisa login sampai diaktifkan kembali."
+          : "Akun bisa login kembali sesuai role-nya.",
+        confirmLabel: active ? "Nonaktifkan" : "Aktifkan",
+        tone: active ? "danger" : "default",
+      }))
+    ) {
+      return;
+    }
+
+    setTogglingId(managedUser.id);
+
+    try {
+      await api.patch(`/super-admin/users/${managedUser.id}`, {
+        isActive: !active,
+      });
+      toast.success(active ? "Akun dinonaktifkan" : "Akun diaktifkan");
+      await loadUsers();
+    } catch (requestError) {
+      toast.error(
+        apiErrorMessage(requestError, "Gagal mengubah status akun"),
+      );
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const isEditingSelf = editingUser?.id === currentUser?.id;
@@ -328,15 +371,47 @@ export default function SuperAdminUsersPage() {
                         </span>
                       </td>
                       <td className="border-b border-border px-4 py-3 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEditUser(managedUser)}
-                          className="gap-1.5"
-                        >
-                          <Pencil size={14} /> Edit
-                        </Button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openEditUser(managedUser)}
+                            className="gap-1.5"
+                          >
+                            <Pencil size={14} /> Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={active ? "outline" : "success"}
+                            size="sm"
+                            loading={togglingId === managedUser.id}
+                            disabled={isSelf || togglingId !== null}
+                            onClick={() => void toggleActive(managedUser)}
+                            title={
+                              isSelf
+                                ? "Tidak bisa menonaktifkan akun sendiri"
+                                : active
+                                  ? "Nonaktifkan akun"
+                                  : "Aktifkan akun"
+                            }
+                            className={
+                              active
+                                ? "gap-1.5 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                : "gap-1.5"
+                            }
+                          >
+                            {active ? (
+                              <>
+                                <UserX size={14} /> Nonaktifkan
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck size={14} /> Aktifkan
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -382,21 +457,6 @@ export default function SuperAdminUsersPage() {
             />
           </div>
           <div>
-            <Label htmlFor="new-user-password">Password</Label>
-            <Input
-              id="new-user-password"
-              type="password"
-              value={createForm.password}
-              onChange={(event) =>
-                setCreateForm({ ...createForm, password: event.target.value })
-              }
-              required
-              minLength={8}
-              className="mt-1.5"
-            />
-            <p className="mt-1 text-xs text-slate-400">Minimal 8 karakter.</p>
-          </div>
-          <div>
             <Label htmlFor="new-user-role">Role</Label>
             <NativeSelect
               id="new-user-role"
@@ -414,6 +474,10 @@ export default function SuperAdminUsersPage() {
               ))}
             </NativeSelect>
           </div>
+          <p className="rounded-lg border border-border/70 bg-paper/60 px-3 py-2 text-xs leading-5 text-slate-500">
+            Pengguna akan menerima <strong>email verifikasi</strong> untuk
+            memverifikasi email dan membuat password sendiri.
+          </p>
 
           <div className="flex justify-end gap-2 pt-1">
             <Button

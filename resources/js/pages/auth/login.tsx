@@ -8,6 +8,7 @@ import { API_BASE_URL, apiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { TextField } from "@/components/ui/text-field";
 import { register } from "@/routes";
 
@@ -21,6 +22,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [remember, setRemember] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -30,7 +32,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await login(email, password);
+      await login(email, password, remember);
     } catch (loginError) {
       setError(apiErrorMessage(loginError, "Gagal masuk. Coba lagi."));
     } finally {
@@ -61,6 +63,13 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
+          <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-slate-600 select-none">
+            <Checkbox
+              checked={remember}
+              onCheckedChange={(value) => setRemember(value === true)}
+            />
+            Ingat saya (30 hari)
+          </label>
           {error && (
             <p role="alert" className="mb-4 text-sm text-red-600">
               {error}

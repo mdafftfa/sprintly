@@ -7,10 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SuperAdmin\CreateUserRequest;
 use App\Http\Requests\SuperAdmin\UpdateUserRequest;
 use App\Http\Resources\UserResource;
+use App\Mail\EmailVerificationMail;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 class SuperAdminUserController extends Controller
 {
@@ -34,19 +36,55 @@ class SuperAdminUserController extends Controller
     public function store(CreateUserRequest $request): JsonResponse
     {
         $data = $request->payload();
+        $password = $data['password'] ?? null;
+        $passwordHash = is_string($password) && $password !== ''
+            ? Hash::make($password)
+            : null;
+        $hasPassword = $passwordHash !== null;
+        $expiresDays = max(1, (int) config('taskmanager.email_verify_days', 7));
 
-        $user = User::create([
+        $user = new User;
+        $user->forceFill([
             'name' => $data['name'],
             'email' => mb_strtolower($data['email']),
-            'password_hash' => Hash::make($data['password']),
             'role_id' => $data['roleId'],
             'is_active' => true,
+            'password_hash' => $passwordHash,
+            'email_verified_at' => $hasPassword ? now() : null,
         ]);
 
-        return response()->json(
-            ['user' => new UserResource($user->load('role'))],
-            201,
-        );
+        $rawToken = null;
+
+        if (! $hasPassword) {
+            $rawToken = bin2hex(random_bytes(32));
+            $user->forceFill([
+                'email_verification_token' => hash('sha256', $rawToken),
+                'email_verification_expires' => now()->addDays($expiresDays),
+            ]);
+        }
+
+        $user->save();
+
+        $emailSent = false;
+
+        if ($rawToken !== null) {
+            $verifyUrl = rtrim((string) config('taskmanager.frontend_url'), '/')
+                .'/verify-email?token='.$rawToken;
+
+            Mail::to($user->email)->send(new EmailVerificationMail(
+                $user,
+                $verifyUrl,
+                $expiresDays,
+                (string) optional($user->role)->label,
+            ));
+
+            $emailSent = true;
+        }
+
+        return response()->json([
+            'user' => new UserResource($user->load('role')),
+            'emailSent' => $emailSent,
+        ], 201);
     }
 
     public function update(UpdateUserRequest $request, string $id): JsonResponse

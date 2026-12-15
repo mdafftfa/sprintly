@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\UpdateGiteaRequest;
+use App\Http\Requests\Auth\VerifyEmailRequest;
 use App\Http\Resources\UserResource;
 use App\Services\AuthService;
 use App\Services\GiteaOAuthService;
@@ -45,9 +46,14 @@ class AuthController extends Controller
 
         $user = $this->auth->login($request->payload());
 
+        $remember = $request->boolean('remember');
+        $ttl = $remember
+            ? max(1, (int) config('taskmanager.jwt.remember_days', 30)) * 86400
+            : null;
+
         return response()->json([
             'user' => new UserResource($user),
-            'token' => Jwt::sign($user),
+            'token' => Jwt::sign($user, $ttl),
         ]);
     }
 
@@ -105,6 +111,22 @@ class AuthController extends Controller
         $this->auth->resetPassword($data['token'], $data['password']);
 
         return response()->json(['message' => 'Password berhasil diubah, silakan login.']);
+    }
+
+    public function verifyEmail(VerifyEmailRequest $request): JsonResponse
+    {
+        $this->ensurePasswordLoginAllowed();
+
+        $data = $request->validated();
+        $token = is_string($data['token'] ?? null) ? $data['token'] : '';
+        $password = is_string($data['password'] ?? null) ? $data['password'] : '';
+
+        $user = $this->auth->verifyEmail($token, $password);
+
+        return response()->json([
+            'message' => 'Email berhasil diverifikasi. Silakan masuk dengan password baru.',
+            'user' => new UserResource($user),
+        ]);
     }
 
     public function giteaAuthorize(): RedirectResponse

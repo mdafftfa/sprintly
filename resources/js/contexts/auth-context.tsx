@@ -52,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data } = await api.post<AuthResponse>("/auth/login", {
         email,
         password,
+        remember,
       });
       storeSession(data.token, data.user, remember);
       setUser(data.user);

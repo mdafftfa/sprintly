@@ -46,6 +46,8 @@ Route::prefix('auth')->group(function (): void {
         ->middleware('api.limit:password-reset,5,60,Terlalu banyak percobaan reset password. Coba lagi nanti.');
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])
         ->middleware('api.limit:password-reset,5,60,Terlalu banyak percobaan reset password. Coba lagi nanti.');
+    Route::post('/verify-email', [AuthController::class, 'verifyEmail'])
+        ->middleware('api.limit:verify-email,10,60,Terlalu banyak percobaan verifikasi email. Coba lagi nanti.');
 
     Route::get('/gitea/authorize', [AuthController::class, 'giteaAuthorize'])
         ->middleware('api.limit:gitea-oauth,20,60,Terlalu banyak percobaan login Gitea. Coba lagi nanti.');
