@@ -694,11 +694,11 @@ curl -s http://localhost:8000/api/health   # cek kesehatan dependensi
 
 ## Lampiran B — Akun Demo (Seeder)
 
-| Email | Role | Password |
-|---|---|---|
-| alice@agsatu.net | super_admin | `password123` |
-| bob@agsatu.net | admin | `password123` |
-| charlie@agsatu.net | member | `password123` |
+| Email | Nama | Role | Password |
+|---|---|---|---|
+| superadmin@agsatu.net | Superadmin | super_admin | `Superadmin#2026` |
+| admin@agsatu.net | Admin | admin | `Admin#2026` |
+| member@agsatu.net | Member | member | `Member#2026` |
 
 > **Wajib diganti sebelum produksi.**
 

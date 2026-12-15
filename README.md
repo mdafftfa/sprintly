@@ -80,13 +80,13 @@ php artisan migrate --seed
 
 ## Akun Demo (Seeder)
 
-Setelah `php artisan db:seed` (password semua akun: **`password123`**):
+Setelah `php artisan db:seed`, tersedia satu akun per role (password berbeda-beda):
 
-| Akun | Email | Role global |
-| --- | --- | --- |
-| Alice Wijaya | `alice@agsatu.net` | Super Admin |
-| Bob Santoso | `bob@agsatu.net` | Admin |
-| Charlie Putra | `charlie@agsatu.net` | Member |
+| Nama | Email | Role global | Password |
+| --- | --- | --- | --- |
+| Superadmin | `superadmin@agsatu.net` | Super Admin | `Superadmin#2026` |
+| Admin | `admin@agsatu.net` | Admin | `Admin#2026` |
+| Member | `member@agsatu.net` | Member | `Member#2026` |
 
 Data demo mencakup 1 workspace, 1 board (`Sprint 1 - Task Manager App`) berisi 6 card (termasuk 1 card di **Review / Testing** dengan 2 assignee & checklist), label, komentar, checklist, dan 1 dokumen wiki.
 

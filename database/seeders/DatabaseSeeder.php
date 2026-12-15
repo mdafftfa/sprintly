@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed data demo yang sama dengan prisma/seed.js di backend lama.
+     * Data demo siap presentasi: satu akun per role (Superadmin, Admin, Member)
+     * dengan password berbeda-beda, agar mudah dibedakan saat demo KP.
      */
     public function run(): void
     {
@@ -34,52 +35,50 @@ class DatabaseSeeder extends Seeder
         $adminRoleId = Role::query()->where('name', 'admin')->value('id');
         $memberRoleId = Role::query()->where('name', 'member')->value('id');
 
-        $passwordHash = Hash::make('password123');
-
-        $alice = User::create([
+        $superAdmin = User::create([
             'role_id' => $superAdminRoleId,
-            'email' => 'alice@agsatu.net',
-            'name' => 'Alice Wijaya',
-            'password_hash' => $passwordHash,
-            'gitea_username' => 'alice',
+            'email' => 'superadmin@agsatu.net',
+            'name' => 'Superadmin',
+            'password_hash' => Hash::make('Superadmin#2026'),
+            'gitea_username' => 'superadmin',
         ]);
 
-        $bob = User::create([
+        $admin = User::create([
             'role_id' => $adminRoleId,
-            'email' => 'bob@agsatu.net',
-            'name' => 'Bob Santoso',
-            'password_hash' => $passwordHash,
-            'gitea_username' => 'bob',
+            'email' => 'admin@agsatu.net',
+            'name' => 'Admin',
+            'password_hash' => Hash::make('Admin#2026'),
+            'gitea_username' => 'admin',
         ]);
 
-        $charlie = User::create([
+        $member = User::create([
             'role_id' => $memberRoleId,
-            'email' => 'charlie@agsatu.net',
-            'name' => 'Charlie Putra',
-            'password_hash' => $passwordHash,
+            'email' => 'member@agsatu.net',
+            'name' => 'Member',
+            'password_hash' => Hash::make('Member#2026'),
         ]);
 
         $workspace = Workspace::create([
             'name' => 'AGSATU Development',
             'description' => 'Tim development internal AGSATU',
-            'owner_id' => $alice->id,
+            'owner_id' => $superAdmin->id,
         ]);
 
         WorkspaceMember::create([
             'workspace_id' => $workspace->id,
-            'user_id' => $alice->id,
+            'user_id' => $superAdmin->id,
             'role' => 'owner',
         ]);
 
         WorkspaceMember::create([
             'workspace_id' => $workspace->id,
-            'user_id' => $bob->id,
+            'user_id' => $admin->id,
             'role' => 'admin',
         ]);
 
         WorkspaceMember::create([
             'workspace_id' => $workspace->id,
-            'user_id' => $charlie->id,
+            'user_id' => $member->id,
             'role' => 'member',
         ]);
 
@@ -107,7 +106,7 @@ class DatabaseSeeder extends Seeder
             'priority' => 'high',
             'is_done' => true,
             'completed_at' => now(),
-            'created_by_id' => $alice->id,
+            'created_by_id' => $superAdmin->id,
             'source' => 'manual',
             'creator_role' => 'owner',
         ]);
@@ -120,7 +119,7 @@ class DatabaseSeeder extends Seeder
             'priority' => 'high',
             'is_done' => true,
             'completed_at' => now(),
-            'created_by_id' => $alice->id,
+            'created_by_id' => $superAdmin->id,
             'source' => 'manual',
             'creator_role' => 'owner',
         ]);
@@ -131,7 +130,7 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusInProgress->id,
             'position' => 0,
             'priority' => 'normal',
-            'created_by_id' => $bob->id,
+            'created_by_id' => $admin->id,
             'source' => 'manual',
             'creator_role' => 'admin',
         ]);
@@ -142,7 +141,7 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusTodo->id,
             'position' => 0,
             'priority' => 'normal',
-            'created_by_id' => $charlie->id,
+            'created_by_id' => $member->id,
             'source' => 'manual',
             'creator_role' => 'member',
         ]);
@@ -153,7 +152,7 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusTodo->id,
             'position' => 1,
             'priority' => 'urgent',
-            'created_by_id' => $bob->id,
+            'created_by_id' => $admin->id,
             'source' => 'manual',
             'creator_role' => 'admin',
         ]);
@@ -164,7 +163,7 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusReview->id,
             'position' => 0,
             'priority' => 'high',
-            'created_by_id' => $charlie->id,
+            'created_by_id' => $member->id,
             'source' => 'manual',
             'creator_role' => 'member',
         ]);
@@ -182,13 +181,13 @@ class DatabaseSeeder extends Seeder
         }
 
         $assignments = [
-            [$card1->id, $alice->id],
-            [$card2->id, $alice->id],
-            [$card3->id, $bob->id],
-            [$card4->id, $charlie->id],
-            [$card5->id, $bob->id],
-            [$card6->id, $bob->id],
-            [$card6->id, $charlie->id],
+            [$card1->id, $superAdmin->id],
+            [$card2->id, $superAdmin->id],
+            [$card3->id, $admin->id],
+            [$card4->id, $member->id],
+            [$card5->id, $admin->id],
+            [$card6->id, $admin->id],
+            [$card6->id, $member->id],
         ];
 
         foreach ($assignments as [$cardId, $userId]) {
@@ -203,33 +202,33 @@ class DatabaseSeeder extends Seeder
         Doc::create([
             'workspace_id' => $workspace->id,
             'title' => 'Panduan Onboarding',
-            'content' => "# Panduan Onboarding\n\n1. Login dengan akun demo.\n2. Pilih workspace.\n3. Buka board dan kerjakan card.\n4. Ajukan ke Review / Testing lalu setujui.",
+            'content' => "# Panduan Onboarding\n\n1. Login dengan akun demo sesuai role.\n2. Pilih workspace.\n3. Buka board dan kerjakan card.\n4. Ajukan ke Review / Testing lalu setujui.",
             'parent_id' => null,
             'position' => 0,
-            'created_by_id' => $alice->id,
+            'created_by_id' => $superAdmin->id,
         ]);
 
         Comment::create([
             'card_id' => $card1->id,
-            'user_id' => $alice->id,
+            'user_id' => $superAdmin->id,
             'content' => 'Sudah selesai! Struktur monorepo sudah rapi.',
         ]);
 
         Comment::create([
             'card_id' => $card1->id,
-            'user_id' => $bob->id,
+            'user_id' => $admin->id,
             'content' => 'Mantap, lanjut ke auth.',
         ]);
 
         Comment::create([
             'card_id' => $card5->id,
-            'user_id' => $bob->id,
+            'user_id' => $admin->id,
             'content' => 'Perlu cek dokumentasi Gitea API dulu.',
         ]);
 
-        ActivityLog::create(['card_id' => $card1->id, 'user_id' => $alice->id, 'action' => 'card_created']);
-        ActivityLog::create(['card_id' => $card2->id, 'user_id' => $alice->id, 'action' => 'card_created']);
-        ActivityLog::create(['card_id' => $card3->id, 'user_id' => $bob->id, 'action' => 'card_created']);
+        ActivityLog::create(['card_id' => $card1->id, 'user_id' => $superAdmin->id, 'action' => 'card_created']);
+        ActivityLog::create(['card_id' => $card2->id, 'user_id' => $superAdmin->id, 'action' => 'card_created']);
+        ActivityLog::create(['card_id' => $card3->id, 'user_id' => $admin->id, 'action' => 'card_created']);
     }
 
     private function truncateExistingData(): void
