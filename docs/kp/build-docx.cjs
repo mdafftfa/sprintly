@@ -440,7 +440,7 @@ const abstrak = [
     { after: 100 }
   ),
   body(
-    "Hasil pengujian menunjukkan seluruh fungsi utama berjalan sesuai rancangan. Sinkronisasi repositori bersifat idempoten dan tidak menghapus data ketika API gagal, webhook menolak permintaan tanpa tanda tangan yang sah, dan gate review mengembalikan card ke In Progress ketika pemeriksaan CI gagal atau reviewer meminta perubahan. Sebanyak 131 tes otomatis dengan 933 assertion dinyatakan lulus, analisis statis tidak menemukan kesalahan, dan pemeriksaan tipe TypeScript bersih.",
+    "Hasil pengujian menunjukkan seluruh fungsi utama berjalan sesuai rancangan. Sinkronisasi repositori bersifat idempoten dan tidak menghapus data ketika API gagal, webhook menolak permintaan tanpa tanda tangan yang sah, dan gate review mengembalikan card ke In Progress ketika pemeriksaan CI gagal atau reviewer meminta perubahan. Sebanyak 140 tes otomatis dengan 981 assertion dinyatakan lulus, analisis statis tidak menemukan kesalahan, dan pemeriksaan tipe TypeScript bersih. Akun pengguna diverifikasi melalui surel dengan pengiriman SMTP Gmail dan sesi login dapat diingat hingga 30 hari.",
     { after: 160 }
   ),
   plain("Kata kunci: Kanban, Gitea, manajemen proyek, Laravel, webhook.", { italics: true }),
@@ -655,7 +655,8 @@ const tabelTumpukan = [
   ["Antarmuka", "React 19.3, Inertia 3.11, Tailwind CSS 4.3", "Halaman portal dan komponen antarmuka"],
   ["Komponen UI", "Radix UI, lucide-react", "Komponen aksesibel dan ikon"],
   ["Basis data", "PostgreSQL (produksi), SQLite (pengujian)", "Penyimpanan data relasional"],
-  ["Autentikasi", "JWT HS256", "Token akses API dan halaman portal"],
+  ["Autentikasi", "JWT HS256, Ingat saya 30 hari", "Token akses API dan halaman portal"],
+  ["Surel", "SMTP Gmail (TLS 587)", "Verifikasi akun, reset kata sandi, dan pengingat tenggat"],
   ["Integrasi", "Gitea REST API, OAuth 2.0, webhook HMAC SHA-256", "Sinkronisasi repositori, issue, commit, CI, dan wiki"],
   ["Penjadwalan", "Laravel Scheduler", "Pemeriksaan gate review dan pengingat tenggat"],
   ["Pengujian", "Pest 5, PHPStan, Pint", "Tes otomatis, analisis statis, dan format kode"],
@@ -663,8 +664,8 @@ const tabelTumpukan = [
 ];
 
 const tabelFungsi = [
-  ["FR-01", "Autentikasi", "Registrasi, login JWT, logout, profil, dan pembatasan percobaan login 10 kali per 15 menit.", "P0"],
-  ["FR-02", "Autentikasi", "Reset kata sandi melalui surel dengan token yang memiliki masa berlaku.", "P0"],
+  ["FR-01", "Autentikasi", "Registrasi, verifikasi surel, login JWT dengan opsi Ingat saya 30 hari, logout, profil, dan pembatasan percobaan login 10 kali per 15 menit.", "P0"],
+  ["FR-02", "Autentikasi", "Lupa dan reset kata sandi melalui surel dengan token yang memiliki masa berlaku.", "P0"],
   ["FR-03", "Autentikasi", "Login dan penautan akun melalui OAuth 2.0 Gitea.", "P0"],
   ["FR-04", "Super Admin", "Dashboard ringkasan platform dan daftar pengguna per peran.", "P0"],
   ["FR-05", "Super Admin", "Konfigurasi akun Gitea bersama serta daftar organisasi yang dipantau.", "P0"],
@@ -685,10 +686,11 @@ const tabelFungsi = [
   ["FR-20", "Pengaturan", "Profil, foto, koneksi Gitea, dan informasi peran pengguna.", "P0"],
   ["FR-21", "Status", "Empat status board bersifat tetap dan tidak dapat ditambah, diubah, atau dihapus.", "P0"],
   ["FR-22", "Akses", "Workspace terbuka bagi seluruh pengguna terautentikasi dengan pembatasan aksi merusak.", "P0"],
-  ["FR-23", "Pengguna", "Super Admin membuat akun, mengubah peran, menonaktifkan akun, dan menjaga minimal satu Super Admin aktif.", "P0"],
+  ["FR-23", "Pengguna", "Super Admin membuat akun, mengirim ulang verifikasi, mengubah peran, mengaktifkan atau menonaktifkan akun, dan menjaga minimal satu Super Admin aktif.", "P0"],
   ["FR-24", "Audit", "Halaman audit trail dengan filter workspace, aksi, dan rentang tanggal; Member ditolak.", "P1"],
   ["FR-25", "Arsip", "Retensi arsip 90 hari melalui perintah app:prune-archives yang berjalan harian.", "P1"],
   ["FR-26", "Review", "Gate review Gitea dan persetujuan assignee sebelum card masuk Done.", "P0"],
+  ["FR-27", "Surel", "Pengiriman surel melalui SMTP Gmail untuk verifikasi akun, reset kata sandi, pengingat tenggat, serta status dan uji koneksi dari halaman pengaturan Super Admin.", "P0"],
 ];
 
 const tabelPeran = [
@@ -746,7 +748,7 @@ const tabelGate = [
 ];
 
 const tabelBasisData = [
-  ["users", "Akun pengguna, peran global, status aktif, kredensial, dan tautan OAuth Gitea", "id, role_id, email, is_active, gitea_oauth_id"],
+  ["users", "Akun pengguna, peran global, status aktif, verifikasi surel, kredensial, dan tautan OAuth Gitea", "id, role_id, email, is_active, email_verified_at, gitea_oauth_id"],
   ["roles", "Peran global beserta daftar izin dalam bentuk JSON", "id, name, label, abilities"],
   ["workspaces", "Satu workspace untuk satu repositori Gitea", "id, owner_id, gitea_repo_owner, gitea_repo_name, gitea_default_branch"],
   ["workspace_members", "Keanggotaan dan peran pengguna di dalam workspace", "workspace_id, user_id, role, status"],
@@ -815,11 +817,12 @@ const tabelHalaman = [
 
 const tabelApi = [
   ["Health", "GET /api/health", "Pemeriksaan status layanan (publik)"],
-  ["Autentikasi", "POST /api/auth/register, /login, /forgot-password, /reset-password", "Registrasi, login, dan reset kata sandi"],
+  ["Autentikasi", "POST /api/auth/register, /login, /forgot-password, /reset-password, /verify-email", "Registrasi, login, verifikasi surel, dan reset kata sandi"],
   ["Autentikasi", "GET /api/auth/me, PATCH /api/auth/gitea, DELETE /api/auth/gitea", "Profil dan koneksi Gitea"],
   ["OAuth", "GET /api/auth/gitea/authorize, POST /api/auth/gitea/link/authorize, /callback", "Alur OAuth 2.0 Gitea"],
   ["Dashboard", "GET /api/dashboard/super-admin, /admin, /member", "Ringkasan sesuai peran"],
-  ["Pengguna", "GET /api/super-admin/users, POST /api/super-admin/users, PATCH /api/super-admin/users/{id}", "Manajemen akun oleh Super Admin"],
+  ["Pengguna", "GET/POST /api/super-admin/users, PATCH /api/super-admin/users/{id}, POST /api/super-admin/users/{id}/resend-verification", "Manajemen akun dan kirim ulang verifikasi oleh Super Admin"],
+  ["Surel", "GET /api/super-admin/mail/status, POST /api/super-admin/mail/test", "Status dan uji pengiriman surel SMTP"],
   ["Workspace", "GET /api/workspaces, GET /api/workspaces/{id}, POST /api/workspaces/sync-gitea", "Daftar, detail, dan sinkronisasi workspace"],
   ["Workspace", "GET /api/workspaces/{id}/members, /impact, /archive", "Data pendukung workspace"],
   ["Board", "GET/POST /api/boards, GET/PATCH/DELETE /api/boards/{id}, POST /api/boards/{id}/restore", "Pengelolaan board"],
@@ -841,7 +844,7 @@ const tabelApi = [
 
 const tabelNfr = [
   ["Kinerja", "Respons API umum di bawah 500 ms pada data uji; pemuatan board terpaginasikan", "Diuji pada lingkungan pengembangan"],
-  ["Keamanan", "JWT HS256, kata sandi ter-hash, verifikasi HMAC webhook, dan pembatasan laju permintaan", "Teruji pada AuthenticationTest"],
+  ["Keamanan", "JWT HS256, Ingat saya 30 hari, verifikasi surel, kata sandi ter-hash, verifikasi HMAC webhook, dan pembatasan laju permintaan", "Teruji pada AuthenticationTest"],
   ["Ketersediaan", "Aplikasi tetap dapat dipakai ketika Gitea tidak tersedia; sinkronisasi gagal tidak menghapus data", "Teruji pada WorkspaceSyncTest"],
   ["Keterpeliharaan", "Controller tipis, logika pada service, keluaran melalui resource, dan analisis statis tanpa temuan", "PHPStan dan Pint"],
   ["Kemudahan pakai", "Empat status tetap, tombol aksi berbahasa Indonesia, dan pesan kesalahan yang jelas", "Diuji secara fungsional"],
@@ -937,7 +940,7 @@ const babTiga = [
   body("", { after: 0 }),
   subsub("3.2.3 Kebutuhan Fungsional"),
   body(
-    "Kebutuhan fungsional sistem terdiri atas dua puluh enam butir yang dikelompokkan menurut modul. Setiap butir telah diimplementasikan pada kode aplikasi dan diuji melalui tes otomatis. Rincian kebutuhan fungsional disajikan pada Tabel 3.2.",
+    "Kebutuhan fungsional sistem terdiri atas dua puluh tujuh butir yang dikelompokkan menurut modul. Setiap butir telah diimplementasikan pada kode aplikasi dan diuji melalui tes otomatis. Rincian kebutuhan fungsional disajikan pada Tabel 3.2.",
     { after: 0 }
   ),
   tableCaption("Tabel 3.2 Kebutuhan Fungsional Sistem Sprintly"),
@@ -1023,7 +1026,7 @@ const babTiga = [
   body("", { after: 0 }),
   subsub("3.2.10 Rancangan API"),
   body(
-    "Aplikasi menyediakan sembilan puluh enam rute API yang dikelompokkan menurut modul. Seluruh rute memerlukan token JWT kecuali endpoint kesehatan, webhook Gitea, dan alur otorisasi OAuth. Bentuk kesalahan mengikuti pola yang sama, yaitu objek error beserta daftar rincian kesalahan per field. Kelompok endpoint disajikan pada Tabel 3.10.",
+    "Aplikasi menyediakan seratus rute API yang dikelompokkan menurut modul. Seluruh rute memerlukan token JWT kecuali endpoint kesehatan, webhook Gitea, dan alur otorisasi OAuth. Bentuk kesalahan mengikuti pola yang sama, yaitu objek error beserta daftar rincian kesalahan per field. Kelompok endpoint disajikan pada Tabel 3.10.",
     { after: 0 }
   ),
   tableCaption("Tabel 3.10 Kelompok Endpoint API"),
@@ -1055,6 +1058,7 @@ const tabelLingkungan = [
   ["Basis data", "PostgreSQL (produksi), SQLite dalam memori (pengujian)"],
   ["Autentikasi", "JSON Web Token HS256"],
   ["Integrasi", "Gitea REST API, OAuth 2.0, dan webhook HMAC SHA-256"],
+  ["Surel", "SMTP Gmail (smtp.gmail.com:587, TLS)"],
   ["Pengujian", "Pest 5, PHPStan, dan pemeriksaan tipe TypeScript"],
   ["Penjadwalan", "Pemeriksaan review tiap 5 menit, pengingat tenggat harian, pembersihan arsip harian"],
   ["Build aset", "Vite 8 dan Wayfinder"],
@@ -1063,6 +1067,7 @@ const tabelLingkungan = [
 const tabelUjiFungsi = [
   ["Autentikasi", "Registrasi, login benar, dan login salah", "Sesuai", "AuthenticationTest"],
   ["Autentikasi", "Token tidak sah dan akun nonaktif ditolak", "Sesuai", "AuthenticationTest"],
+  ["Autentikasi", "Verifikasi surel, kirim ulang verifikasi, serta lupa dan reset kata sandi", "Sesuai", "AuthenticationTest"],
   ["Sinkronisasi", "Repositori baru menjadi workspace, board, dan empat status", "Sesuai", "WorkspaceSyncTest"],
   ["Sinkronisasi", "Kegagalan API tidak menghapus workspace", "Sesuai", "WorkspaceSyncTest"],
   ["Impor issue", "Issue dibuka menjadi card pada kolom To Do", "Sesuai", "GiteaAutoImportTest"],
@@ -1075,17 +1080,18 @@ const tabelUjiFungsi = [
   ["Checklist", "Butir checklist tertaut commit selesai otomatis", "Sesuai", "ChecklistCommitLinkTest"],
   ["Arsip", "Pemulihan dan penghapusan permanen sesuai hak akses", "Sesuai", "WorkspacePermissionTest"],
   ["Audit", "Member ditolak, Admin memperoleh log terpaginasikan", "Sesuai", "AuditLogTest"],
-  ["Pengguna", "Super Admin membuat akun dan menonaktifkannya", "Sesuai", "SuperAdminUserTest"],
+  ["Pengguna", "Super Admin membuat akun, menonaktifkannya, dan mengirim ulang verifikasi", "Sesuai", "SuperAdminUserTest"],
+  ["Surel", "Status dan uji pengiriman SMTP Gmail dari halaman pengaturan", "Sesuai", "SuperAdminMailTest"],
   ["Penjadwalan", "Pengingat tenggat dan pembersihan arsip berjalan sesuai aturan", "Sesuai", "Console"],
 ];
 
 const tabelUjiOtomatis = [
-  ["AuthenticationTest", "Registrasi, login, token, OAuth, dan reset kata sandi", "15", "57"],
+  ["AuthenticationTest", "Registrasi, verifikasi surel, login, Ingat saya, token, OAuth, dan reset kata sandi", "16", "61"],
   ["GiteaOAuthTest", "Alur otorisasi, callback, tautkan, dan putus akun Gitea", "11", "69"],
   ["PageRenderTest", "Render seluruh halaman portal dan halaman publik", "16", "176"],
   ["DashboardTest", "Dashboard Super Admin, Admin, dan Member", "10", "150"],
   ["GiteaReviewGateTest", "Verdict gate review, bypass, dan override", "10", "30"],
-  ["SuperAdminUserTest", "Manajemen pengguna dan penjagaan Super Admin aktif", "7", "18"],
+  ["SuperAdminUserTest", "Manajemen pengguna, kirim ulang verifikasi, dan penjagaan Super Admin aktif", "10", "36"],
   ["AuditLogTest", "Filter, paginasi, dan pembatasan akses audit", "6", "28"],
   ["CardApprovalTest", "Vote assignee dan pengembalian card", "6", "53"],
   ["TaskManagerApiTest", "CRUD board, card, label, komentar, checklist", "6", "87"],
@@ -1095,6 +1101,7 @@ const tabelUjiOtomatis = [
   ["RoleTest", "Resolusi peran global dan peran workspace", "4", "14"],
   ["ChecklistCommitLinkTest", "Tautan butir checklist ke commit Gitea", "4", "33"],
   ["RemoveCardsWithoutCreatorTest", "Perintah pembersihan card tanpa pembuat", "4", "16"],
+  ["SuperAdminMailTest", "Status dan uji pengiriman surel SMTP Gmail", "4", "10"],
   ["PruneArchivesTest", "Retensi arsip dan opsi dry-run", "3", "12"],
   ["SendDueRemindersTest", "Pengingat tenggat harian", "3", "9"],
   ["AdminDashboardTest", "Tabel workspace, board, dan anggota", "2", "13"],
@@ -1102,16 +1109,17 @@ const tabelUjiOtomatis = [
   ["BoardDefaultStatusesTest", "Empat status tetap pada board baru", "1", "9"],
   ["HealthTest", "Endpoint kesehatan", "1", "13"],
   ["WorkspaceArchiveCountTest", "Jumlah arsip per workspace", "1", "3"],
+  ["DatabaseSeederTest", "Akun demo dan data contoh hasil seeder", "1", "16"],
   ["ExampleTest (Feature)", "Render halaman dasar", "1", "1"],
   ["ExampleTest (Unit)", "Pemeriksaan dasar", "1", "1"],
-  ["Total", "Seluruh tes otomatis", "131", "933"],
+  ["Total", "Seluruh tes otomatis", "140", "981"],
 ];
 
 const babEmpat = [
   bab("BAB IV HASIL DAN PEMBAHASAN"),
   sub("4.1 Hasil Kerja Praktik"),
   body(
-    "Sistem Sprintly berhasil dibangun dan dijalankan pada lingkungan pengembangan. Hasil utama berupa aplikasi web dengan portal Super Admin, Admin, dan Member, board Kanban empat kolom, halaman detail card, dokumentasi per workspace, halaman arsip, notifikasi, audit trail, serta pengelolaan pengguna oleh Super Admin.",
+    "Sistem Sprintly berhasil dibangun dan dijalankan pada lingkungan pengembangan. Hasil utama berupa aplikasi web dengan portal Super Admin, Admin, dan Member, board Kanban empat kolom, halaman detail card, dokumentasi per workspace, halaman arsip, notifikasi, audit trail, pengelolaan pengguna oleh Super Admin, verifikasi akun melalui surel SMTP Gmail, serta fitur lupa dan reset kata sandi.",
     { after: 100 }
   ),
   subsub("4.1.1 Lingkungan Implementasi"),
@@ -1143,14 +1151,14 @@ const babEmpat = [
   body("", { after: 0 }),
   subsub("4.1.5 Hasil Tes Otomatis"),
   body(
-    "Seluruh tes otomatis dijalankan dengan perintah php artisan test. Hasilnya, 131 tes dengan 933 assertion dinyatakan lulus tanpa kegagalan. Rincian jumlah tes dan assertion per berkas disajikan pada Tabel 4.3.",
+    "Seluruh tes otomatis dijalankan dengan perintah php artisan test. Hasilnya, 140 tes dengan 981 assertion dinyatakan lulus tanpa kegagalan. Rincian jumlah tes dan assertion per berkas disajikan pada Tabel 4.3.",
     { after: 0 }
   ),
   tableCaption("Tabel 4.3 Rincian Tes Otomatis"),
   table(["Berkas Tes", "Cakupan", "Tes", "Assert."], tabelUjiOtomatis, [2700, 2000, 650, 773], {
     size: 18,
     align: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.CENTER],
-    boldRows: [24],
+    boldRows: [26],
   }),
   body("", { after: 0 }),
   body(
@@ -1182,7 +1190,7 @@ const babLima = [
   bullet("Sistem manajemen proyek berbasis Kanban dengan integrasi Gitea berhasil dirancang dan dibangun pada CV AGSATU menggunakan Laravel 13, React 19, Inertia, dan PostgreSQL."),
   bullet("Sinkronisasi repositori dan impor issue Gitea berjalan otomatis serta idempoten sehingga workspace dan card selalu sejalan dengan repositori, dan kegagalan API tidak menghapus data."),
   bullet("Gate review berhasil menahan card pada tahap Review / Testing sampai pemeriksaan CI dan persetujuan reviewer atau assignee terpenuhi, lalu mengembalikan card ke In Progress ketika pemeriksaan gagal atau assignee menolak."),
-  bullet("Seluruh 131 tes otomatis dengan 933 assertion lulus, analisis statis bersih, dan pemeriksaan tipe TypeScript tidak menemukan kesalahan."),
+  bullet("Seluruh 140 tes otomatis dengan 981 assertion lulus, analisis statis bersih, dan pemeriksaan tipe TypeScript tidak menemukan kesalahan."),
   sub("5.2 Saran"),
   bullet("Aktivasi integrasi berkelanjutan dan reviewer pada seluruh repositori Gitea agar gate review bekerja penuh."),
   bullet("Penambahan pengujian antarmuka otomatis untuk alur login, board, dan card."),
