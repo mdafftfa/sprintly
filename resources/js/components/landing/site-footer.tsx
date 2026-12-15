@@ -18,8 +18,8 @@ const groups = [
   {
     title: "Akun",
     links: [
-      { href: register.url(), label: "Buat akun" },
       { href: login.url(), label: "Masuk" },
+      { href: register.url(), label: "Daftar" },
     ],
   },
 ];

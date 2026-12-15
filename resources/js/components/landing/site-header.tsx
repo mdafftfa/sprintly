@@ -156,6 +156,12 @@ export function SiteHeader() {
             <>
               <Button
                 asChild
+                className="bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
+              >
+                <Link href={login.url()}>Masuk</Link>
+              </Button>
+              <Button
+                asChild
                 variant="outline"
                 className={cn(
                   "text-[18px]",
@@ -164,13 +170,7 @@ export function SiteHeader() {
                     : "border-border bg-white text-slate-700 hover:border-slate-300 hover:bg-secondary/70",
                 )}
               >
-                <Link href={login.url()}>Masuk</Link>
-              </Button>
-              <Button
-                asChild
-                className="bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
-              >
-                <Link href={register.url()}>Buat akun</Link>
+                <Link href={register.url()}>Daftar</Link>
               </Button>
             </>
           )}
@@ -242,6 +242,12 @@ export function SiteHeader() {
                 <>
                   <Button
                     asChild
+                    className="h-12 flex-1 bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
+                  >
+                    <Link href={login.url()}>Masuk</Link>
+                  </Button>
+                  <Button
+                    asChild
                     variant="outline"
                     className={cn(
                       "h-12 flex-1 text-[18px]",
@@ -250,13 +256,7 @@ export function SiteHeader() {
                         : "border-border bg-white text-slate-700 hover:border-slate-300 hover:bg-secondary/70",
                     )}
                   >
-                    <Link href={login.url()}>Masuk</Link>
-                  </Button>
-                  <Button
-                    asChild
-                    className="h-12 flex-1 bg-green-700 text-[18px] font-semibold text-white hover:bg-green-800"
-                  >
-                    <Link href={register.url()}>Buat akun</Link>
+                    <Link href={register.url()}>Daftar</Link>
                   </Button>
                 </>
               )}

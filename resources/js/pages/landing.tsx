@@ -5,9 +5,9 @@ import {
   Bell,
   Check,
   GitBranch,
+  GitPullRequest,
   LayoutGrid,
   NotebookPen,
-  Timer,
   Users,
 } from "lucide-react";
 
@@ -23,27 +23,27 @@ import { cn } from "@/lib/utils";
 import { login, register } from "@/routes";
 
 const capabilities = [
-  { icon: LayoutGrid, label: "Board", value: "Kanban per tim" },
-  { icon: NotebookPen, label: "Wiki", value: "Catatan markdown" },
-  { icon: GitBranch, label: "Gitea", value: "Issue dan commit" },
+  { icon: LayoutGrid, label: "Board", value: "4 status tetap" },
+  { icon: NotebookPen, label: "Wiki", value: "Dokumen markdown" },
+  { icon: GitBranch, label: "Gitea", value: "Issue, commit, CI" },
 ];
 
 const boardPoints = [
-  "Kolom, label, dan prioritas",
-  "Tenggat dan assignee",
-  "Arsip yang bisa dipulihkan",
+  "Empat status tetap: To Do, In Progress, Review / Testing, Done",
+  "Gate CI Gitea atau persetujuan seluruh assignee sebelum Done",
+  "Label, prioritas, tenggat, assignee, dan arsip",
 ];
 
 const wikiPoints = [
   "Markdown dan blok kode",
-  "Pencarian per workspace",
-  "Tautan dari kartu ke halaman wiki",
+  "Pohon dokumen per workspace",
+  "Pencarian isi dokumen",
 ];
 
 const giteaPoints = [
-  "OAuth atau personal access token",
-  "Issue Gitea jadi kartu",
-  "Riwayat commit di setiap board",
+  "Repo otomatis menjadi workspace dan board",
+  "Issue baru otomatis masuk kolom To Do",
+  "Commit dan status CI terhubung ke gate review",
 ];
 
 const detailItems = [
@@ -63,9 +63,9 @@ const detailItems = [
     body: "Board dan card yang dihapus bisa dipulihkan.",
   },
   {
-    icon: Timer,
-    title: "Timer kerja",
-    body: "Catat waktu tanpa pindah alat.",
+    icon: GitPullRequest,
+    title: "Gate review",
+    body: "Done setelah CI dan reviewer Gitea lulus, atau seluruh assignee setuju.",
   },
 ];
 
@@ -118,8 +118,8 @@ export default function LandingPage() {
 
               <p className="mt-6 max-w-xl text-[18px] leading-8 text-plum-100/85 sm:text-[20px]">
                 Board kanban, catatan wiki, dan riwayat Gitea dalam satu ruang
-                kerja. Tugas, diskusi, dan perubahan kode tinggal di kartu yang
-                sama.
+                kerja. Repo tersinkron otomatis, issue masuk ke To Do, dan
+                setiap kartu tahu commit-nya.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -127,14 +127,14 @@ export default function LandingPage() {
                   asChild
                   className="h-12 bg-green-700 px-6 text-[17px] font-semibold text-white ring-1 ring-white/15 hover:bg-green-800 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                 >
-                  <Link href={register.url()}>Buat akun</Link>
+                  <Link href={login.url()}>Masuk</Link>
                 </Button>
                 <Button
                   asChild
                   variant="outline"
                   className="h-12 border-white/35 bg-white/5 px-6 text-[17px] text-white hover:border-white/50 hover:bg-white/15 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                 >
-                  <Link href={login.url()}>Masuk</Link>
+                  <Link href={register.url()}>Daftar</Link>
                 </Button>
               </div>
 
@@ -194,8 +194,8 @@ export default function LandingPage() {
                   Papan yang mengikuti pekerjaan.
                 </h2>
                 <p className="mt-4 text-[18px] leading-8 text-slate-600">
-                  Kolom, label, tenggat, dan anggota bergerak bersama. Setiap
-                  kartu punya satu tempat untuk seluruh konteks.
+                  Empat status tetap, label, tenggat, dan assignee ada di satu
+                  tempat. Setiap kartu menyimpan seluruh konteks pekerjaan.
                 </p>
                 <ul className="mt-6 space-y-3 text-[17px] text-slate-700">
                   {boardPoints.map((point) => (
@@ -240,7 +240,8 @@ export default function LandingPage() {
                   Catatan yang tinggal di dekat kerja.
                 </h2>
                 <p className="mt-4 text-[18px] leading-8 text-slate-600">
-                  Wiki per workspace dengan markdown, checklist, dan pencarian.
+                  Wiki per workspace dengan markdown, pohon dokumen, dan
+                  pencarian.
                 </p>
                 <ul className="mt-6 space-y-3 text-[17px] text-slate-700">
                   {wikiPoints.map((point) => (
@@ -281,9 +282,8 @@ export default function LandingPage() {
                   Kode dan tugas, satu kartu.
                 </h2>
                 <p className="mt-4 text-[18px] leading-8 text-slate-600">
-                  Hubungkan Gitea; issue dan commit muncul di kartu dan riwayat
-                  board. Perubahan kode bisa dibaca dari tempat pekerjaan
-                  berlangsung.
+                  Repo Gitea otomatis menjadi workspace. Issue baru masuk To Do,
+                  sementara commit dan status CI terbaca dari kartu yang sama.
                 </p>
                 <ul className="mt-6 space-y-3 text-[17px] text-slate-700">
                   {giteaPoints.map((point) => (
@@ -360,22 +360,23 @@ export default function LandingPage() {
                     Bawa tim kamu ke satu alur.
                   </h2>
                   <p className="mt-4 max-w-xl text-[20px] leading-8 text-plum-100/90">
-                    Buat workspace pertama, undang anggota, dan hubungkan repo
-                    Gitea. Siap dipakai dalam beberapa menit.
+                    Masuk dengan akun AGSATU. Repo Gitea otomatis menjadi
+                    workspace dan board, jadi tidak perlu membuat workspace
+                    manual.
                   </p>
                   <div className="mt-7 flex flex-wrap gap-3">
                     <Button
                       asChild
                       className="h-12 bg-green-700 px-6 text-[17px] font-semibold text-white ring-1 ring-white/15 hover:bg-green-800 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                     >
-                      <Link href={register.url()}>Buat akun</Link>
+                      <Link href={login.url()}>Masuk</Link>
                     </Button>
                     <Button
                       asChild
                       variant="outline"
                       className="h-12 border-white/35 bg-white/5 px-6 text-[17px] text-white hover:border-white/50 hover:bg-white/15 focus-visible:ring-white/70 focus-visible:ring-offset-plum-700"
                     >
-                      <Link href={login.url()}>Masuk</Link>
+                      <Link href={register.url()}>Daftar</Link>
                     </Button>
                   </div>
                 </div>

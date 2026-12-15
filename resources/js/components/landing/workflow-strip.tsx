@@ -15,9 +15,9 @@ const steps = [
     chip: "4821c7",
   },
   {
-    title: "Catat",
-    body: "Hasil kerja masuk ke wiki dan bisa dicari lagi.",
-    chip: "rilis-1.4",
+    title: "Gate",
+    body: "Review / Testing selesai setelah gate CI atau persetujuan assignee.",
+    chip: "review / testing",
   },
 ];
 
@@ -31,7 +31,7 @@ export function WorkflowStrip() {
         <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
           <div className="max-w-md">
             <h2 className="font-display text-[2.7rem] leading-[1.02] font-semibold tracking-[-0.03em] text-slate-900 sm:text-[3.5rem]">
-              Satu alur, dari ide sampai catatan.
+              Satu alur, dari ide sampai Done.
             </h2>
             <p className="mt-4 text-[18px] leading-8 text-slate-600">
               Empat titik yang biasanya tersebar di alat berbeda. Di AGSATU,

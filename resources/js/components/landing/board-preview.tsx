@@ -34,41 +34,31 @@ const columns: {
   name: string;
   dot: string;
   cards: PreviewCard[];
-  className?: string;
 }[] = [
   {
-    name: "Antrian",
+    name: "To Do",
     dot: "bg-slate-300",
     cards: [
       {
         ref: "AGS-24",
         label: "Panduan",
         tone: "amber",
-        title: "Rapikan onboarding anggota baru",
+        title: "Rapikan onboarding baru",
         comments: 3,
         avatar: "RA",
         avatarTone: "bg-brand-100 text-brand-700",
       },
-      {
-        ref: "AGS-31",
-        label: "Notifikasi",
-        tone: "slate",
-        title: "Migrasi pengingat tenggat",
-        comments: 1,
-        avatar: "NS",
-        avatarTone: "bg-plum-100 text-plum-700",
-      },
     ],
   },
   {
-    name: "Dikerjakan",
+    name: "In Progress",
     dot: "bg-ember",
     cards: [
       {
         ref: "AGS-28",
         label: "Gitea",
         tone: "plum",
-        title: "Sambungkan issue ke kartu board",
+        title: "Sambungkan issue ke kartu",
         commit: "4821c7",
         avatar: "AP",
         avatarTone: "bg-amber-100 text-amber-800",
@@ -77,9 +67,23 @@ const columns: {
     ],
   },
   {
-    name: "Selesai",
+    name: "Review / Testing",
+    dot: "bg-amber-400",
+    cards: [
+      {
+        ref: "AGS-27",
+        label: "Gate",
+        tone: "amber",
+        title: "Persetujuan rilis 1.4",
+        comments: 2,
+        avatar: "NS",
+        avatarTone: "bg-plum-100 text-plum-700",
+      },
+    ],
+  },
+  {
+    name: "Done",
     dot: "bg-brand-500",
-    className: "hidden sm:flex",
     cards: [
       {
         ref: "AGS-19",
@@ -168,7 +172,7 @@ export function BoardPreview() {
   return (
     <div
       role="img"
-      aria-label="Pratinjau board AGSATU: tiga kolom kartu tugas, salah satunya tertaut ke commit Gitea."
+      aria-label="Pratinjau board AGSATU: empat kolom status, salah satunya tertaut ke commit Gitea."
       className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[0_30px_70px_-45px_rgba(26,10,46,0.55)]"
     >
       <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
@@ -196,11 +200,11 @@ export function BoardPreview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 bg-[#f8faf6] p-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 bg-[#f8faf6] p-3 lg:grid-cols-4">
         {columns.map((column) => (
           <div
             key={column.name}
-            className={cn("flex flex-col gap-2", column.className)}
+            className="flex flex-col gap-2"
           >
             <div className="flex items-center gap-1.5 px-0.5">
               <span className={cn("size-1.5 rounded-full", column.dot)} />

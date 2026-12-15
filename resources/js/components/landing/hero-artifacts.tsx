@@ -51,7 +51,7 @@ function BoardColumn() {
       <div className="flex items-center gap-1.5">
         <span className="size-1.5 rounded-full bg-ember" aria-hidden="true" />
         <span className="text-[11px] font-semibold text-slate-700">
-          Dikerjakan
+          In Progress
         </span>
         <span className="ml-auto text-[11px] text-slate-500">2</span>
       </div>
