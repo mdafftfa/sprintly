@@ -552,7 +552,7 @@ const agenda = [
   ["Latar Belakang & Tujuan", "Masalah tim, rumusan masalah, dan tujuan Kerja Praktik."],
   ["Rancangan Sistem", "Arsitektur, sinkronisasi Gitea, gate review, peran, basis data, dan API."],
   ["Hasil Implementasi", "Board Kanban, halaman detail card, dan tugas otomatis."],
-  ["Pengujian", "140 tes otomatis dengan 981 assertion dan pengujian fungsional."],
+  ["Pengujian", "145 tes otomatis dengan 1005 assertion dan pengujian fungsional."],
   ["Kesimpulan & Saran", "Capaian, keterbatasan, dan langkah pengembangan berikutnya."],
 ];
 agenda.forEach(([title, desc], i) => {
@@ -740,7 +740,7 @@ const stack = [
   ["PostgreSQL", "Basis data", "Produksi; SQLite dalam memori untuk tes."],
   ["Gitea REST API", "Integrasi", "Repo, issue, commit, CI, wiki; OAuth 2.0."],
   ["Webhook HMAC", "Keamanan", "SHA-256 verifikasi webhook; SMTP Gmail untuk verifikasi surel."],
-  ["Pest 5", "Pengujian", "140 tes; PHPStan, Pint, dan Vite 8."],
+  ["Pest 5", "Pengujian", "145 tes; PHPStan, Pint, dan Vite 8."],
 ];
 stack.forEach(([name, label, desc], i) => {
   const col = i % 4;
@@ -950,7 +950,7 @@ notes(
 pres.addSection({ title: "Hasil & Pengujian" });
 const s13 = pres.addSlide({ masterName: "SECTION", sectionTitle: "Hasil & Pengujian" });
 heading(s13, "03 · Hasil & Pengujian");
-s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 140 tes otomatis.", { placeholder: "body" });
+s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 145 tes otomatis.", { placeholder: "body" });
 notes(s13, "Bagian ketiga menampilkan hasil implementasi dan bukti pengujian.");
 
 // 14 — Implementasi antarmuka
@@ -1001,11 +1001,11 @@ notes(
 
 // 15 — Hasil pengujian
 const s15 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s15, "140 tes otomatis lulus tanpa kegagalan");
+heading(s15, "145 tes otomatis lulus tanpa kegagalan");
 const testStats = [
-  ["140", "Tes"],
-  ["981", "Assertion"],
-  ["26", "Berkas tes"],
+  ["145", "Tes"],
+  ["1005", "Assertion"],
+  ["27", "Berkas tes"],
   ["0", "Gagal"],
 ];
 testStats.forEach(([num, label], i) => {
@@ -1020,7 +1020,7 @@ const testData = [
   {
     name: "Jumlah tes",
     labels: ["Gate review", "Dashboard", "Halaman UI", "Board & card", "Workspace & akses", "Audit & operasional", "Autentikasi & OAuth"],
-    values: [20, 12, 18, 9, 16, 24, 41],
+    values: [20, 12, 18, 9, 16, 29, 41],
   },
 ];
 s15.addChart(
@@ -1035,7 +1035,7 @@ s15.addChart(
     barGapWidthPct: 45,
     chartColors: [C.blue],
     showTitle: true,
-    title: "Distribusi 140 tes per modul",
+    title: "Distribusi 145 tes per modul",
     titleFontFace: BODY,
     titleFontSize: 12,
     titleColor: C.ink,
@@ -1072,7 +1072,7 @@ bodyText(s15, "php artisan test · PHPStan bersih · Pint terformat · TypeScrip
 });
 notes(
   s15,
-  "Seluruh 140 tes otomatis dengan 981 assertion dinyatakan lulus tanpa kegagalan. Sebaran tes mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
+  "Seluruh 145 tes otomatis dengan 1005 assertion dinyatakan lulus tanpa kegagalan. Sebaran tes mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
 );
 
 // 16 — Penjadwalan & kualitas
@@ -1124,7 +1124,7 @@ const conclusions = [
   "Sprintly menghubungkan Kanban dengan Gitea: repositori menjadi workspace, issue menjadi card, dan CI/review menjadi syarat Done.",
   "Sinkronisasi idempoten dan tetap aman ketika API Gitea gagal; gate review berlapis: CI, reviewer, assignee, dan override beralasan.",
   "Tiga peran global dengan workspace terbuka; aksi merusak dibatasi oleh PermissionService.",
-  "140 tes dengan 981 assertion lulus; PHPStan, pemeriksaan tipe TypeScript, dan build aset bersih.",
+  "145 tes dengan 1005 assertion lulus; PHPStan, pemeriksaan tipe TypeScript, dan build aset bersih.",
 ];
 conclusions.forEach((text, i) => {
   const y = 1.62 + i * 1.27;
@@ -1149,7 +1149,7 @@ conclusions.forEach((text, i) => {
 });
 notes(
   s17,
-  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 140 tes otomatis yang lulus."
+  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 145 tes otomatis yang lulus."
 );
 
 // 18 — Saran

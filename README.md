@@ -94,6 +94,18 @@ Data demo mencakup 1 workspace, 1 board (`Sprint 1 - Task Manager App`) berisi 6
 
 > Seeder menghapus data aplikasi yang ada sebelum membuat ulang. Jangan dijalankan di produksi.
 
+### Super Admin Pertama di Produksi
+
+Registrasi publik nonaktif (`ALLOW_REGISTRATION=false`). Di produksi, buat akun Super Admin pertama lewat command berikut (role bawaan `super_admin`, `admin`, `member` ikut disiapkan):
+
+```bash
+php artisan app:create-superadmin
+# atau non-interaktif:
+php artisan app:create-superadmin --name="Super Admin" --email=admin@domain.id --password="RahasiaKuat#1"
+```
+
+Akun langsung aktif dan terverifikasi email.
+
 ---
 
 ## Peran & Hak Akses
@@ -125,14 +137,14 @@ Ada dua lapis peran:
 
 ## Alur Demo (untuk presentasi KP)
 
-1. Login sebagai **Alice** (Superadmin) → lihat dashboard platform & manajemen pengguna.
+1. Login sebagai **Superadmin** → lihat dashboard platform & manajemen pengguna.
 2. Masuk **Workspace** → perhatikan chip **branch default** repo, filter **Organisasi / Tahun / Bulan**.
 3. Buka **Board** → buka sebuah card.
 4. Di halaman card: pindahkan status **To Do → In Progress → Review / Testing** (tombol aksi di bawah).
 5. Di **Review / Testing**: buka tab **Assignees** → assignee memberi **Setuju / Tidak setuju**. Semua setuju → **Selesaikan (Done)**.
 6. Tunjukkan **tab Komentar** (tag assignee), **Checklist** (tautkan ke commit Gitea → item selesai), **Aktivitas**.
 7. Tunjukkan **Arsip** (pulihkan card/board) dan **Notifikasi**.
-8. Login sebagai **Bob/Charlie** untuk memperlihatkan perbedaan hak akses.
+8. Login sebagai **Admin/Member** untuk memperlihatkan perbedaan hak akses.
 
 ---
 
@@ -221,6 +233,7 @@ php artisan app:sync-review-states        # tarik status CI & review Gitea (manu
 php artisan app:prune-archives            # pangkas arsip > 90 hari
 php artisan app:send-due-reminders        # reminder tenggat
 php artisan app:remove-cards-without-creator --dry-run
+php artisan app:create-superadmin         # buat Super Admin pertama (produksi)
 ```
 
 ## Testing & Pemeriksaan
@@ -231,7 +244,7 @@ npx tsc --noEmit         # cek tipe TypeScript
 npm run build            # build produksi frontend
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 140 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus**, `tsc` bersih, `build` sukses.
 
 ---
 
@@ -260,12 +273,17 @@ Status saat ini: **Pint bersih, PHPStan 0 error, Pest 140 lulus**, `tsc` bersih,
 
 Sudah siap untuk **demo/presentasi KP**. Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh dependency/akses/infra):
 
-- [ ] **Deploy** (Laravel Cloud / server + HTTPS + domain) & pipeline CI/CD.
-- [ ] **E2E test** (Playwright) untuk alur utama.
-- [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check.
-- [ ] **Backup database** terjadwal & rotasi secret.
-- [ ] Konfigurasi **SMTP** (reset password email) dan **queue worker** di produksi.
-- [ ] Menyiapkan instance **Gitea** dengan CI & reviewer aktif untuk gate review.
+- [ ] **Deploy** (Laravel Cloud / server + HTTPS + domain + root ke `public/`) & pipeline CI/CD.
+- [ ] **Env produksi**: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `FRONTEND_URL`, `BACKEND_URL`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, `LOG_STACK=daily`, `LOG_LEVEL=warning`, `APP_KEY`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`, `ALLOW_REGISTRATION=false`.
+- [ ] Di belakang reverse proxy: isi `TRUSTED_PROXIES` (mis. IP nginx/load balancer atau `*` bila proxy internal), lalu `php artisan config:cache`.
+- [ ] **Buat Super Admin pertama**: `php artisan app:create-superadmin` (role bawaan otomatis disiapkan). Jangan jalankan `db:seed` di produksi.
+- [ ] **Scheduler** via cron (`* * * * * php artisan schedule:run`) dan **queue worker** via supervisor (saat ini email dikirim sinkron; worker belum wajib).
+- [ ] **Gmail SMTP** (sudah tersedia & teruji) + rotasi App Password secara berkala.
+- [ ] **Deploy asset & migrasi**: `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `php artisan migrate --force`, `php artisan optimize`.
+- [ ] **Backup** database + `public/uploads` + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
+- [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
+- [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check eksternal ke `/api/health`.
+- [ ] **E2E test** (Playwright) untuk alur utama dan menonaktifkan eksekusi PHP di folder `/uploads`.
 
 ---
 

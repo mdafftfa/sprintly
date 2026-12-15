@@ -10,7 +10,7 @@
 | Status Dokumen | Baseline (v1.1) — disusun dari kondisi kode saat ini |
 | Terakhir diperbarui | 2026-12-14 |
 | Basis kode | Laravel 13.46 (PHP 8.5) + Inertia v3 + React (TypeScript) + Tailwind v4 + PostgreSQL |
-| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **140/140**) · `tsc --noEmit` bersih · `npm run build` sukses |
+| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **145/145**) · `tsc --noEmit` bersih · `npm run build` sukses |
 
 ---
 
@@ -304,6 +304,7 @@ Setiap board baru otomatis punya **4 status tetap**: `To Do`, `In Progress`, `Re
 Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut sebelum go-live. Item bertanda ✅ sudah selesai di sisi kode.
 
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `FRONTEND_URL`, `BACKEND_URL` publik.
+- [ ] Bila di belakang reverse proxy: isi `TRUSTED_PROXIES` (`config/trustedproxy.php`) dan `SESSION_SECURE_COOKIE=true`.
 - [ ] Set variabel Gitea: `GITEA_BASE_URL`, `GITEA_OAUTH_CLIENT_ID`, `GITEA_OAUTH_CLIENT_SECRET`, `GITEA_OAUTH_REDIRECT_URI`, `GITEA_WEBHOOK_SECRET`, `PAT_ENCRYPTION_KEY`, `JWT_SECRET`.
 - [x] **`.env.example`** dilengkapi key Sprintly/Gitea/JWT/PAT/registrasi.
 - [ ] Jalankan **queue worker** (`php artisan queue:work`, `QUEUE_CONNECTION=database`) via supervisor.
@@ -319,7 +320,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 - [ ] Pasang **uptime monitor eksternal** yang menembak `/api/health` (dan alert saat 503).
 - [ ] Migrasi: `php artisan migrate --force`; build asset: `npm ci && npm run build`.
 - [ ] Backup database & storage terjadwal.
-- [ ] Ganti akun demo seeder di produksi.
+- [ ] Buat Super Admin pertama via `php artisan app:create-superadmin` (role bawaan otomatis disiapkan) dan jangan menjalankan seeder di produksi.
 
 ---
 
@@ -397,7 +398,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 
 Sistem boleh disebut **siap dipakai** bila:
 - [ ] Semua **P0** selesai (sisa: env produksi, SMTP, queue/scheduler di server, backup).
-- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 140/140.
+- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 145/145.
 - [x] `phpstan analyse` hijau (tanpa baseline) dan `npm run build` terverifikasi lokal.
 - [ ] Build asset terpasang di server.
 - [ ] Webhook Gitea terverifikasi (buat issue uji → card muncul di To Do).
@@ -750,7 +751,7 @@ SLOW_REQUEST_MS, ARCHIVE_RETENTION_DAYS
 | `Feature/PageRenderTest.php` | Render semua halaman Inertia (login, dashboard per role, workspace, board, card, wiki, settings, notifikasi, audit trail, pengguna, 404) |
 | `Unit/ExampleTest.php` | Placeholder |
 
-**Total saat ini: 140 test lulus.**
+**Total saat ini: 145 test lulus.**
 
 ---
 
