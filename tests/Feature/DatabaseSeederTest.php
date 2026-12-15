@@ -10,6 +10,7 @@ it('seeds a presentable demo dataset', function () {
     $this->seed();
 
     expect(User::query()->count())->toBe(3)
+        ->and(User::query()->whereNotNull('email_verified_at')->count())->toBe(3)
         ->and(Workspace::query()->count())->toBe(1)
         ->and(Board::query()->count())->toBe(1)
         ->and(Card::query()->count())->toBe(6);

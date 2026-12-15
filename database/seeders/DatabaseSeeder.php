@@ -58,6 +58,10 @@ class DatabaseSeeder extends Seeder
             'password_hash' => Hash::make('Member#2026'),
         ]);
 
+        foreach ([$superAdmin, $admin, $member] as $seededUser) {
+            $seededUser->forceFill(['email_verified_at' => now()])->save();
+        }
+
         $workspace = Workspace::create([
             'name' => 'AGSATU Development',
             'description' => 'Tim development internal AGSATU',
