@@ -71,14 +71,17 @@ class SuperAdminUserController extends Controller
             $verifyUrl = rtrim((string) config('taskmanager.frontend_url'), '/')
                 .'/verify-email?token='.$rawToken;
 
-            Mail::to($user->email)->send(new EmailVerificationMail(
-                $user,
-                $verifyUrl,
-                $expiresDays,
-                (string) optional($user->role)->label,
-            ));
-
-            $emailSent = true;
+            try {
+                Mail::to($user->email)->send(new EmailVerificationMail(
+                    $user,
+                    $verifyUrl,
+                    $expiresDays,
+                    (string) optional($user->role)->label,
+                ));
+                $emailSent = true;
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
         }
 
         return response()->json([
@@ -110,12 +113,21 @@ class SuperAdminUserController extends Controller
         $verifyUrl = rtrim((string) config('taskmanager.frontend_url'), '/')
             .'/verify-email?token='.$rawToken;
 
-        Mail::to($user->email)->send(new EmailVerificationMail(
-            $user,
-            $verifyUrl,
-            $expiresDays,
-            (string) optional($user->role)->label,
-        ));
+        try {
+            Mail::to($user->email)->send(new EmailVerificationMail(
+                $user,
+                $verifyUrl,
+                $expiresDays,
+                (string) optional($user->role)->label,
+            ));
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            throw new ApiException(
+                502,
+                'Gagal mengirim email verifikasi. Periksa konfigurasi SMTP: '.$exception->getMessage(),
+            );
+        }
 
         return response()->json([
             'message' => 'Email verifikasi sudah dikirim ulang.',

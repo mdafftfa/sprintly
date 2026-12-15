@@ -110,11 +110,13 @@ export default function SuperAdminUsersPage() {
         "/super-admin/users",
         createForm,
       );
-      toast.success(
-        data.emailSent
-          ? "Pengguna dibuat. Email verifikasi sudah dikirim."
-          : "Pengguna berhasil dibuat",
-      );
+      if (data.emailSent) {
+        toast.success("Pengguna dibuat. Email verifikasi sudah dikirim.");
+      } else {
+        toast.error(
+          "Pengguna dibuat, tetapi email verifikasi gagal dikirim. Periksa konfigurasi SMTP.",
+        );
+      }
       setCreateOpen(false);
       setCreateForm({
         name: "",

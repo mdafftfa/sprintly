@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\DocController;
 use App\Http\Controllers\Api\GiteaController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LabelController;
+use App\Http\Controllers\Api\SuperAdminMailController;
 use App\Http\Controllers\Api\SuperAdminUserController;
 use App\Http\Controllers\Api\TimeTrackingController;
 use App\Http\Controllers\Api\WorkspaceController;
@@ -72,6 +73,8 @@ Route::prefix('super-admin')->middleware(['jwt', 'superadmin'])->group(function 
     Route::post('/users', [SuperAdminUserController::class, 'store']);
     Route::patch('/users/{id}', [SuperAdminUserController::class, 'update']);
     Route::post('/users/{id}/resend-verification', [SuperAdminUserController::class, 'resendVerification']);
+    Route::get('/mail/status', [SuperAdminMailController::class, 'status']);
+    Route::post('/mail/test', [SuperAdminMailController::class, 'sendTest']);
 });
 
 Route::prefix('workspaces')->middleware('jwt')->group(function (): void {

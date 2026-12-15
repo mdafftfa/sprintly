@@ -23,6 +23,7 @@ import {
 } from "@/actions/App/Http/Controllers/Api/DashboardController";
 import api, { apiErrorMessage, getApiRouteUrl } from "@/lib/api";
 import { SuperAdminGiteaOrganizations } from "@/components/settings/superadmin-gitea-organizations";
+import { SuperAdminMailSetting } from "@/components/settings/superadmin-mail-setting";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getSettingsPath } from "@/lib/settings-path";
 import { useAuth } from "@/contexts/auth-context";
@@ -179,6 +180,7 @@ export default function SettingsPage() {
           <>
             <SuperAdminGiteaSetting refreshKey={giteaRefreshKey} />
             <SuperAdminGiteaOrganizations refreshKey={giteaRefreshKey} />
+            <SuperAdminMailSetting />
           </>
         )}
 

@@ -10,7 +10,7 @@
 | Status Dokumen | Baseline (v1.1) — disusun dari kondisi kode saat ini |
 | Terakhir diperbarui | 2026-12-14 |
 | Basis kode | Laravel 13.46 (PHP 8.5) + Inertia v3 + React (TypeScript) + Tailwind v4 + PostgreSQL |
-| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **136/136**) · `tsc --noEmit` bersih · `npm run build` sukses |
+| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **140/140**) · `tsc --noEmit` bersih · `npm run build` sukses |
 
 ---
 
@@ -312,7 +312,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 - [x] **Sync gate review Gitea** — `app:sync-review-states` tiap 5 menit (CI/commit status + review PR), plus tombol manual di halaman card.
 - [ ] **Aktifkan CI & review di repo Gitea:** CI harus mempublikasikan commit status ke commit PR, dan PR memiliki reviewer (tanpa ini gate akan menunggu).
 - [ ] Jalankan **scheduler** di server (`php artisan schedule:work` / cron `* * * * * php artisan schedule:run`).
-- [ ] Konfigurasi **SMTP** (`MAIL_*`) untuk reset password.
+- [ ] Konfigurasi **Gmail SMTP** (`MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_SCHEME=smtp`, `MAIL_USERNAME`, `MAIL_PASSWORD` = App Password, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`) untuk verifikasi email & reset password. Uji via `php artisan app:test-mail` atau **Settings → Email (SMTP)** (superadmin).
 - [ ] Pastikan **webhook Gitea** mengarah ke `BACKEND_URL/api/gitea/webhook` dan secret sama.
 - [x] Health check `/api/health` (DB/cache/storage/queue) + log request lambat.
 - [x] Zona waktu `APP_TIMEZONE=Asia/Jakarta` (WIB) — reminder & tanggal tidak meleset.
@@ -397,7 +397,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 
 Sistem boleh disebut **siap dipakai** bila:
 - [ ] Semua **P0** selesai (sisa: env produksi, SMTP, queue/scheduler di server, backup).
-- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 136/136.
+- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 140/140.
 - [x] `phpstan analyse` hijau (tanpa baseline) dan `npm run build` terverifikasi lokal.
 - [ ] Build asset terpasang di server.
 - [ ] Webhook Gitea terverifikasi (buat issue uji → card muncul di To Do).
@@ -708,7 +708,8 @@ curl -s http://localhost:8000/api/health   # cek kesehatan dependensi
 
 ```
 APP_ENV, APP_DEBUG, APP_URL, APP_KEY, APP_TIMEZONE
-JWT_SECRET, JWT_EXPIRES_IN
+JWT_SECRET, JWT_EXPIRES_IN, JWT_REMEMBER_DAYS
+EMAIL_VERIFY_DAYS
 PAT_ENCRYPTION_KEY
 ALLOW_REGISTRATION, ALLOW_PASSWORD_LOGIN
 BACKEND_URL, FRONTEND_URL
@@ -716,7 +717,6 @@ GITEA_BASE_URL, GITEA_OAUTH_CLIENT_ID, GITEA_OAUTH_CLIENT_SECRET,
 GITEA_OAUTH_REDIRECT_URI, GITEA_WEBHOOK_SECRET
 DB_*, SESSION_DRIVER, QUEUE_CONNECTION, CACHE_STORE, MAIL_*
 SLOW_REQUEST_MS, ARCHIVE_RETENTION_DAYS
-SLOW_REQUEST_MS
 ```
 
 ---
@@ -740,6 +740,7 @@ SLOW_REQUEST_MS
 | `Feature/Api/GiteaAutoImportTest.php` | Auto-import issue `opened` → To Do + anti-duplikat, event lain tidak membuat card |
 | `Feature/Api/HealthTest.php` | Health check `/api/health` (DB/cache/storage/queue) |
 | `Feature/Api/SuperAdminUserTest.php` | Manajemen pengguna: buat, ubah role/status, guard self & last superadmin, akun nonaktif ditolak, buat akun menunggu verifikasi email + kirim ulang verifikasi, verify-email |
+| `Feature/Api/SuperAdminMailTest.php` | Status SMTP (log vs smtp), kirim email uji superadmin, 403 non-superadmin, command `app:test-mail` |
 | `Feature/Api/AuditLogTest.php` | Audit trail: 401/403, konteks card+workspace, filter workspace/aksi/tanggal, paginasi |
 | `Feature/Console/SendDueRemindersTest.php` | Command reminder tenggat: due today, overdue, dedupe harian, abaikan done/arsip/belum jatuh tempo |
 | `Feature/Console/PruneArchivesTest.php` | Prune arsip: hapus > retensi (board+card), `--dry-run` tidak menghapus, `--days=` override |
@@ -749,7 +750,7 @@ SLOW_REQUEST_MS
 | `Feature/PageRenderTest.php` | Render semua halaman Inertia (login, dashboard per role, workspace, board, card, wiki, settings, notifikasi, audit trail, pengguna, 404) |
 | `Unit/ExampleTest.php` | Placeholder |
 
-**Total saat ini: 136 test lulus.**
+**Total saat ini: 140 test lulus.**
 
 ---
 

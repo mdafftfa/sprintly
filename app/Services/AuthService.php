@@ -129,7 +129,11 @@ class AuthService
         $resetUrl = rtrim((string) config('taskmanager.frontend_url'), '/')
             .'/reset-password?token='.$rawToken;
 
-        Mail::to($user->email)->send(new PasswordResetMail($user, $resetUrl));
+        try {
+            Mail::to($user->email)->send(new PasswordResetMail($user, $resetUrl));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     public function resetPassword(string $rawToken, string $newPassword): void

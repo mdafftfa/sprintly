@@ -161,6 +161,37 @@ Daftarkan callback OAuth di Gitea. **Untuk gate review berfungsi**, repo Gitea h
 
 ---
 
+## Email (Gmail SMTP)
+
+Aplikasi mengirim email untuk **verifikasi akun** dan **reset password**. Untuk produksi, gunakan **Gmail SMTP** dengan **App Password**:
+
+1. Aktifkan **Verifikasi 2 Langkah** di akun Google.
+2. Buat **App Password** di <https://myaccount.google.com/apppasswords>.
+3. Isi `.env`:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=alamatanda@gmail.com
+MAIL_PASSWORD=app-password-16-karakter
+MAIL_FROM_ADDRESS=alamatanda@gmail.com
+MAIL_FROM_NAME="Sprintly AGSATU"
+```
+
+- Port **587** memakai `MAIL_SCHEME=smtp` (STARTTLS). Alternatif port **465** dengan `MAIL_SCHEME=smtps`.
+- `MAIL_USERNAME` sebaiknya sama dengan `MAIL_FROM_ADDRESS` (Gmail menolak pengirim yang bukan akun terautentikasi).
+- Setelah mengubah `.env`, jalankan `php artisan config:clear`.
+
+Verifikasi pengiriman:
+
+```bash
+php artisan app:test-mail tujuan@example.com   # kirim email uji lewat SMTP
+```
+
+Superadmin juga bisa melihat status SMTP dan mengirim email uji dari **Settings → Email (SMTP)** (`/api/super-admin/mail/status`, `/api/super-admin/mail/test`). Tanpa SMTP, `MAIL_MAILER=log` dipakai (email hanya ditulis ke log).
+
 ## Arsitektur
 
 ```mermaid
@@ -200,7 +231,7 @@ npx tsc --noEmit         # cek tipe TypeScript
 npm run build            # build produksi frontend
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 136 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 140 lulus**, `tsc` bersih, `build` sukses.
 
 ---
 
