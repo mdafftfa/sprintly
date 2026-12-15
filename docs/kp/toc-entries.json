@@ -1,0 +1,367 @@
+[
+  {
+    "level": 1,
+    "text": "BAB I PENDAHULUAN",
+    "key": "BAB I PENDAHULUAN"
+  },
+  {
+    "level": 2,
+    "text": "1.1 Latar Belakang",
+    "key": "1.1 Latar Belakang"
+  },
+  {
+    "level": 2,
+    "text": "1.2 Rumusan Masalah",
+    "key": "1.2 Rumusan Masalah"
+  },
+  {
+    "level": 2,
+    "text": "1.3 Batasan Masalah",
+    "key": "1.3 Batasan Masalah"
+  },
+  {
+    "level": 2,
+    "text": "1.4 Tujuan",
+    "key": "1.4 Tujuan"
+  },
+  {
+    "level": 2,
+    "text": "1.5 Metodologi Pengumpulan Data",
+    "key": "1.5 Metodologi Pengumpulan Data"
+  },
+  {
+    "level": 2,
+    "text": "1.6 Sistematika Penulisan",
+    "key": "1.6 Sistematika Penulisan"
+  },
+  {
+    "level": 1,
+    "text": "BAB II GAMBARAN PERUSAHAAN",
+    "key": "BAB II GAMBARAN PERUSAHAAN"
+  },
+  {
+    "level": 2,
+    "text": "2.1 Profil Perusahaan",
+    "key": "2.1 Profil Perusahaan"
+  },
+  {
+    "level": 2,
+    "text": "2.2 Sejarah Perusahaan",
+    "key": "2.2 Sejarah Perusahaan"
+  },
+  {
+    "level": 2,
+    "text": "2.3 Visi dan Misi",
+    "key": "2.3 Visi dan Misi"
+  },
+  {
+    "level": 2,
+    "text": "2.4 Struktur Organisasi",
+    "key": "2.4 Struktur Organisasi"
+  },
+  {
+    "level": 2,
+    "text": "2.5 Kegiatan Usaha dan Lingkungan Kerja",
+    "key": "2.5 Kegiatan Usaha dan Lingkungan Kerja"
+  },
+  {
+    "level": 1,
+    "text": "BAB III TEORI PENUNJANG DAN RANCANGAN SISTEM",
+    "key": "BAB III TEORI PENUNJANG DAN RANCANGAN SISTEM"
+  },
+  {
+    "level": 2,
+    "text": "3.1 Teori Penunjang",
+    "key": "3.1 Teori Penunjang"
+  },
+  {
+    "level": 3,
+    "text": "3.1.1 Kanban",
+    "key": "3.1.1 Kanban"
+  },
+  {
+    "level": 3,
+    "text": "3.1.2 Laravel",
+    "key": "3.1.2 Laravel"
+  },
+  {
+    "level": 3,
+    "text": "3.1.3 React, Inertia, TypeScript, dan Tailwind CSS",
+    "key": "3.1.3 React, Inertia, TypeScript, dan Tailwind CSS"
+  },
+  {
+    "level": 3,
+    "text": "3.1.4 Gitea, REST API, OAuth 2.0, dan Webhook",
+    "key": "3.1.4 Gitea, REST API, OAuth 2.0, dan Webhook"
+  },
+  {
+    "level": 3,
+    "text": "3.1.5 JSON Web Token",
+    "key": "3.1.5 JSON Web Token"
+  },
+  {
+    "level": 3,
+    "text": "3.1.6 PostgreSQL",
+    "key": "3.1.6 PostgreSQL"
+  },
+  {
+    "level": 3,
+    "text": "3.1.7 Kendali Akses Berbasis Peran",
+    "key": "3.1.7 Kendali Akses Berbasis Peran"
+  },
+  {
+    "level": 3,
+    "text": "3.1.8 Pengujian Otomatis",
+    "key": "3.1.8 Pengujian Otomatis"
+  },
+  {
+    "level": 2,
+    "text": "3.2 Rancangan Sistem",
+    "key": "3.2 Rancangan Sistem"
+  },
+  {
+    "level": 3,
+    "text": "3.2.1 Arsitektur Sistem",
+    "key": "3.2.1 Arsitektur Sistem"
+  },
+  {
+    "level": 3,
+    "text": "3.2.2 Tumpukan Teknologi",
+    "key": "3.2.2 Tumpukan Teknologi"
+  },
+  {
+    "level": 3,
+    "text": "3.2.3 Kebutuhan Fungsional",
+    "key": "3.2.3 Kebutuhan Fungsional"
+  },
+  {
+    "level": 3,
+    "text": "3.2.4 Aktor, Peran, dan Hak Akses",
+    "key": "3.2.4 Aktor, Peran, dan Hak Akses"
+  },
+  {
+    "level": 3,
+    "text": "3.2.5 Use Case Sistem",
+    "key": "3.2.5 Use Case Sistem"
+  },
+  {
+    "level": 3,
+    "text": "3.2.6 Alur Sinkronisasi Gitea",
+    "key": "3.2.6 Alur Sinkronisasi Gitea"
+  },
+  {
+    "level": 3,
+    "text": "3.2.7 Gate Review",
+    "key": "3.2.7 Gate Review"
+  },
+  {
+    "level": 3,
+    "text": "3.2.8 Rancangan Basis Data",
+    "key": "3.2.8 Rancangan Basis Data"
+  },
+  {
+    "level": 3,
+    "text": "3.2.9 Rancangan Antarmuka dan Halaman",
+    "key": "3.2.9 Rancangan Antarmuka dan Halaman"
+  },
+  {
+    "level": 3,
+    "text": "3.2.10 Rancangan API",
+    "key": "3.2.10 Rancangan API"
+  },
+  {
+    "level": 3,
+    "text": "3.2.11 Kebutuhan Non-Fungsional",
+    "key": "3.2.11 Kebutuhan Non-Fungsional"
+  },
+  {
+    "level": 3,
+    "text": "3.2.12 Penjadwalan Tugas Otomatis",
+    "key": "3.2.12 Penjadwalan Tugas Otomatis"
+  },
+  {
+    "level": 1,
+    "text": "BAB IV HASIL DAN PEMBAHASAN",
+    "key": "BAB IV HASIL DAN PEMBAHASAN"
+  },
+  {
+    "level": 2,
+    "text": "4.1 Hasil Kerja Praktik",
+    "key": "4.1 Hasil Kerja Praktik"
+  },
+  {
+    "level": 3,
+    "text": "4.1.1 Lingkungan Implementasi",
+    "key": "4.1.1 Lingkungan Implementasi"
+  },
+  {
+    "level": 3,
+    "text": "4.1.2 Tampilan Board Kanban",
+    "key": "4.1.2 Tampilan Board Kanban"
+  },
+  {
+    "level": 3,
+    "text": "4.1.3 Tampilan Halaman Detail Card",
+    "key": "4.1.3 Tampilan Halaman Detail Card"
+  },
+  {
+    "level": 3,
+    "text": "4.1.4 Hasil Pengujian Fungsional",
+    "key": "4.1.4 Hasil Pengujian Fungsional"
+  },
+  {
+    "level": 3,
+    "text": "4.1.5 Hasil Tes Otomatis",
+    "key": "4.1.5 Hasil Tes Otomatis"
+  },
+  {
+    "level": 2,
+    "text": "4.2 Analisa dan Pembahasan",
+    "key": "4.2 Analisa dan Pembahasan"
+  },
+  {
+    "level": 1,
+    "text": "BAB V PENUTUP",
+    "key": "BAB V PENUTUP"
+  },
+  {
+    "level": 2,
+    "text": "5.1 Kesimpulan",
+    "key": "5.1 Kesimpulan"
+  },
+  {
+    "level": 2,
+    "text": "5.2 Saran",
+    "key": "5.2 Saran"
+  },
+  {
+    "level": 1,
+    "text": "LAMPIRAN",
+    "key": "LAMPIRAN"
+  },
+  {
+    "level": 2,
+    "text": "Lampiran 1 Foto Dokumentasi Kegiatan Kerja Praktik",
+    "key": "Lampiran 1 Foto Dokumentasi Kegiatan Kerja Praktik"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 2.1 Identitas CV AGSATU",
+    "key": "Tabel 2.1 Identitas CV AGSATU"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.1 Tumpukan Teknologi Sistem Sprintly",
+    "key": "Tabel 3.1 Tumpukan Teknologi Sistem Sprintly"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.2 Kebutuhan Fungsional Sistem Sprintly",
+    "key": "Tabel 3.2 Kebutuhan Fungsional Sistem Sprintly"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.3 Peran Global dan Izin Akses",
+    "key": "Tabel 3.3 Peran Global dan Izin Akses"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.4 Matriks Hak Akses per Aksi",
+    "key": "Tabel 3.4 Matriks Hak Akses per Aksi"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.5 Daftar Use Case Sistem Sprintly",
+    "key": "Tabel 3.5 Daftar Use Case Sistem Sprintly"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.6 Matriks Keputusan Gate Review",
+    "key": "Tabel 3.6 Matriks Keputusan Gate Review"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.7 Daftar Tabel Basis Data",
+    "key": "Tabel 3.7 Daftar Tabel Basis Data"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.8 Kunci Asing dan Relasi Antar Tabel",
+    "key": "Tabel 3.8 Kunci Asing dan Relasi Antar Tabel"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.9 Pemetaan Halaman Aplikasi",
+    "key": "Tabel 3.9 Pemetaan Halaman Aplikasi"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.10 Kelompok Endpoint API",
+    "key": "Tabel 3.10 Kelompok Endpoint API"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.11 Kebutuhan Non-Fungsional",
+    "key": "Tabel 3.11 Kebutuhan Non-Fungsional"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 3.12 Penjadwalan Tugas Otomatis",
+    "key": "Tabel 3.12 Penjadwalan Tugas Otomatis"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 4.1 Lingkungan Implementasi",
+    "key": "Tabel 4.1 Lingkungan Implementasi"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 4.2 Hasil Pengujian Fungsional",
+    "key": "Tabel 4.2 Hasil Pengujian Fungsional"
+  },
+  {
+    "level": 0,
+    "text": "Tabel 4.3 Rincian Tes Otomatis",
+    "key": "Tabel 4.3 Rincian Tes Otomatis"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.1 Arsitektur Sistem Sprintly",
+    "key": "Gambar 3.1 Arsitektur Sistem Sprintly"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.2 Use Case Diagram Sistem Sprintly",
+    "key": "Gambar 3.2 Use Case Diagram Sistem Sprintly"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea",
+    "key": "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.4 Alur Gate Review Gitea pada Tahap Review / Testing",
+    "key": "Gambar 3.4 Alur Gate Review Gitea pada Tahap Review / Testing"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.5 Relasi Data Utama Sistem Sprintly",
+    "key": "Gambar 3.5 Relasi Data Utama Sistem Sprintly"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 4.1 Tampilan Board Kanban",
+    "key": "Gambar 4.1 Tampilan Board Kanban"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 4.2 Tampilan Halaman Detail Card",
+    "key": "Gambar 4.2 Tampilan Halaman Detail Card"
+  },
+  {
+    "level": 0,
+    "text": "Lampiran 1 Foto Dokumentasi Kegiatan Kerja Praktik",
+    "key": "Lampiran 1 Foto Dokumentasi Kegiatan Kerja Praktik"
+  }
+]

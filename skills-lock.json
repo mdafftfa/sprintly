@@ -1,9 +1,30 @@
 {
   "skills": {
+    "docx": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "20881307726dc87b9a1b0b2f9770ae869c2753081faedb5f89249d89a94e30a2",
+      "skillPath": "skills/docx/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "drawio-skill": {
+      "commit": "29d31383a52a0b0093455e20690a77fb15d77bcb",
+      "computedHash": "53bc4f8ab1b9ac25ccd1a356b39c01a37888b799ed2d8c288453e9720bb2ef26",
+      "skillPath": "skills/drawio-skill/SKILL.md",
+      "source": "Agents365-ai/drawio-skill",
+      "sourceType": "github"
+    },
     "frontend-design": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "pptx": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "e3c37c284de3a271a7e135d0cea5ead7cfaf002b83719d72e958963ccc5dd52f",
+      "skillPath": "skills/pptx/SKILL.md",
       "source": "anthropics/skills",
       "sourceType": "github"
     }

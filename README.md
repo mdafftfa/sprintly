@@ -1,97 +1,67 @@
-# AGSATU Task Manager
+# Sprintly — AGSATU Task Manager
 
-Aplikasi manajemen pekerjaan tim berbasis workspace, dengan board Kanban, dokumentasi, pelacakan waktu, dan integrasi Gitea. Project ini dikembangkan sebagai aplikasi web full-stack menggunakan Laravel dan React.
+Aplikasi manajemen pekerjaan tim (task manager) untuk CV AGSATU Kediri. Berbasis **workspace** yang **tersinkron otomatis dari repo Gitea**, dengan board Kanban 4 status tetap, alur kerja card yang terkontrol, gate review berbasis CI/CD Gitea + persetujuan assignee, dokumentasi (wiki), notifikasi, arsip, dan audit trail.
 
-## Fitur
+Dikembangkan sebagai aplikasi full-stack Laravel + Inertia + React untuk keperluan **Kerja Praktik**.
 
-- Workspace dengan anggota dan undangan.
-- Board Kanban dengan list, card, drag-and-drop, label, checklist, komentar, dan aktivitas.
-- Penugasan card, prioritas, dan tenggat.
-- Arsip untuk board dan card.
-- Dokumentasi Markdown per workspace.
-- Timer dan laporan waktu kerja.
-- Integrasi Gitea untuk login OAuth, repository, issue, commit, import issue, dan webhook.
-- Notifikasi in-app untuk aktivitas workspace.
-- Login email/password dan Gitea. Registrasi email/password dinonaktifkan secara default.
+---
+
+## Fitur Utama
+
+- **Sinkronisasi repo Gitea → workspace** (idempoten): 1 repo = 1 workspace; repo baru otomatis mendapat board `Sprint 1 - <nama repo>` dengan 4 status.
+- **Board Kanban dengan 4 status tetap**: `To Do`, `In Progress`, `Review / Testing`, `Done` (tanpa tambah/ubah/hapus status, tanpa drag & drop).
+- **Perpindahan status lewat halaman card** (tombol aksi), bukan drag & drop.
+- **Gate Review (Gitea)**: card tertaut Gitea hanya boleh `Done` bila semua check CI sukses & semua reviewer PR menyetujui; otomatis kembali ke `In Progress` bila gagal.
+- **Persetujuan assignee**: di tahap Review / Testing, assignee memberi **Setuju / Tidak setuju**. Semua setuju **atau** CI/CD lulus → boleh Done; ada yang menolak **atau** CI gagal → kembali ke In Progress. Persetujuan di-reset saat keluar Review.
+- **Checklist ↔ commit Gitea**: tiap item checklist bisa ditautkan ke satu/beberapa commit (branch default repo) → item otomatis selesai.
+- **Integrasi Gitea**: OAuth login, webhook (auto-import issue → card `To Do`), riwayat commit, sinkron issue/PR.
+- **Wiki/doc** per workspace, **notifikasi** in-app, **arsip** (retensi otomatis 90 hari), **audit trail** global.
+- **Manajemen pengguna** (khusus Superadmin).
 
 ## Teknologi
 
 | Area | Teknologi |
 | --- | --- |
-| Backend | PHP 8.3+, Laravel 13 |
-| Frontend | React 19, TypeScript, Inertia.js 3 |
-| Styling | Tailwind CSS 4 |
-| Bundler | Vite+ |
-| Database | SQLite (default) atau PostgreSQL |
-| Testing | Pest |
-| Integrasi | Gitea REST API dan OAuth |
+| Backend | PHP 8.5, Laravel 13 |
+| Frontend | Inertia.js v3, React, TypeScript |
+| Styling | Tailwind CSS v4, Radix UI, lucide-react |
+| Bundler | Vite |
+| Database | PostgreSQL (produksi), SQLite in-memory (test) |
+| Auth | JWT (HS256) + Gitea OAuth 2.0 |
+| Integrasi | Gitea REST API + Webhook (HMAC SHA-256) |
+| Testing | Pest (Feature/API) |
 
-## Struktur proyek
-
-```text
-sprintly/
-├── app/                  # Controller, model, service, middleware, dan kode backend
-├── bootstrap/            # Bootstrap aplikasi Laravel
-├── config/               # Konfigurasi aplikasi dan integrasi
-├── database/
-│   ├── factories/
-│   ├── migrations/
-│   └── seeders/
-├── resources/js/
-│   ├── components/       # Komponen React
-│   ├── pages/            # Halaman Inertia
-│   ├── layouts/
-│   └── types/
-├── routes/                # Route web dan API
-├── tests/                 # Feature dan unit tests Pest
-├── artisan
-├── composer.json
-└── package.json
-```
+---
 
 ## Persyaratan
 
-- PHP 8.3 atau lebih baru dengan ekstensi Laravel dan PDO database yang digunakan.
-- Composer.
-- Node.js dan npm.
-- SQLite atau PostgreSQL.
+- PHP 8.5 + Composer
+- Node.js + npm
+- PostgreSQL (produksi) atau SQLite (lokal/cepat)
 
-## Menjalankan secara lokal
-
-Jalankan perintah berikut dari direktori `sprintly/`:
+## Menjalankan Secara Lokal
 
 ```bash
 composer install
 npm install
 cp .env.example .env
-touch database/database.sqlite
 php artisan key:generate
-php artisan migrate
+php artisan migrate --seed      # migrasi + data demo
+composer run dev                # jalankan server + queue + vite sekaligus
 ```
 
-Konfigurasi `.env` bawaan menggunakan SQLite:
-
-```dotenv
-DB_CONNECTION=sqlite
-```
-
-Jalankan Laravel:
+Atau jalankan terpisah:
 
 ```bash
 php artisan serve
-```
-
-Jalankan Vite di terminal lain:
-
-```bash
 npm run dev
 ```
 
-Buka URL yang ditampilkan oleh `php artisan serve`, biasanya `http://127.0.0.1:8000`.
+Buka `http://127.0.0.1:8000`.
+
+> Jika perubahan frontend tidak muncul atau muncul error "Unable to locate file in Vite manifest", jalankan `npm run build` atau pastikan `npm run dev` aktif.
 
 ### PostgreSQL
-
-Untuk memakai PostgreSQL, ubah konfigurasi database di `.env`, lalu jalankan migrasi:
 
 ```dotenv
 DB_CONNECTION=pgsql
@@ -103,12 +73,70 @@ DB_PASSWORD=
 ```
 
 ```bash
-php artisan migrate
+php artisan migrate --seed
 ```
 
-## Konfigurasi Gitea
+---
 
-Tambahkan pengaturan berikut ke `.env` jika menggunakan OAuth, webhook, atau menyimpan personal access token (PAT):
+## Akun Demo (Seeder)
+
+Setelah `php artisan db:seed` (password semua akun: **`password123`**):
+
+| Akun | Email | Role global |
+| --- | --- | --- |
+| Alice Wijaya | `alice@agsatu.net` | Super Admin |
+| Bob Santoso | `bob@agsatu.net` | Admin |
+| Charlie Putra | `charlie@agsatu.net` | Member |
+
+Data demo mencakup 1 workspace, 1 board (`Sprint 1 - Task Manager App`) berisi 6 card (termasuk 1 card di **Review / Testing** dengan 2 assignee & checklist), label, komentar, checklist, dan 1 dokumen wiki.
+
+> Seeder menghapus data aplikasi yang ada sebelum membuat ulang. Jangan dijalankan di produksi.
+
+---
+
+## Peran & Hak Akses
+
+Ada dua lapis peran:
+
+1. **Role global** (`roles`): `super_admin`, `admin`, `member` — menentukan jenis dashboard & izin platform.
+2. **Role workspace** — menentukan hak di dalam workspace.
+
+**Aturan resolusi peran workspace (`PermissionService::role()`):**
+
+1. `workspace.owner_id == user` → **owner**
+2. Akun global ber-izin `workspaces.manage` (Superadmin/Admin) → **admin** di semua workspace
+3. Anggota eksplisit (`workspace_members`) → perannya
+4. Selain itu → **member** (workspace terbuka: boleh melihat & mengerjakan card/doc, **tidak** boleh arsip/hapus board, hubung repo, kelola label, hapus card)
+
+| Aksi | Owner | Admin (ws / global admin) | Member |
+| --- | --- | --- | --- |
+| Lihat workspace/board/card | ✅ | ✅ | ✅ |
+| Buat board | ✅ | ✅ | ✅ |
+| Arsip/hapus/pulihkan board | ✅ | ✅ | ❌ |
+| CRUD card, pindah status, komentar/checklist/assignee | ✅ | ✅ | ✅ |
+| Kelola label board / hubungkan repo Gitea | ✅ | ✅ | ❌ |
+| Hapus permanen card | ✅ | ✅ | ❌ |
+| Persetujuan (Setuju/Tidak setuju) | hanya assignee | hanya assignee | hanya assignee |
+| Kelola pengguna & role global | Superadmin | ❌ | ❌ |
+
+---
+
+## Alur Demo (untuk presentasi KP)
+
+1. Login sebagai **Alice** (Superadmin) → lihat dashboard platform & manajemen pengguna.
+2. Masuk **Workspace** → perhatikan chip **branch default** repo, filter **Organisasi / Tahun / Bulan**.
+3. Buka **Board** → buka sebuah card.
+4. Di halaman card: pindahkan status **To Do → In Progress → Review / Testing** (tombol aksi di bawah).
+5. Di **Review / Testing**: buka tab **Assignees** → assignee memberi **Setuju / Tidak setuju**. Semua setuju → **Selesaikan (Done)**.
+6. Tunjukkan **tab Komentar** (tag assignee), **Checklist** (tautkan ke commit Gitea → item selesai), **Aktivitas**.
+7. Tunjukkan **Arsip** (pulihkan card/board) dan **Notifikasi**.
+8. Login sebagai **Bob/Charlie** untuk memperlihatkan perbedaan hak akses.
+
+---
+
+## Integrasi Gitea
+
+Tambahkan ke `.env`:
 
 ```dotenv
 GITEA_BASE_URL=https://gitea.example.com
@@ -121,74 +149,90 @@ BACKEND_URL=http://127.0.0.1:8000
 FRONTEND_URL=http://127.0.0.1:8000
 ```
 
-Daftarkan URL callback yang sama di aplikasi OAuth Gitea. Untuk deployment, sesuaikan URL di atas dengan domain publik aplikasi. `PAT_ENCRYPTION_KEY` harus berupa 32 byte dalam format hex (64 karakter). Buat key acak dengan:
+`PAT_ENCRYPTION_KEY` = 32 byte hex (64 karakter):
 
 ```bash
 php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
 
-Jangan commit file `.env` atau membagikan secret Gitea/JWT/PAT.
+Daftarkan callback OAuth di Gitea. **Untuk gate review berfungsi**, repo Gitea harus punya **CI yang mempublikasikan commit status** ke commit PR dan **reviewer pada PR**. Tanpa itu, gate akan "menunggu" (perilaku benar, bukan bug).
 
-### Pengaturan autentikasi
+---
 
-```dotenv
-ALLOW_REGISTRATION=false
-ALLOW_PASSWORD_LOGIN=true
-JWT_EXPIRES_IN=7d
+## Arsitektur
+
+```mermaid
+flowchart TD
+    U[Browser] -->|Inertia + React| W[Laravel Web]
+    W --> API[REST API /api - JWT]
+    API --> S[Service Layer]
+    S --> DB[(PostgreSQL)]
+    S -->|REST + Webhook| G[Gitea]
+    SCH[Scheduler] -->|sync-review-states tiap 5 mnt| S
+    SCH -->|prune-archives 03:30| S
+    SCH -->|send-due-reminders 08:00| S
 ```
 
-`JWT_SECRET` dapat diatur tersendiri. Jika tidak diatur, aplikasi menggunakan `APP_KEY`.
+Lapisan service utama: `CardService`, `BoardService`, `WorkspaceService`, `GiteaService`, `GiteaReviewService`, `CardApprovalService`, `ArchiveService`, `NotificationService`, `PermissionService`.
 
-## Role
+---
 
-Role akun global yang tersedia:
-
-- **Super Admin** — akses penuh sesuai permission role.
-- **Admin** — pengelolaan workspace dan konten.
-- **Member** — akses anggota standar.
-
-Role workspace berbeda dari role akun global. **Owner** adalah pemilik workspace, sedangkan anggota workspace memiliki role **Admin** atau **Member**.
-
-## Data demo
-
-Seeder membuat data demo untuk development. Jalankan:
+## Perintah Harian
 
 ```bash
-php artisan db:seed
+php artisan serve                 # server
+npm run dev                       # vite dev
+php artisan migrate --seed        # reset + data demo
+
+php artisan app:sync-review-states        # tarik status CI & review Gitea (manual)
+php artisan app:prune-archives            # pangkas arsip > 90 hari
+php artisan app:send-due-reminders        # reminder tenggat
+php artisan app:remove-cards-without-creator --dry-run
 ```
 
-Seeder akan menghapus data aplikasi yang sudah ada sebelum membuat ulang data demo. Akun demo lokal menggunakan password `password123`; jangan gunakan kredensial tersebut di lingkungan production.
-
-## Testing dan pemeriksaan
+## Testing & Pemeriksaan
 
 ```bash
-# Seluruh tes
-php artisan test
-
-# Pemeriksaan tipe TypeScript
-npm run types:check
-
-# Build frontend
-npm run build
-
-# Format, lint, dan type check frontend
-npm run check
+composer test            # Pint + PHPStan (level 7) + Pest
+npx tsc --noEmit         # cek tipe TypeScript
+npm run build            # build produksi frontend
 ```
 
-## Route utama
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 132 lulus**, `tsc` bersih, `build` sukses.
+
+---
+
+## Route Utama
 
 | Path | Kegunaan |
 | --- | --- |
 | `/` | Landing page |
-| `/login` | Login |
-| `/register` | Pendaftaran melalui Gitea |
-| `/dashboard` | Daftar workspace dan board |
-| `/settings` | Pengaturan akun dan Gitea |
-| `/board/{boardId}` | Halaman board |
-| `/wiki/{workspaceId}` | Dokumentasi workspace |
-| `/api/health` | Health check API |
+| `/login`, `/register` | Login (email/password & Gitea) |
+| `/admin/workspace`, `/member/workspace`, `/superadmin/workspace` | Daftar workspace per role |
+| `/board/{boardId}` | Board Kanban |
+| `/card/{cardId}` | Halaman detail card (status, komentar, checklist, assignees, review) |
+| `/wiki/{workspaceId}` | Wiki/doc workspace |
+| `/workspace/{id}/archive` | Arsip workspace |
+| `/notifications` | Notifikasi |
+| `/audit-log` | Audit trail (admin/superadmin) |
+| `/superadmin/users` | Manajemen pengguna (superadmin) |
+| `/settings` | Pengaturan akun & Gitea |
+| `/api/health` | Health check |
 
-API menggunakan prefix `/api`; endpoint aplikasi yang memerlukan autentikasi dilindungi JWT.
+---
+
+## Kesiapan Produksi (jujur)
+
+Sudah siap untuk **demo/presentasi KP**. Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh dependency/akses/infra):
+
+- [ ] **Deploy** (Laravel Cloud / server + HTTPS + domain) & pipeline CI/CD.
+- [ ] **E2E test** (Playwright) untuk alur utama.
+- [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check.
+- [ ] **Backup database** terjadwal & rotasi secret.
+- [ ] Konfigurasi **SMTP** (reset password email) dan **queue worker** di produksi.
+- [ ] Menyiapkan instance **Gitea** dengan CI & reviewer aktif untuk gate review.
+
+---
 
 ## Lisensi
 

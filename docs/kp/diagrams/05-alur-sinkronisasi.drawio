@@ -1,0 +1,71 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="sinkron" name="Sinkronisasi dan Webhook">
+    <mxGraphModel dx="900" dy="700" grid="0" gridSize="10" guides="1" page="1" pageWidth="960" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="h1" value="A. Sinkronisasi repositori menjadi workspace" style="rounded=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontSize=12;fontFamily=Times New Roman;fontColor=#6B4E8C;fontStyle=1;align=left" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="400" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="h2" value="B. Issue Gitea otomatis menjadi card" style="rounded=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontSize=12;fontFamily=Times New Roman;fontColor=#2F6690;fontStyle=1;align=left" vertex="1" parent="1">
+          <mxGeometry x="520" y="10" width="400" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="a1" value="Admin menekan Sinkronkan Gitea atau membuka dashboard" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=11;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="40" y="50" width="250" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="a2" value="Aplikasi mengambil daftar repositori setiap organisasi Gitea" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=11;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="250" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="a3" value="Semua organisasi berhasil dibaca?" style="rhombus;whiteSpace=wrap;fillColor=#FFF4D6;strokeColor=#B4881F;fontSize=11;fontFamily=Times New Roman;fontColor=#4A3407" vertex="1" parent="1">
+          <mxGeometry x="70" y="230" width="190" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="a4" value="Buat atau perbarui workspace: nama, deskripsi, avatar, URL repo" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=11;fontFamily=Times New Roman;fontColor=#14563A" vertex="1" parent="1">
+          <mxGeometry x="40" y="360" width="250" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="a5" value="Buat board &quot;Sprint 1 - nama repo&quot; beserta 4 status tetap" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=11;fontFamily=Times New Roman;fontColor=#14563A" vertex="1" parent="1">
+          <mxGeometry x="40" y="450" width="250" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="a6" value="Hapus workspace yang repositorinya sudah tidak ada" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=11;fontFamily=Times New Roman;fontColor=#14563A" vertex="1" parent="1">
+          <mxGeometry x="40" y="540" width="250" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="a7" value="Batalkan penghapusan, catat log" style="rounded=1;whiteSpace=wrap;fillColor=#FBE4E4;strokeColor=#B23B3B;fontSize=11;fontFamily=Times New Roman;fontColor=#6B1E1E" vertex="1" parent="1">
+          <mxGeometry x="330" y="245" width="170" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="b1" value="Issue baru dibuka di Gitea (event opened)" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=11;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="520" y="50" width="280" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="Gitea mengirim webhook ke /api/gitea/webhook" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=11;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="520" y="135" width="280" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="Tanda tangan HMAC valid?" style="rhombus;whiteSpace=wrap;fillColor=#FFF4D6;strokeColor=#B4881F;fontSize=11;fontFamily=Times New Roman;fontColor=#4A3407" vertex="1" parent="1">
+          <mxGeometry x="565" y="220" width="190" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="b4" value="Cari workspace dari nama repo, cek duplikat di gitea_links" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=11;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="520" y="350" width="280" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="b5" value="Buat card di kolom To Do, catat aktivitas gitea_imported" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=11;fontFamily=Times New Roman;fontColor=#14563A" vertex="1" parent="1">
+          <mxGeometry x="520" y="440" width="280" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="b6" value="Tolak permintaan (401)" style="rounded=1;whiteSpace=wrap;fillColor=#FBE4E4;strokeColor=#B23B3B;fontSize=11;fontFamily=Times New Roman;fontColor=#6B1E1E" vertex="1" parent="1">
+          <mxGeometry x="800" y="235" width="150" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1" value="" style="endArrow=classic;strokeColor=#4A3A5A" edge="1" parent="1" source="a1" target="a2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="s2" value="" style="endArrow=classic;strokeColor=#4A3A5A" edge="1" parent="1" source="a2" target="a3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="s3" value="Ya" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="a3" target="a4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="s4" value="Tidak" style="endArrow=classic;strokeColor=#B23B3B;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="a3" target="a7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="s5" value="" style="endArrow=classic;strokeColor=#4A3A5A" edge="1" parent="1" source="a4" target="a5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="s6" value="" style="endArrow=classic;strokeColor=#4A3A5A" edge="1" parent="1" source="a5" target="a6"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="t1" value="" style="endArrow=classic;strokeColor=#2F6690" edge="1" parent="1" source="b1" target="b2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t2" value="" style="endArrow=classic;strokeColor=#2F6690" edge="1" parent="1" source="b2" target="b3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t3" value="Ya" style="endArrow=classic;strokeColor=#2F6690;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="b3" target="b4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t4" value="Tidak" style="endArrow=classic;strokeColor=#B23B3B;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="b3" target="b6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t5" value="" style="endArrow=classic;strokeColor=#2F6690" edge="1" parent="1" source="b4" target="b5"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

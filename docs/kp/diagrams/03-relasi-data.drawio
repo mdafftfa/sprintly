@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="erd" name="Relasi Data">
+    <mxGraphModel dx="900" dy="700" grid="0" gridSize="10" guides="1" page="1" pageWidth="900" pageHeight="700" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="roles" value="roles" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="130" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="users" value="users" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="240" y="40" width="130" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="workspaces" value="workspaces" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="440" y="40" width="130" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="boards" value="boards" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="340" y="150" width="130" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="statuses" value="statuses" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="340" y="250" width="130" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="cards" value="cards" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=12;fontFamily=Times New Roman;fontColor=#14563A;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="340" y="360" width="130" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="assignees" value="card_assignees" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="60" y="160" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity" value="activity_log" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="60" y="365" width="150" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="checklist" value="checklist_item_refs" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=12;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="560" y="300" width="170" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="reviewvotes" value="card_review_votes" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=12;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="560" y="370" width="170" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="gitealinks" value="gitea_links" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=12;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="560" y="440" width="170" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r1" value="1..1" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="roles" target="users"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r2" value="1..N" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="users" target="workspaces"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r3" value="1..N" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="workspaces" target="boards"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r4" value="1..4" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="boards" target="statuses"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r5" value="1..N" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="statuses" target="cards"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r6" value="1..N" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="users" target="assignees"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r7" value="1..N" style="endArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="cards" target="activity"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r8" value="1..N" style="endArrow=classic;strokeColor=#2F6690;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="cards" target="checklist"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r9" value="1..N" style="endArrow=classic;strokeColor=#2F6690;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="cards" target="reviewvotes"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="r10" value="1..N" style="endArrow=classic;strokeColor=#2F6690;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="cards" target="gitealinks"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

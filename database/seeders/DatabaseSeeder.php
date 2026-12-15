@@ -8,7 +8,9 @@ use App\Models\BoardStatus;
 use App\Models\Card;
 use App\Models\CardAssignee;
 use App\Models\CardLabel;
+use App\Models\ChecklistItem;
 use App\Models\Comment;
+use App\Models\Doc;
 use App\Models\Label;
 use App\Models\Role;
 use App\Models\User;
@@ -94,7 +96,7 @@ class DatabaseSeeder extends Seeder
 
         $statusTodo = BoardStatus::create(['title' => 'To Do', 'board_id' => $board->id, 'position' => 0]);
         $statusInProgress = BoardStatus::create(['title' => 'In Progress', 'board_id' => $board->id, 'position' => 1]);
-        BoardStatus::create(['title' => 'Review / Testing', 'board_id' => $board->id, 'position' => 2]);
+        $statusReview = BoardStatus::create(['title' => 'Review / Testing', 'board_id' => $board->id, 'position' => 2]);
         $statusDone = BoardStatus::create(['title' => 'Done', 'board_id' => $board->id, 'position' => 3]);
 
         $card1 = Card::create([
@@ -103,6 +105,11 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusDone->id,
             'position' => 0,
             'priority' => 'high',
+            'is_done' => true,
+            'completed_at' => now(),
+            'created_by_id' => $alice->id,
+            'source' => 'manual',
+            'creator_role' => 'owner',
         ]);
 
         $card2 = Card::create([
@@ -111,6 +118,11 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusDone->id,
             'position' => 1,
             'priority' => 'high',
+            'is_done' => true,
+            'completed_at' => now(),
+            'created_by_id' => $alice->id,
+            'source' => 'manual',
+            'creator_role' => 'owner',
         ]);
 
         $card3 = Card::create([
@@ -119,6 +131,9 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusInProgress->id,
             'position' => 0,
             'priority' => 'normal',
+            'created_by_id' => $bob->id,
+            'source' => 'manual',
+            'creator_role' => 'admin',
         ]);
 
         $card4 = Card::create([
@@ -127,6 +142,9 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusTodo->id,
             'position' => 0,
             'priority' => 'normal',
+            'created_by_id' => $charlie->id,
+            'source' => 'manual',
+            'creator_role' => 'member',
         ]);
 
         $card5 = Card::create([
@@ -135,6 +153,20 @@ class DatabaseSeeder extends Seeder
             'status_id' => $statusTodo->id,
             'position' => 1,
             'priority' => 'urgent',
+            'created_by_id' => $bob->id,
+            'source' => 'manual',
+            'creator_role' => 'admin',
+        ]);
+
+        $card6 = Card::create([
+            'title' => 'Halaman persetujuan Review / Testing',
+            'description' => 'Assignees menyetujui perubahan sebelum masuk Done',
+            'status_id' => $statusReview->id,
+            'position' => 0,
+            'priority' => 'high',
+            'created_by_id' => $charlie->id,
+            'source' => 'manual',
+            'creator_role' => 'member',
         ]);
 
         $labelAssignments = [
@@ -155,11 +187,27 @@ class DatabaseSeeder extends Seeder
             [$card3->id, $bob->id],
             [$card4->id, $charlie->id],
             [$card5->id, $bob->id],
+            [$card6->id, $bob->id],
+            [$card6->id, $charlie->id],
         ];
 
         foreach ($assignments as [$cardId, $userId]) {
             CardAssignee::create(['card_id' => $cardId, 'user_id' => $userId]);
         }
+
+        ChecklistItem::create(['card_id' => $card3->id, 'content' => 'Endpoint list status', 'position' => 0, 'is_done' => true]);
+        ChecklistItem::create(['card_id' => $card3->id, 'content' => 'Endpoint create status', 'position' => 1, 'is_done' => false]);
+        ChecklistItem::create(['card_id' => $card6->id, 'content' => 'Panel persetujuan assignee', 'position' => 0, 'is_done' => true]);
+        ChecklistItem::create(['card_id' => $card6->id, 'content' => 'Reset vote saat keluar Review', 'position' => 1, 'is_done' => true]);
+
+        Doc::create([
+            'workspace_id' => $workspace->id,
+            'title' => 'Panduan Onboarding',
+            'content' => "# Panduan Onboarding\n\n1. Login dengan akun demo.\n2. Pilih workspace.\n3. Buka board dan kerjakan card.\n4. Ajukan ke Review / Testing lalu setujui.",
+            'parent_id' => null,
+            'position' => 0,
+            'created_by_id' => $alice->id,
+        ]);
 
         Comment::create([
             'card_id' => $card1->id,
@@ -187,6 +235,12 @@ class DatabaseSeeder extends Seeder
     private function truncateExistingData(): void
     {
         $tables = [
+            'checklist_item_refs',
+            'card_review_votes',
+            'card_review_states',
+            'notifications',
+            'time_entries',
+            'docs',
             'checklist_items',
             'gitea_push_events',
             'activity_log',

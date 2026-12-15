@@ -1,0 +1,43 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="arsitektur" name="Arsitektur Sistem">
+    <mxGraphModel dx="900" dy="600" grid="0" gridSize="10" guides="1" page="1" pageWidth="900" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="browser" value="Peramban Pengguna&#10;React 19 + TypeScript&#10;Inertia v3 · Tailwind CSS v4" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=11;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="230" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="api" value="Aplikasi Sprintly&#10;Laravel 13 · PHP 8.5&#10;Controller → Service → Resource&#10;JWT · Scheduler · Queue" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=11;fontFamily=Times New Roman;fontColor=#14563A" vertex="1" parent="1">
+          <mxGeometry x="370" y="50" width="240" height="110" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="db" value="PostgreSQL&#10;Tabel Sprintly&#10;workspace · board · card · review" style="rounded=1;whiteSpace=wrap;fillColor=#FFF4D6;strokeColor=#B4881F;fontSize=11;fontFamily=Times New Roman;fontColor=#4A3407" vertex="1" parent="1">
+          <mxGeometry x="390" y="280" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="gitea" value="Server Gitea&#10;REST API · OAuth 2.0&#10;Webhook · Wiki · CI" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=11;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="790" y="60" width="180" height="100" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="user" value="Super Admin / Admin / Member" style="rounded=0;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#3B2A4A;fontSize=11;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
+          <mxGeometry x="40" y="270" width="230" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="note" value="Integrasi berjalan dua arah: aplikasi menarik data repositori, commit, dan status CI dari Gitea; Gitea mengirim webhook saat ada issue atau push." style="rounded=0;whiteSpace=wrap;fillColor=#F8F5FC;strokeColor=#8A76A8;dashed=1;fontSize=11;fontFamily=Times New Roman;fontColor=#3B2A4A;align=left" vertex="1" parent="1">
+          <mxGeometry x="370" y="400" width="600" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" value="HTTPS / JSON" style="endArrow=classic;startArrow=classic;strokeColor=#4A3A5A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="browser" target="api"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="mengakses" style="endArrow=classic;strokeColor=#3B2A4A;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="user" target="browser"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="Eloquent / SQL" style="endArrow=classic;startArrow=classic;strokeColor=#B4881F;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="api" target="db"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="REST API + status CI" style="endArrow=classic;startArrow=classic;strokeColor=#2F6690;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="api" target="gitea"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="" style="endArrow=classic;strokeColor=#2F6690;dashed=1;fontSize=10;fontFamily=Times New Roman" edge="1" parent="1" source="gitea" target="api"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="880" y="215"/><mxPoint x="565" y="215"/></Array></mxGeometry></mxCell>
+        <mxCell id="wlabel" value="webhook issue / push (HMAC)" style="rounded=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontSize=10;fontFamily=Times New Roman;fontColor=#173D56" vertex="1" parent="1">
+          <mxGeometry x="600" y="222" width="260" height="26" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
