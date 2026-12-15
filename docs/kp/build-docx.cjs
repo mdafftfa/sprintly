@@ -12,6 +12,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 const {
   Document,
   Packer,
@@ -1381,6 +1382,7 @@ const EXTRA_KEYS = [
 
 Packer.toBuffer(doc).then((buffer) => {
   fs.writeFileSync(OUT, buffer);
+  execFileSync("python3", [path.join(__dirname, "normalize-ooxml.py"), OUT], { stdio: "inherit" });
   const entries = [
     ...TOC.map(([level, text, key]) => ({ level, text, key })),
     ...[...EXTRA_KEYS, "Lampiran 1 Foto Dokumentasi Kegiatan Kerja Praktik"].map((text) => ({
@@ -1390,5 +1392,5 @@ Packer.toBuffer(doc).then((buffer) => {
     })),
   ];
   fs.writeFileSync(ENTRIES_FILE, JSON.stringify(entries, null, 2));
-  console.log(`written: ${OUT} (${Math.round(buffer.length / 1024)} KB)`);
+  console.log(`written: ${OUT} (${Math.round(fs.statSync(OUT).size / 1024)} KB)`);
 });

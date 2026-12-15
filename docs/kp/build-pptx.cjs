@@ -7,6 +7,7 @@
  */
 const path = require("path");
 const fs = require("fs");
+const { execFileSync } = require("child_process");
 const PptxGenJS = require("pptxgenjs");
 const JSZip = require(require.resolve("jszip", { paths: [require.resolve("pptxgenjs")] }));
 
@@ -1218,6 +1219,7 @@ const applyTheme = async (deckPath, theme) => {
   zip.file("ppt/theme/theme1.xml", xml);
   const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
   fs.writeFileSync(deckPath, buffer);
+  execFileSync("python3", [path.join(__dirname, "normalize-ooxml.py"), deckPath], { stdio: "inherit" });
 };
 
 (async () => {
