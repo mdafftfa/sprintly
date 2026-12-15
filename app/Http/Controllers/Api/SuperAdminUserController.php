@@ -87,6 +87,42 @@ class SuperAdminUserController extends Controller
         ], 201);
     }
 
+    public function resendVerification(string $id): JsonResponse
+    {
+        $user = User::query()->with('role')->find($id);
+
+        if ($user === null) {
+            throw new ApiException(404, 'User not found');
+        }
+
+        if ($user->email_verification_token === null) {
+            throw new ApiException(422, 'Akun ini tidak sedang menunggu verifikasi email.');
+        }
+
+        $expiresDays = max(1, (int) config('taskmanager.email_verify_days', 7));
+        $rawToken = bin2hex(random_bytes(32));
+
+        $user->forceFill([
+            'email_verification_token' => hash('sha256', $rawToken),
+            'email_verification_expires' => now()->addDays($expiresDays),
+        ])->save();
+
+        $verifyUrl = rtrim((string) config('taskmanager.frontend_url'), '/')
+            .'/verify-email?token='.$rawToken;
+
+        Mail::to($user->email)->send(new EmailVerificationMail(
+            $user,
+            $verifyUrl,
+            $expiresDays,
+            (string) optional($user->role)->label,
+        ));
+
+        return response()->json([
+            'message' => 'Email verifikasi sudah dikirim ulang.',
+            'emailSent' => true,
+        ]);
+    }
+
     public function update(UpdateUserRequest $request, string $id): JsonResponse
     {
         $user = User::query()->with('role')->find($id);

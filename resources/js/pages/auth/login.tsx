@@ -63,13 +63,21 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-          <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-slate-600 select-none">
-            <Checkbox
-              checked={remember}
-              onCheckedChange={(value) => setRemember(value === true)}
-            />
-            Ingat saya (30 hari)
-          </label>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 select-none">
+              <Checkbox
+                checked={remember}
+                onCheckedChange={(value) => setRemember(value === true)}
+              />
+              Ingat saya (30 hari)
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-sm font-medium text-brand-700 hover:text-brand-800"
+            >
+              Lupa password?
+            </Link>
+          </div>
           {error && (
             <p role="alert" className="mb-4 text-sm text-red-600">
               {error}

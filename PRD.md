@@ -10,7 +10,7 @@
 | Status Dokumen | Baseline (v1.1) — disusun dari kondisi kode saat ini |
 | Terakhir diperbarui | 2026-12-14 |
 | Basis kode | Laravel 13.46 (PHP 8.5) + Inertia v3 + React (TypeScript) + Tailwind v4 + PostgreSQL |
-| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **131/131**) · `tsc --noEmit` bersih · `npm run build` sukses |
+| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **136/136**) · `tsc --noEmit` bersih · `npm run build` sukses |
 
 ---
 
@@ -128,7 +128,9 @@ Tiga role global (tabel `roles`) menentukan jenis dashboard; role di dalam works
 |---|---|---|
 | Ringkasan platform | Total workspace, board, pengguna, status Gitea | `GET /api/dashboard/super-admin` |
 | Workspace | Daftar workspace (= repo Gitea), board di dalamnya, pintasan arsip & repo | `GET /api/workspaces`, `GET /api/boards?workspaceId=` |
-| Manajemen pengguna | Buat akun, ubah nama/email/role, nonaktifkan, reset password | `GET/POST /api/super-admin/users`, `PATCH /api/super-admin/users/{id}` |
+| Manajemen pengguna | Buat akun (kirim email verifikasi), ubah nama/email/role, aktif/nonaktif, kirim ulang verifikasi, reset password | `GET/POST /api/super-admin/users`, `PATCH /api/super-admin/users/{id}`, `POST /api/super-admin/users/{id}/resend-verification` |
+| Verifikasi email | Tautan email ke `/verify-email?token=...` untuk verifikasi + membuat password; login ditolak 403 sampai terverifikasi | `POST /api/auth/verify-email` |
+| Ingat saya | Checkbox di login; token 30 hari (`JWT_REMEMBER_DAYS`, default 30) saat dicentang; localStorage vs sessionStorage | `POST /api/auth/login` (`remember`) |
 | Organisasi Gitea | Pilih organisasi (multi), daftar repo — **dikelola di halaman Settings** | `GET/PUT/DELETE /api/dashboard/super-admin/gitea` |
 | Status akun Gitea bersama | Connected/expired, username | `GET /api/dashboard/super-admin/gitea/status` |
 | Sinkron repo → workspace | Tombol manual di Settings / otomatis saat Workspace & dashboard admin dibuka | `POST /api/workspaces/sync-gitea` |
@@ -395,7 +397,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 
 Sistem boleh disebut **siap dipakai** bila:
 - [ ] Semua **P0** selesai (sisa: env produksi, SMTP, queue/scheduler di server, backup).
-- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 131/131.
+- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 136/136.
 - [x] `phpstan analyse` hijau (tanpa baseline) dan `npm run build` terverifikasi lokal.
 - [ ] Build asset terpasang di server.
 - [ ] Webhook Gitea terverifikasi (buat issue uji → card muncul di To Do).
@@ -737,7 +739,7 @@ SLOW_REQUEST_MS
 | `Feature/Api/WorkspaceArchiveCountTest.php` | `_count.archivedBoards/archivedCards` |
 | `Feature/Api/GiteaAutoImportTest.php` | Auto-import issue `opened` → To Do + anti-duplikat, event lain tidak membuat card |
 | `Feature/Api/HealthTest.php` | Health check `/api/health` (DB/cache/storage/queue) |
-| `Feature/Api/SuperAdminUserTest.php` | Manajemen pengguna: buat, ubah role/status, guard self & last superadmin, akun nonaktif ditolak |
+| `Feature/Api/SuperAdminUserTest.php` | Manajemen pengguna: buat, ubah role/status, guard self & last superadmin, akun nonaktif ditolak, buat akun menunggu verifikasi email + kirim ulang verifikasi, verify-email |
 | `Feature/Api/AuditLogTest.php` | Audit trail: 401/403, konteks card+workspace, filter workspace/aksi/tanggal, paginasi |
 | `Feature/Console/SendDueRemindersTest.php` | Command reminder tenggat: due today, overdue, dedupe harian, abaikan done/arsip/belum jatuh tempo |
 | `Feature/Console/PruneArchivesTest.php` | Prune arsip: hapus > retensi (board+card), `--dry-run` tidak menghapus, `--days=` override |
@@ -747,7 +749,7 @@ SLOW_REQUEST_MS
 | `Feature/PageRenderTest.php` | Render semua halaman Inertia (login, dashboard per role, workspace, board, card, wiki, settings, notifikasi, audit trail, pengguna, 404) |
 | `Unit/ExampleTest.php` | Placeholder |
 
-**Total saat ini: 131 test lulus.**
+**Total saat ini: 136 test lulus.**
 
 ---
 

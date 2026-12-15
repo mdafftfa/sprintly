@@ -33,6 +33,8 @@ class UserResource extends JsonResource
             'hasGiteaPat' => $this->gitea_pat !== null,
             'hasGiteaAccess' => $this->gitea_pat !== null || $hasGiteaOAuthAccess,
             'isActive' => (bool) $this->is_active,
+            'emailVerified' => $this->email_verified_at !== null,
+            'pendingVerification' => $this->email_verification_token !== null,
             'createdAt' => $this->created_at?->toJSON(),
             'updatedAt' => $this->updated_at?->toJSON(),
         ];

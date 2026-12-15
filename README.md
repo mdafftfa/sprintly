@@ -16,7 +16,9 @@ Dikembangkan sebagai aplikasi full-stack Laravel + Inertia + React untuk keperlu
 - **Checklist ↔ commit Gitea**: tiap item checklist bisa ditautkan ke satu/beberapa commit (branch default repo) → item otomatis selesai.
 - **Integrasi Gitea**: OAuth login, webhook (auto-import issue → card `To Do`), riwayat commit, sinkron issue/PR.
 - **Wiki/doc** per workspace, **notifikasi** in-app, **arsip** (retensi otomatis 90 hari), **audit trail** global.
-- **Manajemen pengguna** (khusus Superadmin).
+- **Manajemen pengguna** (khusus Superadmin): buat akun (kirim email verifikasi), ubah role, aktif/nonaktif, kirim ulang verifikasi.
+- **Verifikasi email**: saat Superadmin menambah pengguna, pengguna memverifikasi email dan membuat password sendiri lewat tautan email.
+- **Ingat saya (30 hari)** di halaman login; **Lupa password** → reset via email.
 
 ## Teknologi
 
@@ -198,7 +200,7 @@ npx tsc --noEmit         # cek tipe TypeScript
 npm run build            # build produksi frontend
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 132 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 136 lulus**, `tsc` bersih, `build` sukses.
 
 ---
 
@@ -208,6 +210,8 @@ Status saat ini: **Pint bersih, PHPStan 0 error, Pest 132 lulus**, `tsc` bersih,
 | --- | --- |
 | `/` | Landing page |
 | `/login`, `/register` | Login (email/password & Gitea) |
+| `/forgot-password`, `/reset-password` | Lupa password & reset password via email |
+| `/verify-email` | Verifikasi email + buat password (dari tautan email Superadmin) |
 | `/admin/workspace`, `/member/workspace`, `/superadmin/workspace` | Daftar workspace per role |
 | `/board/{boardId}` | Board Kanban |
 | `/card/{cardId}` | Halaman detail card (status, komentar, checklist, assignees, review) |

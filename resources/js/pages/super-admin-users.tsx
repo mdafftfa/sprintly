@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Pencil, Plus, Search, UserCheck, Users, UserX } from "lucide-react";
+import { Mail, Pencil, Plus, Search, UserCheck, Users, UserX } from "lucide-react";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
@@ -24,6 +24,8 @@ type ManagedUser = {
   name: string;
   email: string;
   isActive?: boolean;
+  emailVerified?: boolean;
+  pendingVerification?: boolean;
   role?: { name: string; label: string; permissions: string[] } | null;
 };
 
@@ -49,6 +51,7 @@ export default function SuperAdminUsersPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
   const [togglingId, setTogglingId] = React.useState<string | null>(null);
+  const [resendingId, setResendingId] = React.useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
@@ -136,6 +139,22 @@ export default function SuperAdminUsersPage() {
       isActive: managedUser.isActive !== false,
       password: "",
     });
+  };
+
+  const resendVerification = async (managedUser: ManagedUser) => {
+    setResendingId(managedUser.id);
+
+    try {
+      await api.post(`/super-admin/users/${managedUser.id}/resend-verification`);
+      toast.success("Email verifikasi sudah dikirim ulang");
+      await loadUsers();
+    } catch (requestError) {
+      toast.error(
+        apiErrorMessage(requestError, "Gagal mengirim ulang email verifikasi"),
+      );
+    } finally {
+      setResendingId(null);
+    }
   };
 
   const toggleActive = async (managedUser: ManagedUser) => {
@@ -355,20 +374,26 @@ export default function SuperAdminUsersPage() {
                         )}
                       </td>
                       <td className="border-b border-border px-4 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-                            active
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-slate-100 text-slate-500"
-                          }`}
-                        >
-                          {active ? (
-                            <UserCheck size={12} />
-                          ) : (
-                            <UserX size={12} />
-                          )}
-                          {active ? "Aktif" : "Nonaktif"}
-                        </span>
+                        {managedUser.pendingVerification ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                            <Mail size={12} /> Menunggu verifikasi
+                          </span>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                              active
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {active ? (
+                              <UserCheck size={12} />
+                            ) : (
+                              <UserX size={12} />
+                            )}
+                            {active ? "Aktif" : "Nonaktif"}
+                          </span>
+                        )}
                       </td>
                       <td className="border-b border-border px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -381,6 +406,20 @@ export default function SuperAdminUsersPage() {
                           >
                             <Pencil size={14} /> Edit
                           </Button>
+                          {managedUser.pendingVerification ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              loading={resendingId === managedUser.id}
+                              disabled={resendingId !== null}
+                              onClick={() => void resendVerification(managedUser)}
+                              className="gap-1.5"
+                              title="Kirim ulang email verifikasi"
+                            >
+                              <Mail size={14} /> Kirim ulang
+                            </Button>
+                          ) : null}
                           <Button
                             type="button"
                             variant={active ? "outline" : "success"}

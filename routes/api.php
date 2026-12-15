@@ -71,6 +71,7 @@ Route::prefix('super-admin')->middleware(['jwt', 'superadmin'])->group(function 
     Route::get('/users', [SuperAdminUserController::class, 'index']);
     Route::post('/users', [SuperAdminUserController::class, 'store']);
     Route::patch('/users/{id}', [SuperAdminUserController::class, 'update']);
+    Route::post('/users/{id}/resend-verification', [SuperAdminUserController::class, 'resendVerification']);
 });
 
 Route::prefix('workspaces')->middleware('jwt')->group(function (): void {

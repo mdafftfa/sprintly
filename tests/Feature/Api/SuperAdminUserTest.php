@@ -195,3 +195,39 @@ it('rejects verifying email with an invalid token', function () {
         'password' => 'passwordBaru123',
     ])->assertStatus(400);
 });
+
+it('resends the verification email for a pending user', function () {
+    Mail::fake();
+    ['superAdmin' => $superAdmin, 'memberRole' => $memberRole] = superAdminContext();
+
+    $created = $this->withToken(Jwt::sign($superAdmin))
+        ->postJson('/api/super-admin/users', [
+            'name' => 'Pending',
+            'email' => 'pending@agsatu.net',
+            'roleId' => $memberRole->id,
+        ])
+        ->assertCreated();
+
+    $userId = $created->json('user.id');
+
+    $this->withToken(Jwt::sign($superAdmin))
+        ->postJson("/api/super-admin/users/{$userId}/resend-verification")
+        ->assertOk()
+        ->assertJsonPath('emailSent', true);
+
+    Mail::assertSent(EmailVerificationMail::class, 2);
+
+    // Akun yang sudah terverifikasi (punya password) tidak bisa dikirim ulang.
+    $verified = $this->withToken(Jwt::sign($superAdmin))
+        ->postJson('/api/super-admin/users', [
+            'name' => 'Verified',
+            'email' => 'verified@agsatu.net',
+            'password' => 'rahasia123',
+            'roleId' => $memberRole->id,
+        ])
+        ->assertCreated();
+
+    $this->withToken(Jwt::sign($superAdmin))
+        ->postJson("/api/super-admin/users/{$verified->json('user.id')}/resend-verification")
+        ->assertStatus(422);
+});

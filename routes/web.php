@@ -13,6 +13,7 @@ Route::get('/verify-email', fn () => Inertia::render('auth/verify-email', [
 Route::get('/reset-password', fn () => Inertia::render('auth/reset-password', [
     'token' => (string) request('token', ''),
 ]))->name('reset-password');
+Route::inertia('/forgot-password', 'auth/forgot-password')->name('forgot-password');
 Route::inertia('/auth/gitea/callback', 'auth/gitea-callback')->name('gitea.callback.page');
 
 Route::inertia('/dashboard', 'dashboard')->name('dashboard');
