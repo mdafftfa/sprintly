@@ -281,6 +281,8 @@ npm run build            # build produksi frontend
 
 Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus**, `tsc` bersih, `build` sukses.
 
+CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx tsc --noEmit`, dan `composer test` (Pint + PHPStan + Pest) pada setiap push/PR ke `master`.
+
 ---
 
 ## Route Utama
@@ -309,7 +311,7 @@ Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus**, `tsc` bersih,
 Sudah siap untuk **demo/presentasi KP**. Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh dependency/akses/infra):
 
 - [ ] **Deploy** (Laravel Cloud / server + HTTPS + domain + root ke `public/`) & pipeline CI/CD.
-- [ ] **Env produksi**: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `FRONTEND_URL`, `BACKEND_URL`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, `LOG_STACK=daily`, `LOG_LEVEL=warning`, `APP_KEY`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`, `ALLOW_REGISTRATION=false`.
+- [ ] **Env produksi**: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `FRONTEND_URL`, `BACKEND_URL`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, `LOG_STACK=daily`, `LOG_LEVEL=warning`, `APP_KEY`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`, `ALLOW_REGISTRATION=false`. CORS hanya mengizinkan origin `FRONTEND_URL` dan `APP_URL` (`config/cors.php`).
 - [ ] Di belakang reverse proxy: isi `TRUSTED_PROXIES` (mis. IP nginx/load balancer atau `*` bila proxy internal), lalu `php artisan config:cache`.
 - [ ] **Buat Super Admin pertama**: `php artisan app:create-superadmin` (role bawaan otomatis disiapkan). Jangan jalankan `db:seed` di produksi.
 - [ ] **Scheduler** via cron (`* * * * * php artisan schedule:run`) dan **queue worker** via supervisor (saat ini email dikirim sinkron; worker belum wajib).
