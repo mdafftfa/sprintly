@@ -204,6 +204,41 @@ php artisan app:test-mail tujuan@example.com   # kirim email uji lewat SMTP
 
 Superadmin juga bisa melihat status SMTP dan mengirim email uji dari **Settings → Email (SMTP)** (`/api/super-admin/mail/status`, `/api/super-admin/mail/test`). Tanpa SMTP, `MAIL_MAILER=log` dipakai (email hanya ditulis ke log).
 
+## Docker & GHCR
+
+Image produksi dibangun dari `Dockerfile` (multi-stage): PHP 8.5 + FrankenPHP, Node 22 untuk build aset, dan ekstensi PostgreSQL/GD/Intl/Zip. Tidak ada secret yang dibakar ke dalam image (`.dockerignore` mengecualikan `.env`, `vendor`, `node_modules`, `public/build`, `storage`, dll).
+
+Workflow `.github/workflows/ghcr.yml` otomatis **build, push, dan prune** image setiap ada push ke branch `master` di GitHub (remote `origin`):
+
+- Tag yang dihasilkan: `latest`, `master`, dan `sha-xxxxxxx`.
+- Push ke `ghcr.io/<owner>/<repo>` memakai `GITHUB_TOKEN` (permission `packages: write`).
+- Prune otomatis menyimpan **10 versi terbaru** (`actions/delete-package-versions`); GHCR memang tidak punya auto-prune bawaan.
+- Karena workflow ada di GitHub Actions, perubahan yang hanya di-push ke Gitea tidak memicu build. Push ke `origin` (GitHub) atau atur **push mirror** Gitea → GitHub.
+
+Build & jalankan lokal:
+
+```bash
+docker build -t sprintly:local .
+docker run --rm -p 8080:8080 \
+  -e APP_KEY=base64:... \
+  -e APP_URL=http://localhost:8080 \
+  -e DB_CONNECTION=pgsql -e DB_HOST=host.docker.internal -e DB_DATABASE=sprintly \
+  -e DB_USERNAME=postgres -e DB_PASSWORD=secret \
+  -e RUN_MIGRATIONS=true -e OPTIMIZE=true \
+  -v sprintly-storage:/app/storage \
+  -v sprintly-uploads:/app/public/uploads \
+  sprintly:local
+```
+
+- Container listen di port `8080`; healthcheck memanggil `/api/health`.
+- Env opsional: `RUN_MIGRATIONS=true` (jalankan `migrate --force` saat start), `OPTIMIZE=true` (`php artisan optimize`).
+- Scheduler & queue worker memakai image yang sama dengan command berbeda:
+  ```bash
+  docker run ... sprintly:local php artisan schedule:work
+  docker run ... sprintly:local php artisan queue:work --tries=3
+  ```
+- Image default di GHCR bersifat **private**; ubah visibilitas di pengaturan package GitHub bila perlu publik.
+
 ## Arsitektur
 
 ```mermaid
