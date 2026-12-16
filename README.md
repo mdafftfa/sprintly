@@ -19,26 +19,27 @@ Dikembangkan sebagai aplikasi full-stack Laravel + Inertia + React untuk keperlu
 - **Manajemen pengguna** (khusus Superadmin): buat akun (kirim email verifikasi), ubah role, aktif/nonaktif, kirim ulang verifikasi.
 - **Verifikasi email**: saat Superadmin menambah pengguna, pengguna memverifikasi email dan membuat password sendiri lewat tautan email.
 - **Ingat saya (30 hari)** di halaman login; **Lupa password** → reset via email.
+- **Siap deploy**: image Docker multi-stage (FrankenPHP PHP 8.5), healthcheck `/api/health`, CI (Pint, PHPStan, Pest, Vitest, Playwright), dan build/prune image GHCR otomatis.
 
 ## Teknologi
 
 | Area | Teknologi |
 | --- | --- |
 | Backend | PHP 8.5, Laravel 13 |
-| Frontend | Inertia.js v3, React, TypeScript |
-| Styling | Tailwind CSS v4, Radix UI, lucide-react |
-| Bundler | Vite |
+| Frontend | Inertia.js v3, React 19, TypeScript, Tailwind CSS v4, Radix UI |
+| Bundler | Vite (vite-plus) |
 | Database | PostgreSQL (produksi), SQLite in-memory (test) |
 | Auth | JWT (HS256) + Gitea OAuth 2.0 |
-| Integrasi | Gitea REST API + Webhook (HMAC SHA-256) |
-| Testing | Pest (Feature/API) |
+| Integrasi | Gitea REST API + Webhook (HMAC SHA-256), SMTP Gmail |
+| Testing | Pest, Vitest + React Testing Library, Playwright E2E, PHPStan level 7, Pint |
+| Deployment | Docker (FrankenPHP + PHP 8.5), GitHub Actions CI, GHCR |
 
 ---
 
 ## Persyaratan
 
 - PHP 8.5 + Composer
-- Node.js + npm
+- Node.js 22+ + npm (untuk build aset & test frontend)
 - PostgreSQL (produksi) atau SQLite (lokal/cepat)
 
 ## Menjalankan Secara Lokal
@@ -175,11 +176,16 @@ Daftarkan callback OAuth di Gitea. **Untuk gate review berfungsi**, repo Gitea h
 
 ## Email (Gmail SMTP)
 
-Aplikasi mengirim email untuk **verifikasi akun** dan **reset password**. Untuk produksi, gunakan **Gmail SMTP** dengan **App Password**:
+Aplikasi mengirim email untuk **verifikasi akun**, **reset password**, dan **pengingat tenggat**. Untuk produksi gunakan **Gmail SMTP** dengan **App Password** (bukan password akun Google biasa).
 
-1. Aktifkan **Verifikasi 2 Langkah** di akun Google.
-2. Buat **App Password** di <https://myaccount.google.com/apppasswords>.
-3. Isi `.env`:
+### Langkah membuat App Password Gmail
+
+1. Masuk ke [Google Account](https://myaccount.google.com/) dengan akun Gmail yang akan dipakai mengirim email.
+2. Buka **Security → 2-Step Verification** dan aktifkan verifikasi 2 langkah (wajib agar menu App Password tersedia).
+3. Buka <https://myaccount.google.com/apppasswords> (atau **Security → App passwords**).
+4. Beri nama aplikasi, mis. `Sprintly`, lalu klik **Create**.
+5. Salin **16 karakter** App Password yang ditampilkan (tanpa spasi) ke `MAIL_PASSWORD`.
+6. Tempel ke `.env`:
 
 ```dotenv
 MAIL_MAILER=smtp
@@ -187,20 +193,26 @@ MAIL_SCHEME=smtp
 MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
 MAIL_USERNAME=alamatanda@gmail.com
-MAIL_PASSWORD=app-password-16-karakter
+MAIL_PASSWORD=16-karakter-app-password
 MAIL_FROM_ADDRESS=alamatanda@gmail.com
 MAIL_FROM_NAME="Sprintly AGSATU"
 ```
 
 - Port **587** memakai `MAIL_SCHEME=smtp` (STARTTLS). Alternatif port **465** dengan `MAIL_SCHEME=smtps`.
 - `MAIL_USERNAME` sebaiknya sama dengan `MAIL_FROM_ADDRESS` (Gmail menolak pengirim yang bukan akun terautentikasi).
-- Setelah mengubah `.env`, jalankan `php artisan config:clear`.
+- Setelah mengubah `.env`, jalankan `php artisan config:clear` (lalu `php artisan config:cache` di produksi).
+- Cek konfigurasi terbaca: `php artisan config:show mail`.
 
 Verifikasi pengiriman:
 
 ```bash
 php artisan app:test-mail tujuan@example.com   # kirim email uji lewat SMTP
 ```
+
+- Cek **Inbox** dan folder **Spam** tujuan.
+- `535 BadCredentials` / `Username and Password not accepted`: pastikan memakai **App Password** (bukan password Gmail biasa), 2FA aktif, tanpa spasi, dan `MAIL_USERNAME` = alamat Gmail.
+- `Connection refused`: cek `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_SCHEME=smtp` (atau 465/smtps).
+- Jangan commit `.env`. Bila App Password pernah bocor, revoke di halaman App passwords lalu buat yang baru.
 
 Superadmin juga bisa melihat status SMTP dan mengirim email uji dari **Settings → Email (SMTP)** (`/api/super-admin/mail/status`, `/api/super-admin/mail/test`). Tanpa SMTP, `MAIL_MAILER=log` dipakai (email hanya ditulis ke log).
 
@@ -238,6 +250,132 @@ docker run --rm -p 8080:8080 \
   docker run ... sprintly:local php artisan queue:work --tries=3
   ```
 - Image default di GHCR bersifat **private**; ubah visibilitas di pengaturan package GitHub bila perlu publik.
+
+## Deployment di Dokploy
+
+[Dokploy](https://dokploy.com) adalah platform self-hosted berbasis Docker + Traefik. Project ini sudah menyediakan `Dockerfile` multi-stage (PHP 8.5 + FrankenPHP, build aset dengan Node 22, port container `8080`, healthcheck `/api/health`) serta image GHCR `ghcr.io/mdafftfa/sprintly` yang dibangun `.github/workflows/ghcr.yml`.
+
+### 1. Siapkan database PostgreSQL
+
+1. Buat project di Dokploy, lalu tambahkan database **PostgreSQL** (atau gunakan PostgreSQL eksternal).
+2. Catat host internal, port (`5432`), nama database, username, dan password untuk variabel `DB_*` di bawah.
+
+### 2. Buat Application web
+
+Pilih salah satu sumber:
+
+- **Git repository (disarankan agar deploy otomatis setiap push):**
+  - Hubungkan repository GitHub `mdafftfa/sprintly` (branch `master`) atau Gitea Anda.
+  - **Build Type: Dockerfile**, Dockerfile path: `Dockerfile`, Docker Context path: `.`.
+  - **Port container: `8080`**.
+- **Docker Image GHCR:**
+  - **Build Type: Docker Image** → `ghcr.io/mdafftfa/sprintly:latest`.
+  - Jika package GHCR private, tambahkan credential registry di Dokploy (username GitHub + Personal Access Token dengan scope `read:packages`).
+  - Jika Anda hanya push ke Gitea, image GHCR tidak ikut terbarui; aktifkan push mirror Gitea → GitHub atau gunakan sumber Git repository.
+
+### 3. Environment variables
+
+Buka tab **Environment** aplikasi lalu isi (sesuaikan domain, database, dan secret):
+
+```dotenv
+APP_NAME=Sprintly
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=base64:...
+APP_URL=https://sprintly.agsatu.net
+FRONTEND_URL=https://sprintly.agsatu.net
+BACKEND_URL=https://sprintly.agsatu.net
+APP_TIMEZONE=Asia/Jakarta
+LOG_CHANNEL=stderr
+LOG_LEVEL=warning
+
+DB_CONNECTION=pgsql
+DB_HOST=<host-postgres-dokploy>
+DB_PORT=5432
+DB_DATABASE=sprintly
+DB_USERNAME=<user>
+DB_PASSWORD=<password>
+
+SESSION_DRIVER=database
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+
+ALLOW_REGISTRATION=false
+ALLOW_PASSWORD_LOGIN=true
+JWT_SECRET=<string-acak-panjang>
+JWT_EXPIRES_IN=7d
+JWT_REMEMBER_DAYS=30
+EMAIL_VERIFY_DAYS=7
+PAT_ENCRYPTION_KEY=<64-karakter-hex>
+
+GITEA_BASE_URL=https://gitea.agsatu.net
+GITEA_OAUTH_CLIENT_ID=<client-id>
+GITEA_OAUTH_CLIENT_SECRET=<client-secret>
+GITEA_OAUTH_REDIRECT_URI=https://sprintly.agsatu.net/api/gitea/callback
+GITEA_WEBHOOK_SECRET=<secret-yang-sama-dengan-gitea>
+
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<gmail>
+MAIL_PASSWORD=<app-password>
+MAIL_FROM_ADDRESS=<gmail>
+MAIL_FROM_NAME="Sprintly AGSATU"
+
+TRUSTED_PROXIES=*
+RUN_MIGRATIONS=true
+OPTIMIZE=true
+```
+
+Catatan:
+- `TRUSTED_PROXIES=*` diperlukan karena aplikasi di belakang Traefik Dokploy agar deteksi HTTPS, URL, dan cookie aman bekerja benar. Jangan buka port `8080` langsung ke publik; akses hanya lewat Domain Dokploy.
+- `RUN_MIGRATIONS=true` membuat entrypoint menjalankan `php artisan migrate --force` saat start (aman untuk 1 replika; nonaktifkan bila memakai banyak replika). `OPTIMIZE=true` menjalankan `php artisan optimize`.
+- Generate nilai rahasia:
+  ```bash
+  php -r 'echo "APP_KEY=base64:", base64_encode(random_bytes(32)), PHP_EOL;'
+  php -r 'echo "PAT_ENCRYPTION_KEY=", bin2hex(random_bytes(32)), PHP_EOL;'
+  ```
+
+### 4. Volume, domain, dan deploy
+
+1. Tab **Volumes** — tambahkan mount persisten:
+   - `/app/storage`
+   - `/app/public/uploads`
+2. Tab **Domains** — tambahkan domain (mis. `sprintly.agsatu.net`), arahkan ke port container `8080`, aktifkan HTTPS (Let's Encrypt) dari Traefik Dokploy. CORS hanya mengizinkan `FRONTEND_URL`/`APP_URL` (`config/cors.php`).
+3. Klik **Deploy** (aktifkan Auto Deploy bila memakai Git repository).
+
+### 5. Setelah deploy
+
+1. Buat Super Admin pertama lewat Terminal aplikasi Dokploy (atau `docker exec -it <container> php artisan app:create-superadmin`):
+   ```bash
+   php artisan app:create-superadmin
+   ```
+   Jangan jalankan `php artisan db:seed` di produksi.
+2. Cek kesehatan: `https://sprintly.agsatu.net/api/health` harus `200` dengan `"status":"ok"`.
+3. Uji email: `php artisan app:test-mail email@domain.id` (juga tersedia di Settings → Email portal superadmin).
+4. Daftarkan di Gitea:
+   - OAuth callback: `https://sprintly.agsatu.net/api/gitea/callback`
+   - Webhook: `https://sprintly.agsatu.net/api/gitea/webhook` dengan secret sama seperti `GITEA_WEBHOOK_SECRET`
+   - Pastikan repo memiliki CI + reviewer agar gate review berjalan penuh.
+
+### 6. Scheduler & queue worker
+
+Aplikasi membutuhkan scheduler untuk `app:sync-review-states` (tiap 5 menit), `app:send-due-reminders` (08.00), dan `app:prune-archives` (03.30).
+
+- **Scheduler** — gunakan fitur **Schedules/Cron** Dokploy pada aplikasi web dengan command `php artisan schedule:run` setiap menit (`* * * * *`). Alternatif: buat Application tambahan dari image yang sama tanpa domain dengan start command `php artisan schedule:work`.
+- **Queue worker** — buat Application tambahan dari image yang sama (tanpa domain, tanpa `RUN_MIGRATIONS`), env sama dengan web, volume sama, dengan start command `php artisan queue:work --tries=3`. Saat ini email dikirim sinkron; worker diperlukan bila job antrean ditambahkan.
+- Jika memakai **Dokploy Compose**, definisikan service terpisah untuk web (default command image), scheduler (`command: php artisan schedule:work`), dan worker (`command: php artisan queue:work --tries=3`); hanya service web yang diberi Domain dan `RUN_MIGRATIONS=true`.
+
+### 7. Update aplikasi
+
+Push ke branch `master` di GitHub:
+- `.github/workflows/ci.yml` menjalankan build, `tsc`, Pest, Vitest, dan Playwright.
+- `.github/workflows/ghcr.yml` build + push image `ghcr.io/mdafftfa/sprintly:latest` lalu prune versi lama (simpan 10 terbaru).
+- Dokploy dengan Auto Deploy / sumber Docker Image akan menarik image terbaru saat redeploy. Untuk pin versi gunakan tag `sha-xxxx` dari daftar tag GHCR.
+
+Checklist produksi tetap: backup database + volume `/app/storage` + `/app/public/uploads`, monitoring uptime `/api/health`, dan rotasi secret berkala.
 
 ## Arsitektur
 
@@ -296,6 +434,8 @@ CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx
 | --- | --- |
 | `/` | Landing page |
 | `/login`, `/register` | Login (email/password & Gitea) |
+| `/superadmin/dashboard`, `/admin/dashboard`, `/member/dashboard` | Dashboard sesuai role |
+| `/superadmin/settings`, `/admin/settings`, `/member/settings` | Pengaturan per role (sama dengan `/settings`) |
 | `/forgot-password`, `/reset-password` | Lupa password & reset password via email |
 | `/verify-email` | Verifikasi email + buat password (dari tautan email Superadmin) |
 | `/admin/workspace`, `/member/workspace`, `/superadmin/workspace` | Daftar workspace per role |
@@ -307,6 +447,7 @@ CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx
 | `/audit-log` | Audit trail (admin/superadmin) |
 | `/superadmin/users` | Manajemen pengguna (superadmin) |
 | `/settings` | Pengaturan akun & Gitea |
+| `POST /api/gitea/webhook` | Webhook publik Gitea (verifikasi HMAC) |
 | `/api/health` | Health check |
 
 ---
@@ -315,7 +456,9 @@ CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx
 
 Sudah siap untuk **demo/presentasi KP**. Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh dependency/akses/infra):
 
-- [ ] **Deploy** (Laravel Cloud / server + HTTPS + domain + root ke `public/`) & pipeline CI/CD.
+- [ ] **Deploy** — tersedia `Dockerfile` + workflow GHCR; panduan lengkap ada di [Deployment di Dokploy](#deployment-di-dokploy). Untuk server manual: root web ke `public/`.
+- [x] **CI/CD GitHub Actions** — `.github/workflows/ci.yml` menjalankan build, tsc, Pest, Vitest, Playwright E2E; `.github/workflows/ghcr.yml` build/push/prune image GHCR saat push ke `master`.
+- [x] **Docker image** — `Dockerfile` multi-stage (FrankenPHP PHP 8.5, Node 22 build, ekstensi PostgreSQL/GD/Intl/Zip), healthcheck `/api/health`, `docker/entrypoint.sh` (`RUN_MIGRATIONS`, `OPTIMIZE`).
 - [ ] **Env produksi**: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `FRONTEND_URL`, `BACKEND_URL`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, `LOG_STACK=daily`, `LOG_LEVEL=warning`, `APP_KEY`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`, `ALLOW_REGISTRATION=false`. CORS hanya mengizinkan origin `FRONTEND_URL` dan `APP_URL` (`config/cors.php`).
 - [ ] Di belakang reverse proxy: isi `TRUSTED_PROXIES` (mis. IP nginx/load balancer atau `*` bila proxy internal), lalu `php artisan config:cache`.
 - [ ] **Buat Super Admin pertama**: `php artisan app:create-superadmin` (role bawaan otomatis disiapkan). Jangan jalankan `db:seed` di produksi.
@@ -325,7 +468,8 @@ Sudah siap untuk **demo/presentasi KP**. Untuk **produksi penuh**, item berikut 
 - [ ] **Backup** database + `public/uploads` + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
 - [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
 - [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check eksternal ke `/api/health`.
-- [ ] **E2E test** (Playwright) untuk alur utama dan menonaktifkan eksekusi PHP di folder `/uploads`.
+- [x] **Tes otomatis** — Pest 145/145, Vitest 19/19, Playwright E2E 4/4 (landing, auth, alur member card) berjalan di CI.
+- [ ] Perluas cakupan E2E (notifikasi, arsip, review/assignee vote, manajemen pengguna) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
 
 ---
 
