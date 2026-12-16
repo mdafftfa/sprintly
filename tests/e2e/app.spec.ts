@@ -1,11 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-async function login(page: Page, email: string, password: string) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
-}
+import { login } from "./helpers";
 
 test.describe("Landing page", () => {
   test("menampilkan pratinjau board empat status dan CTA masuk", async ({

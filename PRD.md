@@ -10,7 +10,7 @@
 | Status Dokumen | Baseline (v1.1) — disusun dari kondisi kode saat ini |
 | Terakhir diperbarui | 2026-12-14 |
 | Basis kode | Laravel 13.46 (PHP 8.5) + Inertia v3 + React (TypeScript) + Tailwind v4 + PostgreSQL |
-| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **145/145**) · Vitest **19/19** · Playwright E2E **4/4** · `tsc --noEmit` bersih · `npm run build` sukses |
+| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **145/145**) · Vitest **19/19** · Playwright E2E **8/8** · `tsc --noEmit` bersih · `npm run build` sukses |
 
 ---
 
@@ -336,7 +336,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 5. ✅ **PHPStan bersih (0 error)** — `composer test` kini hijau. Perbaikan: anotasi `@property`/generik relasi di seluruh model, tipe hasil list Gitea, Resource bertipe benar, FormRequest `payload()` bertipe, Middleware `whereKey()->first()`, dan pengetatan null-safety.
 6. ✅ **Endpoint import manual Gitea dihapus** (`/api/gitea/boards/{id}/import`, `importable-issues`) — issue kini hanya masuk otomatis lewat webhook.
 7. ✅ **Undangan member (legacy) dihapus total** — endpoint, service, komponen, dan tipe FE dihapus; tabel `workspace_members` tetap untuk peran/assignee.
-8. ✅ **E2E dasar (Playwright)** — landing page (4 status + CTA), error login, dan alur member login → dashboard → board → card → mulai kerjakan (`tests/e2e/app.spec.ts`). Skenario notifikasi belum dicakup.
+8. ✅ **E2E (Playwright)** — landing page, error login, alur member card, persetujuan assignee (member + admin → Done), notifikasi (komentar → tandai dibaca), arsip/pemulihan board, dan manajemen pengguna Superadmin (buat & nonaktifkan) di `tests/e2e/`.
 9. 🟡 **Monitoring** — ✅ `/api/health` (cek DB/cache/storage/queue, 200/503) + log request lambat (`LogSlowRequests`, `SLOW_REQUEST_MS`). ⏳ Error tracker (Sentry/Flare) & uptime eksternal butuh dependency/akun.
 10. ✅ **Kebijakan akses workspace — diputuskan final: terbuka** (OQ-01, pemakaian internal AGSATU). Pembatasan per klien/tim dipindah ke P2.
 11. ✅ **Audit trail UI** — halaman `/audit-log` (filter workspace/aksi/tanggal, paginasi 25) + `GET /api/audit-log`; diuji di `tests/Feature/Api/AuditLogTest.php`.
@@ -389,7 +389,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 | Webhook publik terekspos | Card palsu/spam | Verifikasi HMAC + secret kuat |
 | Workspace terbuka | Data antar-tim terlihat | **Diputuskan final terbuka** (OQ-01, internal AGSATU); RBAC per workspace tersedia sebagai opsi P2 (butuh kelola member) |
 | Reminder tidak jalan | Deadline terlewat | Implement command + scheduler (P0) |
-| Regresi UI | Lolos tanpa terdeteksi | Tes komponen Vitest + E2E Playwright dasar (landing, auth, alur card) di CI |
+| Regresi UI | Lolos tanpa terdeteksi | Tes komponen Vitest + E2E Playwright (landing, auth, alur card, persetujuan, notifikasi, arsip, pengguna) di CI |
 | Migrasi data legacy | Status "Review" → "Review / Testing"/card tanpa pembuat | Sudah dimigrasikan; verifikasi ulang saat deploy |
 
 ---
@@ -399,7 +399,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 Sistem boleh disebut **siap dipakai** bila:
 - [ ] Semua **P0** selesai (sisa: env produksi, SMTP, queue/scheduler di server, backup).
 - [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 145/145.
-- [x] Tes frontend (Vitest 19/19) dan E2E Playwright (4/4) hijau.
+- [x] Tes frontend (Vitest 19/19) dan E2E Playwright (8/8) hijau.
 - [x] `phpstan analyse` hijau (tanpa baseline) dan `npm run build` terverifikasi lokal.
 - [ ] Build asset terpasang di server.
 - [ ] Webhook Gitea terverifikasi (buat issue uji → card muncul di To Do).
@@ -558,14 +558,14 @@ Sistem boleh disebut **siap dipakai** bila:
 
 ## 23. Strategi Pengujian
 
-**Piramida saat ini:** mayoritas Feature/API test (Pest), ditambah unit/component frontend (Vitest + React Testing Library) dan E2E browser dasar (Playwright).
+**Piramida saat ini:** mayoritas Feature/API test (Pest), ditambah unit/component frontend (Vitest + React Testing Library) dan E2E browser (Playwright).
 
 | Lapis | Alat | Cakupan |
 |---|---|---|
 | Unit (frontend) | Vitest + React Testing Library | `task-stage`, `due-date`, `BoardPreview`, `WorkflowStrip`, `TextField` (19 tes) |
 | Unit | Pest | Minim (util terbatas) |
 | Feature/API | Pest + SQLite in-memory | Auth, role, board/card, Gitea sync/auto-import, dashboard, arsip, render page |
-| E2E (Playwright) | Playwright | Landing page, error login, login member → dashboard → board → card → mulai kerjakan (4 tes) |
+| E2E (Playwright) | Playwright | Landing, auth, alur member card, persetujuan assignee → Done, notifikasi, arsip/pulihkan board, manajemen pengguna Superadmin (8 tes) |
 
 **Data uji:** factory (`User`, `Role`, `Workspace`, `Board`, ...) dan helper provisioning di test.
 
@@ -753,7 +753,7 @@ SLOW_REQUEST_MS, ARCHIVE_RETENTION_DAYS
 | `Feature/PageRenderTest.php` | Render semua halaman Inertia (login, dashboard per role, workspace, board, card, wiki, settings, notifikasi, audit trail, pengguna, 404) |
 | `Unit/ExampleTest.php` | Placeholder |
 
-**Total saat ini: 145 test Pest (1005 assertion) + 19 test Vitest + 4 test Playwright E2E lulus.**
+**Total saat ini: 145 test Pest (1005 assertion) + 19 test Vitest + 8 test Playwright E2E lulus.**
 
 Suite frontend berada di `tests/frontend/` (Vitest) dan `tests/e2e/` (Playwright).
 
@@ -780,7 +780,7 @@ Suite frontend berada di `tests/frontend/` (Vitest) dan `tests/e2e/` (Playwright
 | FR-26 | `GiteaReviewGateTest` |
 | FR-21 | `BoardDefaultStatusesTest` |
 
-> Gap: FR-09 (filter board) dan FR-11 (tampilan avatar pembuat) **belum** punya test otomatis — masukkan ke P1. E2E alur status card dasar sudah tercakup di `tests/e2e/app.spec.ts`.
+> Gap: FR-09 (filter board) dan FR-11 (tampilan avatar pembuat) **belum** punya test otomatis — masukkan ke P1. E2E yang sudah ada mencakup alur status card, persetujuan assignee, notifikasi, arsip/pulihkan, dan manajemen pengguna.
 
 ---
 
