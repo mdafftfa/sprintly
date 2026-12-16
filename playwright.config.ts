@@ -33,7 +33,7 @@ export default defineConfig({
       BACKEND_URL: BASE_URL,
       DB_CONNECTION: "sqlite",
       DB_DATABASE: "database/e2e.sqlite",
-      CACHE_STORE: "database",
+      CACHE_STORE: "array",
       SESSION_DRIVER: "database",
       SESSION_SECURE_COOKIE: "false",
       QUEUE_CONNECTION: "sync",
