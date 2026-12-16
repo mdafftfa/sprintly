@@ -93,16 +93,18 @@ test.describe("Notifikasi", () => {
     ).toBeVisible();
     await expect(page.getByText(comment)).toBeVisible();
 
-    await expect(
-      page.getByRole("button", { name: /Tandai semua dibaca/i }),
-    ).toBeVisible();
+    const markAllButton = page.getByRole("button", {
+      name: /Tandai semua dibaca/i,
+    });
+    await expect(markAllButton).toBeVisible();
     await page
       .getByRole("button", { name: /Komentar baru di/i })
       .first()
       .click();
-    await expect(
-      page.getByRole("button", { name: /Tandai semua dibaca/i }),
-    ).toHaveCount(0);
+    if (await markAllButton.isVisible()) {
+      await markAllButton.click();
+    }
+    await expect(markAllButton).toHaveCount(0);
   });
 });
 

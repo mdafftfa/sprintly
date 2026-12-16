@@ -86,5 +86,27 @@ test.describe("Alur member", () => {
     await expect(
       page.getByRole("button", { name: /Ajukan ke Review \/ Testing/i }),
     ).toBeVisible();
+    const cardUrl = page.url();
+
+    await page
+      .getByRole("button", { name: /Ajukan ke Review \/ Testing/i })
+      .click();
+    await expect(page).toHaveURL(/\/board\//);
+
+    await page.goto(cardUrl);
+    await expect(
+      page.getByRole("button", { name: /Kembalikan ke In Progress/i }),
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: /Assignees/i }).click();
+    await expect(page.getByText("0/1 setuju")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Tidak setuju", exact: true })
+      .click();
+
+    await expect(
+      page.getByRole("button", { name: /Ajukan ke Review \/ Testing/i }),
+    ).toBeVisible();
+    await expect(page.getByText("0/1 setuju")).toBeVisible();
   });
 });

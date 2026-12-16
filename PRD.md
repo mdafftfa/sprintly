@@ -336,7 +336,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 5. ✅ **PHPStan bersih (0 error)** — `composer test` kini hijau. Perbaikan: anotasi `@property`/generik relasi di seluruh model, tipe hasil list Gitea, Resource bertipe benar, FormRequest `payload()` bertipe, Middleware `whereKey()->first()`, dan pengetatan null-safety.
 6. ✅ **Endpoint import manual Gitea dihapus** (`/api/gitea/boards/{id}/import`, `importable-issues`) — issue kini hanya masuk otomatis lewat webhook.
 7. ✅ **Undangan member (legacy) dihapus total** — endpoint, service, komponen, dan tipe FE dihapus; tabel `workspace_members` tetap untuk peran/assignee.
-8. ✅ **E2E (Playwright)** — landing page, error login, alur member card, persetujuan assignee (member + admin → Done), notifikasi (komentar → tandai dibaca), arsip/pemulihan board, dan manajemen pengguna Superadmin (buat & nonaktifkan) di `tests/e2e/`.
+8. ✅ **E2E (Playwright)** — landing page, error login, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee (member + admin → Done), notifikasi (komentar → tandai dibaca), arsip/pemulihan board, dan manajemen pengguna Superadmin (buat & nonaktifkan) di `tests/e2e/`.
 9. 🟡 **Monitoring** — ✅ `/api/health` (cek DB/cache/storage/queue, 200/503) + log request lambat (`LogSlowRequests`, `SLOW_REQUEST_MS`). ⏳ Error tracker (Sentry/Flare) & uptime eksternal butuh dependency/akun.
 10. ✅ **Kebijakan akses workspace — diputuskan final: terbuka** (OQ-01, pemakaian internal AGSATU). Pembatasan per klien/tim dipindah ke P2.
 11. ✅ **Audit trail UI** — halaman `/audit-log` (filter workspace/aksi/tanggal, paginasi 25) + `GET /api/audit-log`; diuji di `tests/Feature/Api/AuditLogTest.php`.
@@ -565,7 +565,7 @@ Sistem boleh disebut **siap dipakai** bila:
 | Unit (frontend) | Vitest + React Testing Library | `task-stage`, `due-date`, `BoardPreview`, `WorkflowStrip`, `TextField` (19 tes) |
 | Unit | Pest | Minim (util terbatas) |
 | Feature/API | Pest + SQLite in-memory | Auth, role, board/card, Gitea sync/auto-import, dashboard, arsip, render page |
-| E2E (Playwright) | Playwright | Landing, auth, alur member card, persetujuan assignee → Done, notifikasi, arsip/pulihkan board, manajemen pengguna Superadmin (8 tes) |
+| E2E (Playwright) | Playwright | Landing, auth, alur status member (termasuk reject → In Progress), persetujuan assignee → Done, notifikasi, arsip/pulihkan board, manajemen pengguna Superadmin (8 tes) |
 
 **Data uji:** factory (`User`, `Role`, `Workspace`, `Board`, ...) dan helper provisioning di test.
 
