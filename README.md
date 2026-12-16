@@ -2,8 +2,6 @@
 
 Aplikasi manajemen pekerjaan tim (task manager) untuk CV AGSATU Kediri. Berbasis **workspace** yang **tersinkron otomatis dari repo Gitea**, dengan board Kanban 4 status tetap, alur kerja card yang terkontrol, gate review berbasis CI/CD Gitea + persetujuan assignee, dokumentasi (wiki), notifikasi, arsip, dan audit trail.
 
-Dikembangkan sebagai aplikasi full-stack Laravel + Inertia + React untuk keperluan **Kerja Praktik**.
-
 ---
 
 ## Fitur Utama
@@ -49,7 +47,7 @@ composer install
 npm install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate --seed      # migrasi + data demo
+php artisan migrate --seed      # migrasi + data seeder
 composer run dev                # jalankan server + queue + vite sekaligus
 ```
 
@@ -81,7 +79,7 @@ php artisan migrate --seed
 
 ---
 
-## Akun Demo (Seeder)
+## Akun Seeder
 
 Setelah `php artisan db:seed`, tersedia satu akun per role (password berbeda-beda):
 
@@ -91,7 +89,7 @@ Setelah `php artisan db:seed`, tersedia satu akun per role (password berbeda-bed
 | Admin | `admin@agsatu.net` | Admin | `Admin#2026` |
 | Member | `member@agsatu.net` | Member | `Member#2026` |
 
-Data demo mencakup 1 workspace, 1 board (`Sprint 1 - Task Manager App`) berisi 6 card (termasuk 1 card di **Review / Testing** dengan 2 assignee & checklist), label, komentar, checklist, dan 1 dokumen wiki.
+Data seeder mencakup 1 workspace, 1 board (`Sprint 1 - Task Manager App`) berisi 6 card (termasuk 1 card di **Review / Testing** dengan 2 assignee & checklist), label, komentar, checklist, dan 1 dokumen wiki.
 
 > Seeder menghapus data aplikasi yang ada sebelum membuat ulang. Jangan dijalankan di produksi.
 
@@ -133,19 +131,6 @@ Ada dua lapis peran:
 | Hapus permanen card | ✅ | ✅ | ❌ |
 | Persetujuan (Setuju/Tidak setuju) | hanya assignee | hanya assignee | hanya assignee |
 | Kelola pengguna & role global | Superadmin | ❌ | ❌ |
-
----
-
-## Alur Demo (untuk presentasi KP)
-
-1. Login sebagai **Superadmin** → lihat dashboard platform & manajemen pengguna.
-2. Masuk **Workspace** → perhatikan chip **branch default** repo, filter **Organisasi / Tahun / Bulan**.
-3. Buka **Board** → buka sebuah card.
-4. Di halaman card: pindahkan status **To Do → In Progress → Review / Testing** (tombol aksi di bawah).
-5. Di **Review / Testing**: buka tab **Assignees** → assignee memberi **Setuju / Tidak setuju**. Semua setuju → **Selesaikan (Done)**.
-6. Tunjukkan **tab Komentar** (tag assignee), **Checklist** (tautkan ke commit Gitea → item selesai), **Aktivitas**.
-7. Tunjukkan **Arsip** (pulihkan card/board) dan **Notifikasi**.
-8. Login sebagai **Admin/Member** untuk memperlihatkan perbedaan hak akses.
 
 ---
 
@@ -400,7 +385,7 @@ Lapisan service utama: `CardService`, `BoardService`, `WorkspaceService`, `Gitea
 ```bash
 php artisan serve                 # server
 npm run dev                       # vite dev
-php artisan migrate --seed        # reset + data demo
+php artisan migrate --seed        # reset + data seeder
 
 php artisan app:sync-review-states        # tarik status CI & review Gitea (manual)
 php artisan app:prune-archives            # pangkas arsip > 90 hari
@@ -452,9 +437,9 @@ CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx
 
 ---
 
-## Kesiapan Produksi (jujur)
+## Kesiapan Produksi
 
-Sudah siap untuk **demo/presentasi KP**. Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh dependency/akses/infra):
+Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh akses/infra):
 
 - [ ] **Deploy** — tersedia `Dockerfile` + workflow GHCR; panduan lengkap ada di [Deployment di Dokploy](#deployment-di-dokploy). Untuk server manual: root web ke `public/`.
 - [x] **CI/CD GitHub Actions** — `.github/workflows/ci.yml` menjalankan build, tsc, Pest, Vitest, Playwright E2E; `.github/workflows/ghcr.yml` build/push/prune image GHCR saat push ke `master`.
@@ -475,4 +460,4 @@ Sudah siap untuk **demo/presentasi KP**. Untuk **produksi penuh**, item berikut 
 
 ## Lisensi
 
-Internal AGSATU — dikembangkan untuk keperluan Kerja Praktik.
+Internal AGSATU.
