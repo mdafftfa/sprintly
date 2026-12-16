@@ -27,6 +27,9 @@ storage/*.key
 tests
 docs
 datanglagi-mobile
+database/e2e.sqlite
+test-results
+playwright-report
 *.md
 *.pdf
 .phpunit.cache

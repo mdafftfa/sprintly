@@ -274,14 +274,19 @@ php artisan app:create-superadmin         # buat Super Admin pertama (produksi)
 ## Testing & Pemeriksaan
 
 ```bash
-composer test            # Pint + PHPStan (level 7) + Pest
+composer test            # Pint + PHPStan (level 7) + Pest (backend)
+npm run test:unit        # Vitest + React Testing Library (frontend, 19 tes)
 npx tsc --noEmit         # cek tipe TypeScript
 npm run build            # build produksi frontend
+npx playwright install chromium   # sekali, jika browser belum tersedia
+npm run test:e2e         # Playwright E2E (4 tes)
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus, Vitest 19 lulus, Playwright E2E 4 lulus**, `tsc` bersih, `build` sukses.
 
-CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx tsc --noEmit`, dan `composer test` (Pint + PHPStan + Pest) pada setiap push/PR ke `master`.
+E2E memakai database SQLite terpisah `database/e2e.sqlite` dan server di `http://127.0.0.1:8899`; perintah webServer di `playwright.config.ts` otomatis menjalankan `migrate:fresh --seed` pada database khusus itu sehingga database pengembangan (PostgreSQL) tidak tersentuh.
+
+CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx tsc --noEmit`, `composer test`, `npm run test:unit`, dan `npm run test:e2e` pada setiap push/PR ke `master`.
 
 ---
 
