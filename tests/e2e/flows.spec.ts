@@ -101,6 +101,7 @@ test.describe("Notifikasi", () => {
       .getByRole("button", { name: /Komentar baru di/i })
       .first()
       .click();
+    await page.waitForLoadState("networkidle");
     if (await markAllButton.isVisible()) {
       await markAllButton.click();
     }

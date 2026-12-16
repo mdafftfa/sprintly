@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 test.describe("Pelacakan waktu", () => {
-  test("timer yang berjalan tampil di sidebar lalu dapat dihentikan", async ({
+  test("timer dimulai dari halaman card, dihentikan dari widget, dan entry manual dikelola", async ({
     page,
   }) => {
     await login(page, "member@agsatu.net", "Member#2026");
@@ -21,30 +21,45 @@ test.describe("Pelacakan waktu", () => {
       .click();
     await expect(page).toHaveURL(/\/card\//);
 
-    const cardId = page.url().split("/card/")[1]?.split(/[?#]/)[0] ?? "";
-    expect(cardId).not.toBe("");
+    await page
+      .getByRole("button", { name: "Mulai Timer", exact: true })
+      .click();
 
-    const status = await page.evaluate(async (id) => {
-      const token =
-        window.localStorage.getItem("token") ??
-        window.sessionStorage.getItem("token");
-      const response = await fetch(`/api/time-tracking/cards/${id}/start`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ note: "uji e2e" }),
-      });
+    const stopWidget = page
+      .locator('button[title="Hentikan timer"]')
+      .first();
+    await expect(stopWidget).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Hentikan Timer", exact: true }),
+    ).toBeVisible();
 
-      return response.status;
-    }, cardId);
-    expect(status).toBe(201);
+    await stopWidget.click();
+    await expect(stopWidget).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Mulai Timer", exact: true }),
+    ).toBeVisible();
 
-    await page.reload();
-    const stopButton = page.locator('button[title="Hentikan timer"]').first();
-    await expect(stopButton).toBeVisible();
-    await stopButton.click();
-    await expect(page.locator('button[title="Hentikan timer"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "Manual", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Tambah Catatan Waktu Manual")).toBeVisible();
+    await dialog.getByLabel("Mulai").fill("2026-12-15T09:00");
+    await dialog.getByLabel("Selesai").fill("2026-12-15T10:30");
+    await dialog
+      .getByLabel("Catatan (opsional)")
+      .fill("Implementasi fitur E2E");
+    await dialog
+      .getByRole("button", { name: "Tambah", exact: true })
+      .click();
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const note = page.getByText("Implementasi fitur E2E", { exact: true });
+    await expect(note).toBeVisible();
+    await expect(page.getByText("1h 30m").first()).toBeVisible();
+
+    const entryRow = note.locator(
+      "xpath=ancestor::div[contains(@class,'rounded-md')][1]",
+    );
+    await entryRow.locator('button[title="Hapus entry"]').click();
+    await expect(note).toHaveCount(0);
   });
 });

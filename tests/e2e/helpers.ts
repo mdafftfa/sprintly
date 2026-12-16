@@ -8,6 +8,10 @@ export async function login(page: Page, email: string, password: string) {
 }
 
 export async function clearSession(page: Page) {
+  // Pindah dulu ke halaman netral supaya tidak ada request yang masih berjalan
+  // saat token dihapus (interceptor 401 bisa memicu redirect yang menabrak
+  // navigasi berikutnya).
+  await page.goto("/login");
   await page.evaluate(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();

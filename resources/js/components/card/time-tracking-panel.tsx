@@ -37,6 +37,7 @@ export function TimeTrackingPanel({ cardId }: { cardId: string }) {
     note: "",
   });
   const [saving, setSaving] = React.useState(false);
+  const previousRunningId = React.useRef<string | null>(null);
 
   const isRunningOnThisCard = running?.cardId === cardId;
   const totalSeconds = entries
@@ -58,13 +59,21 @@ export function TimeTrackingPanel({ cardId }: { cardId: string }) {
   }, [cardId]);
 
   React.useEffect(() => {
-    load();
+    void load();
   }, [load]);
+
+  React.useEffect(() => {
+    const nextRunningId = running?.id ?? null;
+    if (previousRunningId.current === nextRunningId) {
+      return;
+    }
+    previousRunningId.current = nextRunningId;
+    void load();
+  }, [running, load]);
 
   const handleStart = async () => {
     try {
       await start(cardId);
-      await load();
     } catch {
       // toast sudah ditampilkan context
     }
@@ -73,7 +82,6 @@ export function TimeTrackingPanel({ cardId }: { cardId: string }) {
   const handleStop = async () => {
     try {
       await stop();
-      await load();
     } catch {
       // toast sudah ditampilkan context
     }

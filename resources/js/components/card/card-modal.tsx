@@ -34,6 +34,7 @@ import { CommentList } from "@/components/card/comment-list";
 import { ApprovalPanel } from "@/components/card/approval-panel";
 import { ReviewPanel } from "@/components/card/review-panel";
 import { CardStatusStepper } from "@/components/card/status-stepper";
+import { TimeTrackingPanel } from "@/components/card/time-tracking-panel";
 import type { Board, Card, Priority, TaskTab } from "@/types";
 
 const PRIORITY_DOT: Record<Priority, string> = {
@@ -443,6 +444,8 @@ export function CardModal({
             items={detail.checklistItems}
             onReload={reloadDetail}
           />
+
+          <TimeTrackingPanel cardId={card.id} />
 
           {/* Tabs */}
           <Tabs

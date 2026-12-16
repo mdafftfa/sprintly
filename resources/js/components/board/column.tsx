@@ -32,8 +32,6 @@ export function Column({
     ? status.cards.filter((c) => visibleCardIds.has(c.id)).length
     : status.cards.length;
 
-  const totalCards = status.cards.length;
-
   return (
     <div className="flex h-full w-full flex-col rounded-2xl border border-border bg-white shadow-[0_4px_14px_-10px_rgba(26,10,46,0.35)]">
       <header className="rounded-t-2xl border-b border-brand-100 bg-brand-50/80">

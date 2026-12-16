@@ -8,6 +8,9 @@ Aplikasi manajemen pekerjaan tim (task manager) untuk CV AGSATU Kediri. Berbasis
 
 - **Sinkronisasi repo Gitea → workspace** (idempoten): 1 repo = 1 workspace; repo baru otomatis mendapat board `Sprint 1 - <nama repo>` dengan 4 status.
 - **Board Kanban dengan 4 status tetap**: `To Do`, `In Progress`, `Review / Testing`, `Done` (tanpa tambah/ubah/hapus status, tanpa drag & drop).
+- **Filter board**: cari judul card, prioritas, label, assignee, dan tenggat.
+- **Card menampilkan pembuat & pengerja**: avatar + nama pembuat beserta perannya, avatar pengerja, dan badge Gitea untuk card hasil issue.
+- **Pelacakan waktu per card**: mulai/hentikan timer dari halaman card atau widget sidebar, plus catatan waktu manual.
 - **Perpindahan status lewat halaman card** (tombol aksi), bukan drag & drop.
 - **Gate Review (Gitea)**: card tertaut Gitea hanya boleh `Done` bila semua check CI sukses & semua reviewer PR menyetujui; otomatis kembali ke `In Progress` bila gagal.
 - **Persetujuan assignee**: di tahap Review / Testing, assignee memberi **Setuju / Tidak setuju**. Semua setuju **atau** CI/CD lulus → boleh Done; ada yang menolak **atau** CI gagal → kembali ke In Progress. Persetujuan di-reset saat keluar Review.
@@ -398,16 +401,16 @@ php artisan app:create-superadmin         # buat Super Admin pertama (produksi)
 
 ```bash
 composer test            # Pint + PHPStan (level 7) + Pest (backend)
-npm run test:unit        # Vitest + React Testing Library (frontend, 19 tes)
+npm run test:unit        # Vitest + React Testing Library (frontend, 22 tes)
 npx tsc --noEmit         # cek tipe TypeScript
 npm run build            # build produksi frontend
 npx playwright install chromium   # sekali, jika browser belum tersedia
-npm run test:e2e         # Playwright E2E (18 tes)
+npm run test:e2e         # Playwright E2E (21 tes)
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus, Vitest 19 lulus, Playwright E2E 18 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus, Vitest 22 lulus, Playwright E2E 21 lulus**, `tsc` bersih, `build` sukses.
 
-E2E mencakup landing page, autentikasi, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (panel platform & email uji SMTP superadmin, logout member), timer (mulai lewat API → widget sidebar → hentikan), filter workspace (Organisasi/Tahun/Bulan), serta akses per peran (member vs admin).
+E2E mencakup landing page, autentikasi, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (panel platform & email uji SMTP superadmin, logout member), timer via UI (Mulai Timer di halaman card → widget sidebar → hentikan, tambah/hapus entry manual), filter board (judul/prioritas/label/assignee/tenggat), avatar & nama pembuat/pengerja card, filter workspace (Organisasi/Tahun/Bulan), tampilan mobile (menu navigasi), serta akses per peran (member vs admin).
 
 E2E memakai database SQLite terpisah `database/e2e.sqlite` dan server di `http://127.0.0.1:8899`; perintah webServer di `playwright.config.ts` otomatis menjalankan `migrate:fresh --seed` pada database khusus itu sehingga database pengembangan (PostgreSQL) tidak tersentuh.
 
@@ -455,8 +458,8 @@ Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh aks
 - [ ] **Backup** database + `public/uploads` + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
 - [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
 - [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check eksternal ke `/api/health`.
-- [x] **Tes otomatis** — Pest 145/145, Vitest 19/19, Playwright E2E 18/18 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, timer, filter workspace, akses per peran) berjalan di CI.
-- [ ] Perluas cakupan E2E (koneksi Gitea nyata, responsif/aksesibilitas) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
+- [x] **Tes otomatis** — Pest 145/145, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
+- [ ] Perluas cakupan E2E (koneksi Gitea nyata, audit aksesibilitas) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
 
 ---
 

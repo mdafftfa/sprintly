@@ -7,7 +7,7 @@ import {
 } from "@dnd-kit/sortable";
 
 import { Column } from "@/components/board/column";
-import type { Board, BoardStatus, Card } from "@/types";
+import type { Board, Card } from "@/types";
 
 export function BoardView({
   board,
