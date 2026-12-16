@@ -66,6 +66,10 @@ class DatabaseSeeder extends Seeder
             'name' => 'AGSATU Development',
             'description' => 'Tim development internal AGSATU',
             'owner_id' => $superAdmin->id,
+            'gitea_repo_owner' => 'agsatu',
+            'gitea_repo_name' => 'task-manager',
+            'gitea_default_branch' => 'main',
+            'gitea_repo_created_at' => '2026-12-01 10:00:00',
         ]);
 
         WorkspaceMember::create([

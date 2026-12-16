@@ -402,12 +402,12 @@ npm run test:unit        # Vitest + React Testing Library (frontend, 19 tes)
 npx tsc --noEmit         # cek tipe TypeScript
 npm run build            # build produksi frontend
 npx playwright install chromium   # sekali, jika browser belum tersedia
-npm run test:e2e         # Playwright E2E (11 tes)
+npm run test:e2e         # Playwright E2E (18 tes)
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus, Vitest 19 lulus, Playwright E2E 11 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus, Vitest 19 lulus, Playwright E2E 18 lulus**, `tsc` bersih, `build` sukses.
 
-E2E mencakup landing page, autentikasi, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), serta pengaturan (panel platform & email uji SMTP superadmin, logout member).
+E2E mencakup landing page, autentikasi, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (panel platform & email uji SMTP superadmin, logout member), timer (mulai lewat API → widget sidebar → hentikan), filter workspace (Organisasi/Tahun/Bulan), serta akses per peran (member vs admin).
 
 E2E memakai database SQLite terpisah `database/e2e.sqlite` dan server di `http://127.0.0.1:8899`; perintah webServer di `playwright.config.ts` otomatis menjalankan `migrate:fresh --seed` pada database khusus itu sehingga database pengembangan (PostgreSQL) tidak tersentuh.
 
@@ -455,8 +455,8 @@ Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh aks
 - [ ] **Backup** database + `public/uploads` + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
 - [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
 - [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check eksternal ke `/api/health`.
-- [x] **Tes otomatis** — Pest 145/145, Vitest 19/19, Playwright E2E 11/11 (landing, auth, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout) berjalan di CI.
-- [ ] Perluas cakupan E2E (time tracking, filter dashboard, akses antar-role, reset password, koneksi Gitea nyata, responsif/aksesibilitas) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
+- [x] **Tes otomatis** — Pest 145/145, Vitest 19/19, Playwright E2E 18/18 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, timer, filter workspace, akses per peran) berjalan di CI.
+- [ ] Perluas cakupan E2E (koneksi Gitea nyata, responsif/aksesibilitas) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
 
 ---
 
