@@ -139,26 +139,179 @@ Ada dua lapis peran:
 
 ## Integrasi Gitea
 
-Tambahkan ke `.env`:
+Integrasi Gitea di Sprintly mencakup:
+- **Login/registrasi via Gitea OAuth 2.0** (tombol “Masuk dengan Gitea” / “Daftar dengan Gitea”).
+- **Akun Gitea bersama (Superadmin)** untuk membaca organisasi & repo, menyinkronkan repo menjadi workspace, dan membunyikan gate review.
+- **Webhook Gitea** (HMAC SHA-256) untuk auto-import issue `opened` → card **To Do** serta riwayat push/commit.
+- **Gate review** di status `Review / Testing` berdasarkan commit status CI dan review PR.
 
-```dotenv
-GITEA_BASE_URL=https://gitea.example.com
-GITEA_OAUTH_CLIENT_ID=
-GITEA_OAUTH_CLIENT_SECRET=
-GITEA_OAUTH_REDIRECT_URI=http://127.0.0.1:8000/api/gitea/callback
-GITEA_WEBHOOK_SECRET=
-PAT_ENCRYPTION_KEY=
-BACKEND_URL=http://127.0.0.1:8000
-FRONTEND_URL=http://127.0.0.1:8000
-```
+### Prasyarat
+1. Server Gitea dapat diakses dari **browser** dan dari **container/back-end Sprintly** (mis. `https://gitea.agsatu.net`).
+2. Akun Gitea yang dipakai sebagai akun bersama Superadmin adalah **anggota/owner** organisasi yang akan disinkronkan, punya akses baca repo, dan idealnya **admin repo** agar webhook dapat dibuat otomatis.
+3. Repo berada di **organisasi Gitea** (bukan repo pribadi) karena sinkronisasi mengambil repo per organisasi.
 
-`PAT_ENCRYPTION_KEY` = 32 byte hex (64 karakter):
+### 1. Buat OAuth2 Application di Gitea
+1. Login ke Gitea (akun yang akan Anda pakai, mis. akun bot/organisasi).
+2. Buka **avatar → Settings → Applications → OAuth2 Applications → Create New OAuth2 Application**.
+   - Di sebagian versi Gitea menunya bernama **Manage OAuth2 Applications**.
+3. Isi:
+   - **Application Name**: `Sprintly`
+   - **Redirect URI**: `<APP_URL>/api/gitea/callback`
+     - Lokal: `http://127.0.0.1:8000/api/gitea/callback`
+     - Produksi: `https://<domain-sprintly>/api/gitea/callback`
+4. Klik **Create** lalu catat **Client ID** dan **Client Secret** (secret hanya tampil sekali).
 
+> Penting: callback OAuth adalah endpoint API `/api/gitea/callback` (bukan halaman frontend `/auth/gitea/callback`). Halaman frontend `/auth/gitea/callback` hanya tujuan redirect setelah token diterbitkan.
+
+### 2. Siapkan dua secret
 ```bash
+# PAT_ENCRYPTION_KEY: 64 karakter hex (32 byte)
+php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+
+# GITEA_WEBHOOK_SECRET: 64 karakter hex (random)
 php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
 
-Daftarkan callback OAuth di Gitea. **Untuk gate review berfungsi**, repo Gitea harus punya **CI yang mempublikasikan commit status** ke commit PR dan **reviewer pada PR**. Tanpa itu, gate akan "menunggu" (perilaku benar, bukan bug).
+- `PAT_ENCRYPTION_KEY` dipakai `PatCipher` untuk enkripsi token Gitea pengguna. Format **wajib 64 karakter hex**; simpan permanen — jika diganti, token tersimpan tidak bisa didekripsi dan pengguna harus menghubungkan ulang.
+- `GITEA_WEBHOOK_SECRET` harus **sama persis** dengan secret webhook di pengaturan repo Gitea. Jika kosong, verifikasi signature HMAC dilewati — **jangan kosongkan di produksi**.
+
+### 3. Isi `.env`
+Gunakan nilai yang sesuai untuk lokal atau produksi:
+
+| Variabel | Lokal | Produksi | Keterangan |
+| --- | --- | --- | --- |
+| `APP_URL` | `http://127.0.0.1:8000` | `https://sprintly.domainanda.id` | URL publik aplikasi. |
+| `BACKEND_URL` | `http://127.0.0.1:8000` | `https://sprintly.domainanda.id` | Basis URL target webhook `<BACKEND_URL>/api/gitea/webhook` dan avatar absolut. Harus bisa dijangkau server Gitea. |
+| `FRONTEND_URL` | `http://127.0.0.1:8000` | `https://sprintly.domainanda.id` | Basis redirect OAuth ke `/auth/gitea/callback` dan CORS allowlist. |
+| `GITEA_BASE_URL` | `https://gitea.agsatu.net` | `https://gitea.agsatu.net` | URL Gitea tanpa trailing slash. Harus bisa dijangkau dari container Sprintly. |
+| `GITEA_OAUTH_CLIENT_ID` | dari langkah 1 | dari langkah 1 | Client ID OAuth2 Gitea. |
+| `GITEA_OAUTH_CLIENT_SECRET` | dari langkah 1 | dari langkah 1 | Client Secret OAuth2 Gitea. |
+| `GITEA_OAUTH_REDIRECT_URI` | `http://127.0.0.1:8000/api/gitea/callback` | `https://sprintly.domainanda.id/api/gitea/callback` | Harus **sama persis** dengan Redirect URI di Gitea. |
+| `GITEA_WEBHOOK_SECRET` | hasil langkah 2 | hasil langkah 2 | Secret HMAC webhook; harus sama dengan secret di Gitea. |
+| `PAT_ENCRYPTION_KEY` | hasil langkah 2 | hasil langkah 2 | 64 karakter hex, wajib diisi. |
+| `APP_KEY` | `base64:...` | `base64:...` | Wajib ada (dipakai juga untuk enkripsi credential OAuth di database). |
+
+Contoh blok `.env` lokal:
+```dotenv
+APP_URL=http://127.0.0.1:8000
+BACKEND_URL=http://127.0.0.1:8000
+FRONTEND_URL=http://127.0.0.1:8000
+
+GITEA_BASE_URL=https://gitea.agsatu.net
+GITEA_OAUTH_CLIENT_ID=xxxxxxxxxxxxxxxx
+GITEA_OAUTH_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+GITEA_OAUTH_REDIRECT_URI=http://127.0.0.1:8000/api/gitea/callback
+GITEA_WEBHOOK_SECRET=0123456789abcdef...64_karakter_hex
+PAT_ENCRYPTION_KEY=fedcba9876...64_karakter_hex
+```
+
+Contoh blok `.env` produksi (Dokploy/Docker):
+```dotenv
+APP_URL=https://sprintly.domainanda.id
+BACKEND_URL=https://sprintly.domainanda.id
+FRONTEND_URL=https://sprintly.domainanda.id
+
+GITEA_BASE_URL=https://gitea.agsatu.net
+GITEA_OAUTH_CLIENT_ID=xxxxxxxxxxxxxxxx
+GITEA_OAUTH_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+GITEA_OAUTH_REDIRECT_URI=https://sprintly.domainanda.id/api/gitea/callback
+GITEA_WEBHOOK_SECRET=0123456789abcdef...64_karakter_hex
+PAT_ENCRYPTION_KEY=fedcba9876...64_karakter_hex
+
+# Jangan pakai CACHE_STORE=array: state OAuth disimpan di cache dan harus bertahan antar-request
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+```
+
+Catatan produksi:
+- Di dalam container Docker, **jangan** pakai `http://127.0.0.1:8000` untuk `BACKEND_URL`/`FRONTEND_URL`/`GITEA_BASE_URL` bila Gitea dan web berada di host/container berbeda — gunakan domain publik yang bisa dijangkau keduanya (atau nama service Docker bila internal). `127.0.0.1` di dalam container menunjuk container itu sendiri.
+- `GITEA_OAUTH_REDIRECT_URI` harus memakai domain publik HTTPS di produksi dan terdaftar di OAuth app Gitea.
+- Setelah mengubah `.env`: jalankan `php artisan config:clear` (atau redeploy container; jika `OPTIMIZE=true`, konfigurasi di-cache ulang saat start).
+
+Verifikasi konfigurasi terbaca:
+```bash
+php artisan config:clear
+php artisan tinker --execute 'dump(config("taskmanager.gitea.base_url"), config("taskmanager.gitea.oauth.redirect_uri"), config("taskmanager.backend_url"), config("taskmanager.frontend_url"));'
+```
+Pastikan juga dari container web Gitea bisa dijangkau:
+```bash
+curl -fsS https://gitea.agsatu.net/api/v1/version
+```
+
+### 4. Hubungkan akun Gitea (Superadmin) & pilih organisasi
+1. Login ke Sprintly sebagai **Superadmin**.
+2. Buka **Settings** (`/superadmin/settings`) → kartu **Akun Gitea organisasi** → klik **Hubungkan akun Gitea**.
+3. Setujui otorisasi di Gitea dengan akun yang punya akses ke organisasi/repo. Setelah kembali, status harus **Terhubung** dan menampilkan username `@...`.
+4. Di kartu **Organisasi & repository Gitea**, pilih organisasi yang repo-nya ingin disinkronkan lalu **Simpan organisasi**.
+5. Buka halaman **Workspace** (mis. `/superadmin/workspace` atau `/admin/workspace`). Halaman ini otomatis memanggil `POST /api/workspaces/sync-gitea` saat dimuat (idempoten; tidak ada tombol terpisah). Sinkronisasi juga bisa dipicu manual dengan memanggil endpoint `POST /api/workspaces/sync-gitea` sebagai Admin/Superadmin. Hasilnya: **1 repo = 1 workspace**, board default `Sprint 1 - <nama repo>` dengan 4 status tetap (`To Do`, `In Progress`, `Review / Testing`, `Done`).
+
+Catatan:
+- Sinkronisasi bersifat idempoten; repo yang sudah punya workspace akan diperbarui, bukan diduplikasi.
+- Workspace yang repo-nya hilang akan di-*prune* hanya bila **semua** organisasi berhasil dibaca — bila API Gitea gagal, penghapusan dibatalkan (data aman).
+- Jika akun bersama belum terhubung atau organisasi belum dipilih, `POST /api/workspaces/sync-gitea` mengembalikan hasil kosong (`0` workspace) tanpa error.
+
+### 5. Webhook Gitea (auto & manual)
+Saat repo dihubungkan/disinkronkan, Sprintly mencoba mendaftarkan webhook otomatis ke:
+```
+<BACKEND_URL>/api/gitea/webhook
+```
+Dengan konfigurasi: method `POST`, content type `application/json`, secret `GITEA_WEBHOOK_SECRET`, event `issues`, `issue_comment`, `pull_request`, `push`.
+
+Webhook otomatis hanya berhasil bila akun Gitea bersama punya **izin admin repo**. Jika tidak, daftarkan manual:
+1. Buka repo di Gitea → **Settings → Webhooks → Add Webhook → Gitea**.
+2. Isi:
+   - **Target URL**: `<BACKEND_URL>/api/gitea/webhook` (contoh `https://sprintly.domainanda.id/api/gitea/webhook`, tanpa garis miring di akhir)
+   - **HTTP Method**: `POST`
+   - **POST Content Type**: `application/json`
+   - **Secret**: sama dengan `GITEA_WEBHOOK_SECRET` di `.env`
+   - **Trigger On**: Issues, Issue Comments, Pull Requests, Push (minimal **Issues** dan **Push** untuk auto-import & riwayat commit)
+   - Centang **Active**.
+3. Uji dengan **Test Delivery** di halaman webhook Gitea, lalu buat issue baru di repo. Issue dengan event `opened` harus otomatis muncul sebagai card di status **To Do** (duplikat dicegah lewat tabel `gitea_links`). Push harus muncul di aktivitas/riwayat commit dan notifikasi terkait.
+
+Catatan keamanan:
+- Verifikasi signature memakai header `X-Gitea-Signature` atau `X-Hub-Signature-256` (HMAC SHA-256 dari body mentah). Signature hanya dicek bila `GITEA_WEBHOOK_SECRET` diisi **dan** webhook Gitea juga diberi secret yang sama. Tanpa keduanya, webhook bisa dipalsukan.
+- Endpoint `/api/gitea/webhook` harus bisa dijangkau dari server Gitea (domain publik, HTTPS, firewall/port benar).
+
+### 6. Login/registrasi pengguna via Gitea
+- Di halaman **Login** tersedia tombol **Masuk dengan Gitea**; di **Daftar** tersedia **Daftar dengan Gitea** (akun baru dibuat dari profil Gitea).
+- Alur OAuth memakai callback `GITEA_OAUTH_REDIRECT_URI` → setelah sukses diarahkan ke `<FRONTEND_URL>/auth/gitea/callback?token=...`.
+- Akun Gitea tanpa password harus masuk lewat tombol Gitea; login email/password tetap bisa dipakai bila `ALLOW_PASSWORD_LOGIN=true`.
+
+### 7. Agar gate review `Review / Testing` berfungsi
+Gate review membutuhkan data dari Gitea:
+1. Repo memiliki **CI** yang mempublikasikan **commit status** pada commit PR (mis. Gitea Actions/Drone/CI lain yang memanggil API status Gitea).
+2. PR memiliki minimal **satu reviewer** dan status review (`APPROVED` / `REQUEST_CHANGES`).
+3. Scheduler berjalan: `app:sync-review-states` dijadwalkan tiap 5 menit (`php artisan schedule:work` / cron `php artisan schedule:run`). Bisa dijalankan manual:
+   ```bash
+   php artisan app:sync-review-states
+   ```
+4. Aturan kartu: check CI sukses/warning + semua reviewer menyetujui, **atau** semua assignee Sprintly setuju tanpa kegagalan CI → boleh `Done`; ada check gagal/perubahan diminta/assignee menolak → kembali `In Progress`; menunggu → tetap `Review / Testing`.
+5. Bila **tidak ada data Gitea sama sekali** (repo belum tersambung data CI/PR), perpindahan manual ke `Done` dapat dilakukan dan dicatat sebagai **bypass**; Owner/Admin juga bisa melakukan **override** dengan alasan minimal 5 karakter.
+
+### 8. Verifikasi end-to-end
+- [ ] `curl -fsS https://gitea.agsatu.net/api/v1/version` dari container web berhasil.
+- [ ] Tombol **Masuk dengan Gitea** mengarah ke Gitea lalu kembali ke Sprintly tanpa error `redirect_uri`.
+- [ ] Superadmin Settings menampilkan **Terhubung** `@username` dan daftar organisasi muncul.
+- [ ] Organisasi tersimpan, sinkronisasi menghasilkan workspace + board `Sprint 1 - <repo>` + 4 status.
+- [ ] Repo Gitea memiliki webhook aktif dengan secret yang sama; test delivery 2xx.
+- [ ] Issue baru (`opened`) → card **To Do**; push → riwayat commit/aktivitas.
+- [ ] Card di `Review / Testing` mengikuti hasil CI + review (setelah `app:sync-review-states`).
+
+### 9. Troubleshooting
+| Gejala | Penyebab & solusi |
+| --- | --- |
+| `Login Gitea belum dikonfigurasi di server (...)` | `GITEA_OAUTH_CLIENT_ID`, `CLIENT_SECRET`, atau `REDIRECT_URI` kosong / belum terbaca. Isi `.env`, lalu `php artisan config:clear` / redeploy. |
+| Gitea menolak `redirect_uri` / halaman error OAuth | `GITEA_OAUTH_REDIRECT_URI` tidak sama persis dengan Redirect URI di OAuth app Gitea (skema, domain, port, path `/api/gitea/callback`). |
+| `State OAuth tidak valid atau sudah kedaluwarsa` | State disimpan 5 menit di cache; pastikan `CACHE_STORE` persisten (database/redis), bukan `array`; ulangi login. |
+| `PAT_ENCRYPTION_KEY must be ... bytes hex` | Key bukan 64 karakter hex. Generate ulang dengan perintah langkah 2, isi tanpa spasi/kutip, lalu clear config. |
+| `Akun Gitea Superadmin belum terhubung` | Hubungkan akun lewat Settings → Akun Gitea organisasi sebelum menyimpan organisasi/sync. |
+| Daftar organisasi kosong | Akun Gitea bersama bukan anggota/owner organisasi atau token tidak punya izin baca organisasi. Tambahkan akun ke organisasi Gitea lalu connect ulang. |
+| Webhook 401 `Invalid webhook signature` | Secret di `.env` (`GITEA_WEBHOOK_SECRET`) beda dengan secret di webhook Gitea, atau signature tidak dikirim. Samakan nilai keduanya (dan biarkan secret terisi di produksi). |
+| Webhook tidak pernah masuk / timeout | Gitea tidak bisa menjangkau `BACKEND_URL` (masih `localhost`/`127.0.0.1` di container, firewall, HTTP bukan HTTPS, atau domain salah). Pastikan `<BACKEND_URL>/api/health` (mis. `https://sprintly.domainanda.id/api/health`) bisa diakses dari jaringan Gitea. |
+| Webhook otomatis tidak dibuat saat connect repo | Akun bersama bukan admin repo (tidak boleh membuat hook lewat API). Beri izin admin repo atau buat webhook manual (langkah 5). |
+| Issue tidak menjadi card To Do | Event webhook harus `opened`; webhook harus aktif dengan event Issues; workspace untuk repo tersebut harus sudah ada (jalankan sync); cek `storage/logs/laravel.log`. |
+| Workspace hilang setelah sinkronisasi | Prune hanya berjalan jika semua organisasi terbaca; periksa apakah repo memang dihapus/dipindahkan dari organisasi atau organisasi belum dipilih di Settings. |
+| Container produksi gagal konek Gitea / `SQLiteDatabaseDoesNotExistException` | `GITEA_BASE_URL`/`DB_*` belum terbaca. Isi env yang benar di service web (bukan hanya di Docker Compose build), lalu redeploy; jangan pakai `127.0.0.1` dari dalam container. |
 
 ---
 
@@ -325,6 +478,7 @@ Catatan:
   php -r 'echo "APP_KEY=base64:", base64_encode(random_bytes(32)), PHP_EOL;'
   php -r 'echo "PAT_ENCRYPTION_KEY=", bin2hex(random_bytes(32)), PHP_EOL;'
   ```
+- Jika log container menampilkan `SQLiteDatabaseDoesNotExistException` untuk `/app/database/database.sqlite`, berarti env database belum terbaca sehingga Laravel memakai koneksi SQLite default. Pastikan `DB_CONNECTION=pgsql` beserta `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` sudah terisi di service web Dokploy, lalu redeploy dan cek `https://<domain>/api/health`.
 
 ### 4. Volume, domain, dan deploy
 
@@ -408,7 +562,7 @@ npx playwright install chromium   # sekali, jika browser belum tersedia
 npm run test:e2e         # Playwright E2E (21 tes)
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 145 lulus, Vitest 22 lulus, Playwright E2E 21 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 146 lulus, Vitest 22 lulus, Playwright E2E 21 lulus**, `tsc` bersih, `build` sukses.
 
 E2E mencakup landing page, autentikasi, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (panel platform & email uji SMTP superadmin, logout member), timer via UI (Mulai Timer di halaman card → widget sidebar → hentikan, tambah/hapus entry manual), filter board (judul/prioritas/label/assignee/tenggat), avatar & nama pembuat/pengerja card, filter workspace (Organisasi/Tahun/Bulan), tampilan mobile (menu navigasi), serta akses per peran (member vs admin).
 
@@ -458,7 +612,7 @@ Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh aks
 - [ ] **Backup** database + `public/uploads` + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
 - [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
 - [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check eksternal ke `/api/health`.
-- [x] **Tes otomatis** — Pest 145/145, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
+- [x] **Tes otomatis** — Pest 146/146, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
 - [ ] Perluas cakupan E2E (koneksi Gitea nyata, audit aksesibilitas) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
 
 ---
