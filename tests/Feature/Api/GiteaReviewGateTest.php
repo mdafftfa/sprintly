@@ -284,3 +284,82 @@ it('allows manual Done for cards without Gitea links', function () {
 
     expect($card->refresh()->status_id)->toBe($statuses['Done']->id);
 });
+
+it('syncs the review state when a review card detail is opened', function () {
+    ['card' => $card, 'owner' => $owner] = makeReviewBoard();
+
+    fakePullRequest(
+        [['context' => 'ci', 'status' => 'pending', 'updated_at' => '2026-12-14T10:00:00Z']],
+        [],
+    );
+
+    $this->withToken(Jwt::sign($owner))
+        ->getJson("/api/cards/{$card->id}")
+        ->assertOk();
+
+    expect(CardReviewState::query()->where('card_id', $card->id)->exists())->toBeTrue();
+    Http::assertSentCount(3); // PR, commit statuses, reviews
+});
+
+it('does not call Gitea again when the detail is reopened within the cooldown', function () {
+    ['card' => $card, 'owner' => $owner] = makeReviewBoard();
+
+    fakePullRequest(
+        [['context' => 'ci', 'status' => 'pending', 'updated_at' => '2026-12-14T10:00:00Z']],
+        [],
+    );
+
+    $token = Jwt::sign($owner);
+
+    $this->withToken($token)->getJson("/api/cards/{$card->id}")->assertOk();
+    $this->withToken($token)->getJson("/api/cards/{$card->id}")->assertOk();
+
+    Http::assertSentCount(3);
+});
+
+it('does not call Gitea when opening a card that is not in review', function () {
+    ['card' => $card, 'statuses' => $statuses, 'owner' => $owner] = makeReviewBoard();
+    $card->update(['status_id' => $statuses['In Progress']->id]);
+
+    $this->withToken(Jwt::sign($owner))
+        ->getJson("/api/cards/{$card->id}")
+        ->assertOk();
+
+    Http::assertNothingSent();
+});
+
+it('does not call Gitea when opening a review card without Gitea links', function () {
+    ['card' => $card, 'owner' => $owner] = makeReviewBoard();
+    GiteaLink::query()->where('card_id', $card->id)->delete();
+
+    $this->withToken(Jwt::sign($owner))
+        ->getJson("/api/cards/{$card->id}")
+        ->assertOk();
+
+    Http::assertNothingSent();
+});
+
+it('resyncs when the stored review state is older than the cooldown', function () {
+    ['card' => $card, 'owner' => $owner] = makeReviewBoard();
+
+    CardReviewState::query()->create([
+        'card_id' => $card->id,
+        'verdict' => 'pending',
+        'checks_state' => 'pending',
+        'reviews_state' => 'missing',
+        'approvals' => 0,
+        'change_requests' => 0,
+        'checked_at' => now()->subMinutes(5),
+    ]);
+
+    fakePullRequest(
+        [['context' => 'ci', 'status' => 'success', 'updated_at' => '2026-12-14T10:00:00Z']],
+        [['user' => ['login' => 'rev-a'], 'state' => 'APPROVED', 'submitted_at' => '2026-12-14T10:01:00Z']],
+    );
+
+    $this->withToken(Jwt::sign($owner))
+        ->getJson("/api/cards/{$card->id}")
+        ->assertOk();
+
+    Http::assertSentCount(3);
+});

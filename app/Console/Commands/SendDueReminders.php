@@ -29,6 +29,7 @@ class SendDueReminders extends Command
             ->whereNull('archived_at')
             ->where('is_done', false)
             ->whereNotNull('due_date')
+            ->whereDate('due_date', '<=', $today)
             ->whereHas('status.board', fn (Builder $query): Builder => $query->whereNull('archived_at'))
             ->with([
                 'status.board:id,title',

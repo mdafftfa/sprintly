@@ -11,6 +11,9 @@ use App\Models\GiteaLink;
 use App\Models\User;
 use App\Services\Gitea\GiteaClient;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Gate review berbasis Gitea.
@@ -45,6 +48,65 @@ class GiteaReviewService
     public function isLinkedToGitea(Card $card): bool
     {
         return GiteaLink::query()->where('card_id', $card->id)->exists();
+    }
+
+    public function isInReview(Card $card): bool
+    {
+        $card->loadMissing('status:id,title');
+
+        return in_array(mb_strtolower((string) $card->status->title), self::REVIEW_STATUS_TITLES, true);
+    }
+
+    /**
+     * Sinkronisasi malas (lazy) saat detail card dibuka.
+     *
+     * Hanya berjalan untuk card Review / Testing yang tertaut Gitea, dan hanya
+     * bila hasil sinkron terakhir sudah lebih tua dari jendela cooldown. Kunci
+     * percobaan mencegah Gitea dipanggil berulang saat halaman di-refresh atau
+     * saat Gitea sedang error. Kegagalan tidak pernah menggagalkan detail card.
+     */
+    public function syncCardIfStale(Card $card, int $cooldownSeconds = 60): ?CardReviewState
+    {
+        if (! $this->isInReview($card)) {
+            return null;
+        }
+
+        if (! $this->isLinkedToGitea($card)) {
+            return null;
+        }
+
+        $state = $this->stateFor($card);
+
+        if ($state?->checked_at?->gt(now()->subSeconds($cooldownSeconds))) {
+            return $state;
+        }
+
+        $attemptKey = 'gitea-review-sync-attempt:'.$card->id;
+
+        if (Cache::has($attemptKey)) {
+            return $state;
+        }
+
+        $lockKey = 'gitea-review-sync-lock:'.$card->id;
+
+        if (! Cache::add($lockKey, true, 10)) {
+            return $state;
+        }
+
+        try {
+            Cache::put($attemptKey, true, $cooldownSeconds);
+
+            return $this->syncCard($card);
+        } catch (Throwable $exception) {
+            Log::warning('Gagal sinkronisasi review Gitea saat membuka detail card', [
+                'card_id' => $card->id,
+                'message' => $exception->getMessage(),
+            ]);
+
+            return $state;
+        } finally {
+            Cache::forget($lockKey);
+        }
     }
 
     /**
@@ -288,7 +350,7 @@ class GiteaReviewService
         if ($state === null) {
             try {
                 $state = $this->syncCard($card);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 $state = null;
             }
 

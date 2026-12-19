@@ -10,7 +10,7 @@
 | Status Dokumen | Baseline (v1.1) — disusun dari kondisi kode saat ini |
 | Terakhir diperbarui | 2026-12-16 |
 | Basis kode | Laravel 13.46 (PHP 8.5) + Inertia v3 + React (TypeScript) + Tailwind v4 + PostgreSQL |
-| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **145/145**) · Vitest **22/22** · Playwright E2E **21/21** · `tsc --noEmit` bersih · `npm run build` sukses |
+| Kualitas saat ini | `composer test` hijau (Pint + **PHPStan 0 error** + Pest **157/157**) · Vitest **22/22** · Playwright E2E **21/21** · `tsc --noEmit` bersih · `npm run build` sukses |
 
 ---
 
@@ -201,7 +201,7 @@ Setiap board baru otomatis punya **4 status tetap**: `To Do`, `In Progress`, `Re
 - Menghapus card dari halaman card → toast informatif + **kembali ke board**; card tersedia di Arsip untuk dipulihkan (bukan hilang permanen). Tombol **Kembali** di halaman card juga menuju board.
 - Hapus permanen **card** dibatasi owner/admin workspace (`requireAdmin`); member tetap bisa memulihkan card. Tombol hapus permanen disembunyikan di UI untuk member.
 - **Mengarsipkan card** (tombol Hapus di halaman card) juga hanya owner/admin workspace; assignee/member hanya mengajukan perubahan status (Mulai / Ajukan Review / dst.), tidak dapat menghapus.
-- **Retensi (OQ-07 final):** arsip lebih lama dari `ARCHIVE_RETENTION_DAYS` (default **90 hari**) dihapus permanen otomatis oleh `app:prune-archives` — jadwal harian 03:30; opsi `--days=` dan `--dry-run`.
+- **Retensi (OQ-07 final):** arsip lebih lama dari `ARCHIVE_RETENTION_DAYS` (default **90 hari**) dihapus permanen otomatis oleh `app:prune-archives` — jadwal **hari terakhir setiap bulan pukul 02:00**; opsi `--days=` dan `--dry-run`.
 - **Bersih-bersih card tanpa pembuat:** `app:remove-cards-without-creator` (default **arsip**, `--permanent` untuk hapus, `--board=` untuk satu board, `--include-gitea` bila card impor ikut; default card Gitea **dikecualikan**).
 
 ### 7.5 Time Tracking
@@ -219,7 +219,7 @@ Setiap board baru otomatis punya **4 status tetap**: `To Do`, `In Progress`, `Re
 - **Menunggu:** check `pending`/belum ada hasil, atau belum ada approval → card tetap di `Review / Testing`.
 - **Adaptif (OQ-09 final):** bila **tidak ada data Gitea sama sekali** — belum pernah tersinkron/di luar jangkauan, tidak ada PR, atau PR tanpa status CI & review — card **boleh dipindah ke Done manual** dan dicatat sebagai bypass (`activity_log.review_bypass`, alasan `no_gitea_data`/`sync_failed`).
 - **Override owner/admin:** tombol "Paksa ke Done (override)" di panel card (owner/admin workspace) mewajibkan **alasan ≥5 karakter**, mencatat `activity_log.review_override` (alasan + verdict + checks/reviews state). UI menampilkan tombol hanya untuk owner/admin.
-- Hasil disimpan di `card_review_states` (verdict, ringkasan check/review, `checked_at`); sinkron otomatis tiap **5 menit** (`app:sync-review-states`) atau manual dari panel card ("Cek ulang Gitea").
+- Hasil disimpan di `card_review_states` (verdict, ringkasan check/review, `checked_at`); ditarik **saat detail card `Review / Testing` dibuka** (cooldown 60 detik, tanpa polling periodik) atau manual dari panel card ("Cek ulang Gitea").
 - Card **tanpa** tautan Gitea tetap bisa dipindah ke Done secara manual setelah semua assignee setuju (§7.8).
 
 ### 7.8 Persetujuan Assignee (Review / Testing)
@@ -308,9 +308,9 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 - [ ] Set variabel Gitea: `GITEA_BASE_URL`, `GITEA_OAUTH_CLIENT_ID`, `GITEA_OAUTH_CLIENT_SECRET`, `GITEA_OAUTH_REDIRECT_URI`, `GITEA_WEBHOOK_SECRET`, `PAT_ENCRYPTION_KEY`, `JWT_SECRET`.
 - [x] **`.env.example`** dilengkapi key Sprintly/Gitea/JWT/PAT/registrasi.
 - [ ] Jalankan **queue worker** (`php artisan queue:work`, `QUEUE_CONNECTION=database`) via supervisor.
-- [x] **Command reminder tenggat** tersedia: `app:send-due-reminders` + jadwal harian 08:00 (`routes/console.php`).
-- [x] **Prune arsip otomatis** — `app:prune-archives` (retensi `ARCHIVE_RETENTION_DAYS`, default 90 hari) + jadwal harian 03:30; diuji di `tests/Feature/Console/PruneArchivesTest.php`.
-- [x] **Sync gate review Gitea** — `app:sync-review-states` tiap 5 menit (CI/commit status + review PR), plus tombol manual di halaman card.
+- [x] **Command reminder tenggat** tersedia: `app:send-due-reminders` + jadwal harian 01:00 (`routes/console.php`).
+- [x] **Prune arsip otomatis** — `app:prune-archives` (retensi `ARCHIVE_RETENTION_DAYS`, default 90 hari) + jadwal hari terakhir setiap bulan 02:00; diuji di `tests/Feature/Console/PruneArchivesTest.php`.
+- [x] **Sync gate review Gitea** — ditarik saat detail card `Review / Testing` dibuka (`GiteaReviewService::syncCardIfStale`, cooldown 60 detik), plus tombol manual di halaman card; tanpa jadwal periodik.
 - [ ] **Aktifkan CI & review di repo Gitea:** CI harus mempublikasikan commit status ke commit PR, dan PR memiliki reviewer (tanpa ini gate akan menunggu).
 - [ ] Jalankan **scheduler** di server (`php artisan schedule:work` / cron `* * * * * php artisan schedule:run`).
 - [ ] Konfigurasi **Gmail SMTP** (`MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_SCHEME=smtp`, `MAIL_USERNAME`, `MAIL_PASSWORD` = App Password, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`) untuk verifikasi email & reset password. Uji via `php artisan app:test-mail` atau **Settings → Email (SMTP)** (superadmin).
@@ -328,16 +328,16 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 
 ### P0 — Blocker Go-Live
 1. **Konfigurasi produksi** (env, HTTPS, SMTP, queue, scheduler) — Bagian 12.
-2. ✅ **Reminder tenggat otomatis** — `app:send-due-reminders` (`app/Console/Commands/SendDueReminders.php`), jadwal harian 08:00 di `routes/console.php`, dedupe per user/card/hari; diuji di `tests/Feature/Console/SendDueRemindersTest.php`.
+2. ✅ **Reminder tenggat otomatis** — `app:send-due-reminders` (`app/Console/Commands/SendDueReminders.php`), jadwal harian 01:00 di `routes/console.php`, dedupe per user/card/hari; diuji di `tests/Feature/Console/SendDueRemindersTest.php`.
 3. ✅ **`.env.example`** dilengkapi key `GITEA_*`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`, `BACKEND_URL`, `FRONTEND_URL`, `ALLOW_REGISTRATION`, `ALLOW_PASSWORD_LOGIN`.
-4. ✅ **Gate review Gitea** — card di Review / Testing kembali ke In Progress bila check CI gagal/error atau reviewer minta perubahan; naik ke Done hanya bila semua check sukses & semua reviewer menyetujui; sinkron tiap 5 menit + tombol manual; manual Done diblok 422 (§7.7, `GiteaReviewGateTest`).
+4. ✅ **Gate review Gitea** — card di Review / Testing kembali ke In Progress bila check CI gagal/error atau reviewer minta perubahan; naik ke Done hanya bila semua check sukses & semua reviewer menyetujui; ditarik saat detail card dibuka (cooldown 60 detik) + tombol manual; manual Done diblok 422 (§7.7, `GiteaReviewGateTest`).
 
 ### P1 — Penting (stabilisasi operasional)
 5. ✅ **PHPStan bersih (0 error)** — `composer test` kini hijau. Perbaikan: anotasi `@property`/generik relasi di seluruh model, tipe hasil list Gitea, Resource bertipe benar, FormRequest `payload()` bertipe, Middleware `whereKey()->first()`, dan pengetatan null-safety.
 6. ✅ **Endpoint import manual Gitea dihapus** (`/api/gitea/boards/{id}/import`, `importable-issues`) — issue kini hanya masuk otomatis lewat webhook.
 7. ✅ **Undangan member (legacy) dihapus total** — endpoint, service, komponen, dan tipe FE dihapus; tabel `workspace_members` tetap untuk peran/assignee.
 8. ✅ **E2E (Playwright)** — landing page, error login, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee (member + admin → Done), notifikasi (komentar → tandai dibaca), arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (platform + email uji SMTP superadmin, logout member), pelacakan waktu via UI (Mulai Timer → widget sidebar → hentikan, tambah/hapus entry manual), filter board (judul/prioritas/label/assignee/tenggat), avatar & nama pembuat/pengerja card, filter workspace (Organisasi/Tahun/Bulan), tampilan mobile, serta akses per peran (member vs admin) di `tests/e2e/`.
-9. 🟡 **Monitoring** — ✅ `/api/health` (cek DB/cache/storage/queue, 200/503) + log request lambat (`LogSlowRequests`, `SLOW_REQUEST_MS`). ⏳ Error tracker (Sentry/Flare) & uptime eksternal butuh dependency/akun.
+9. 🟡 **Monitoring** — ✅ `/api/health` (cek DB/cache/storage/queue, 200/503) + log request lambat (`LogSlowRequests`, `SLOW_REQUEST_MS`). ✅ **Laravel Pulse** di `/pulse` (khusus Superadmin via HTTP Basic Auth; request/latensi, slow query, exception, cache, queue, metrik server). ⏳ Error tracker (Sentry/Flare) & uptime eksternal butuh dependency/akun.
 10. ✅ **Kebijakan akses workspace — diputuskan final: terbuka** (OQ-01, pemakaian internal AGSATU). Pembatasan per klien/tim dipindah ke P2.
 11. ✅ **Audit trail UI** — halaman `/audit-log` (filter workspace/aksi/tanggal, paginasi 25) + `GET /api/audit-log`; diuji di `tests/Feature/Api/AuditLogTest.php`.
 
@@ -398,7 +398,7 @@ Status saat ini: **kode & data konsisten**, tetapi butuh langkah ops berikut seb
 
 Sistem boleh disebut **siap dipakai** bila:
 - [ ] Semua **P0** selesai (sisa: env produksi, SMTP, queue/scheduler di server, backup).
-- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 145/145.
+- [x] `composer test` hijau — Pint + PHPStan 0 error + Pest 157/157.
 - [x] Tes frontend (Vitest 22/22) dan E2E Playwright (21/21) hijau.
 - [x] `phpstan analyse` hijau (tanpa baseline) dan `npm run build` terverifikasi lokal.
 - [ ] Build asset terpasang di server.
@@ -465,7 +465,7 @@ Sistem boleh disebut **siap dipakai** bila:
 | FR-22 | Akses | Workspace terbuka untuk semua user login (non-anggota = `admin`) — **final, OQ-01**. | P0 |
 | FR-23 | Pengguna | Superadmin kelola pengguna: buat akun, ubah role, nonaktifkan (token lama ditolak), reset password; jaga minimal 1 superadmin aktif. | P0 |
 | FR-24 | Audit | Halaman `/audit-log` (admin/superadmin): daftar `activity_log` + konteks card/board/workspace, filter workspace/aksi/tanggal, paginasi; member 403. | P1 |
-| FR-25 | Arsip | Retensi arsip 90 hari (`ARCHIVE_RETENTION_DAYS`); `app:prune-archives` harian 03:30 + `--dry-run`. | P1 |
+| FR-25 | Arsip | Retensi arsip 90 hari (`ARCHIVE_RETENTION_DAYS`); `app:prune-archives` hari terakhir setiap bulan 02:00 + `--dry-run`. | P1 |
 | FR-26 | Review | Gate Gitea otomatis: check CI + review PR (PR langsung atau PR yang menyebut issue); gagal → In Progress, lulus → Done; manual Done diblok 422 dengan pengecualian adaptif (tanpa data Gitea) dan override owner/admin beralasan (audit). | P0 |
 
 ---
@@ -599,11 +599,11 @@ Sistem boleh disebut **siap dipakai** bila:
 | OQ-02 | ~~Undangan member (legacy) dihapus total atau diaktifkan kembali?~~ **Diputuskan: dihapus total.** | Fitur kolaborasi | Selesai |
 | OQ-03 | ~~Hapus permanen card: samakan ke `requireAdmin`?~~ **Diputuskan: ya — `requireAdmin`**, UI menyembunyikan tombol untuk member. | Konsistensi hak | Selesai |
 | OQ-04 | ~~Endpoint import manual Gitea: hapus atau pertahankan?~~ **Diputuskan: dihapus.** | Kebersihan kode | Selesai |
-| OQ-05 | ~~Reminder tenggat: jam berapa & berapa kali?~~ **Diputuskan: 1×/hari pukul 08:00 WIB** (sudah berjalan). | UX notifikasi | Selesai |
+| OQ-05 | ~~Reminder tenggat: jam berapa & berapa kali?~~ **Diputuskan: 1×/hari pukul 01:00 WIB** (sudah berjalan). | UX notifikasi | Selesai |
 | OQ-06 | ~~Level PHPStan target: naikkan ke hijau atau turunkan level?~~ **Diputuskan: hijau tanpa baseline (0 error).** | CI/CD | Selesai |
-| OQ-07 | ~~Kebijakan retensi data arsip & backup~~ **Diputuskan: arsip disimpan 90 hari** — `app:prune-archives` harian 03:30; backup server tetap tanggung jawab ops. | Kepatuhan | Selesai |
+| OQ-07 | ~~Kebijakan retensi data arsip & backup~~ **Diputuskan: arsip disimpan 90 hari** — `app:prune-archives` hari terakhir setiap bulan 02:00; backup server tetap tanggung jawab ops. | Kepatuhan | Selesai |
 | OQ-08 | ~~Multi-akun/multi-instance Gitea?~~ **Diputuskan: satu instance** (satu `GITEA_BASE_URL` + satu akun Gitea bersama superadmin). | Arsitektur | Selesai |
-| OQ-09 | Gate Review / Testing: voting manual atau otomatis? **Diputuskan: otomatis dari Gitea** — check CI + review PR; gagal → In Progress, lulus → Done; sinkron tiap 5 menit. | Alur kerja | Selesai |
+| OQ-09 | Gate Review / Testing: voting manual atau otomatis? **Diputuskan: otomatis dari Gitea** — check CI + review PR; gagal → In Progress, lulus → Done; ditarik saat detail card dibuka (cooldown 60 detik). | Alur kerja | Selesai |
 
 > Setiap keputusan final ditulis sebagai baris baru (jangan ubah ID).
 
@@ -741,7 +741,8 @@ SLOW_REQUEST_MS, ARCHIVE_RETENTION_DAYS
 | `Feature/Api/WorkspaceSyncTest.php` | Sync repo→workspace, idempotensi, prune, board default, kegagalan API |
 | `Feature/Api/WorkspaceArchiveCountTest.php` | `_count.archivedBoards/archivedCards` |
 | `Feature/Api/GiteaAutoImportTest.php` | Auto-import issue `opened` → To Do + anti-duplikat, event lain tidak membuat card |
-| `Feature/Api/HealthTest.php` | Health check `/api/health` (DB/cache/storage/queue) |
+| `Feature/Api/HealthTest.php` | Health check `/api/health` (DB/cache/storage/queue), termasuk respons 503 saat DB tidak tersedia |
+| `Feature/PulseAccessTest.php` | Dashboard Pulse: Basic Auth, hanya superadmin, menolak akun nonaktif/password salah, serialisasi cache Pulse (allow-list Laravel 13) |
 | `Feature/Api/SuperAdminUserTest.php` | Manajemen pengguna: buat, ubah role/status, guard self & last superadmin, akun nonaktif ditolak, buat akun menunggu verifikasi email + kirim ulang verifikasi, verify-email |
 | `Feature/Api/SuperAdminMailTest.php` | Status SMTP (log vs smtp), kirim email uji superadmin, 403 non-superadmin, command `app:test-mail` |
 | `Feature/Api/AuditLogTest.php` | Audit trail: 401/403, konteks card+workspace, filter workspace/aksi/tanggal, paginasi |
@@ -753,7 +754,7 @@ SLOW_REQUEST_MS, ARCHIVE_RETENTION_DAYS
 | `Feature/PageRenderTest.php` | Render semua halaman Inertia (login, dashboard per role, workspace, board, card, wiki, settings, notifikasi, audit trail, pengguna, 404) |
 | `Unit/ExampleTest.php` | Placeholder |
 
-**Total saat ini: 145 test Pest (1005 assertion) + 22 test Vitest + 21 test Playwright E2E lulus.**
+**Total saat ini: 157 test Pest (1034 assertion) + 22 test Vitest + 21 test Playwright E2E lulus.**
 
 Suite frontend berada di `tests/frontend/` (Vitest) dan `tests/e2e/` (Playwright).
 

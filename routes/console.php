@@ -8,19 +8,19 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Pengingat tenggat otomatis: sekali sehari pada pagi hari.
+// Pengingat tenggat otomatis: sekali sehari dini hari.
 Schedule::command('app:send-due-reminders')
-    ->dailyAt('08:00')
+    ->dailyAt('01:00')
     ->withoutOverlapping()
     ->runInBackground();
 
-// Prune arsip: board/card yang diarsipkan melewati masa retensi (default 90 hari).
+// Prune arsip: board/card yang diarsipkan melewati masa retensi (default 90 hari),
+// dijalankan sekali pada hari terakhir setiap bulan.
 Schedule::command('app:prune-archives')
-    ->dailyAt('03:30')
+    ->lastDayOfMonth('02:00')
     ->withoutOverlapping()
     ->runInBackground();
 
-// Gate review Gitea: tarik status CI & review PR tiap 5 menit.
-Schedule::command('app:sync-review-states')
-    ->everyFiveMinutes()
-    ->withoutOverlapping();
+// Gate review Gitea TIDAK lagi dijadwalkan periodik. Status CI/review ditarik
+// saat detail card Review / Testing dibuka (GiteaReviewService::syncCardIfStale),
+// sehingga tidak ada polling yang membuang CPU saat aplikasi menganggur.

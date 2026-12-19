@@ -32,7 +32,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Board/card yang diarsipkan lebih lama dari ini dihapus permanen oleh
-    | command app:prune-archives (jadwal harian 03:30). Satuan: hari.
+    | command app:prune-archives (jadwal hari terakhir setiap bulan, 02:00).
+    | Satuan: hari.
     |
     */
 

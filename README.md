@@ -20,6 +20,7 @@ Aplikasi manajemen pekerjaan tim (task manager) untuk CV AGSATU Kediri. Berbasis
 - **Manajemen pengguna** (khusus Superadmin): buat akun (kirim email verifikasi), ubah role, aktif/nonaktif, kirim ulang verifikasi.
 - **Verifikasi email**: saat Superadmin menambah pengguna, pengguna memverifikasi email dan membuat password sendiri lewat tautan email.
 - **Ingat saya (30 hari)** di halaman login; **Lupa password** → reset via email.
+- **Monitoring Laravel Pulse** di `/pulse` (khusus Superadmin, HTTP Basic Auth): request/latensi, slow query, exception, cache, queue, dan metrik server.
 - **Siap deploy**: image Docker multi-stage (FrankenPHP PHP 8.5), healthcheck `/api/health`, CI (Pint, PHPStan, Pest, Vitest, Playwright), dan build/prune image GHCR otomatis.
 
 ## Teknologi
@@ -33,6 +34,7 @@ Aplikasi manajemen pekerjaan tim (task manager) untuk CV AGSATU Kediri. Berbasis
 | Auth | JWT (HS256) + Gitea OAuth 2.0 |
 | Integrasi | Gitea REST API + Webhook (HMAC SHA-256), SMTP Gmail |
 | Testing | Pest, Vitest + React Testing Library, Playwright E2E, PHPStan level 7, Pint |
+| Monitoring | Laravel Pulse 1.12 (dashboard `/pulse`, khusus Superadmin), health check `/api/health` |
 | Deployment | Docker (FrankenPHP + PHP 8.5), GitHub Actions CI, GHCR |
 
 ---
@@ -281,9 +283,9 @@ Catatan keamanan:
 Gate review membutuhkan data dari Gitea:
 1. Repo memiliki **CI** yang mempublikasikan **commit status** pada commit PR (mis. Gitea Actions/Drone/CI lain yang memanggil API status Gitea).
 2. PR memiliki minimal **satu reviewer** dan status review (`APPROVED` / `REQUEST_CHANGES`).
-3. Scheduler berjalan: `app:sync-review-states` dijadwalkan tiap 5 menit (`php artisan schedule:work` / cron `php artisan schedule:run`). Bisa dijalankan manual:
+3. **Tidak ada polling periodik.** Status CI/review ditarik **saat detail card `Review / Testing` dibuka** (dengan cooldown 60 detik agar Gitea tidak dipanggil berulang saat halaman di-refresh). Tombol **Cek ulang Gitea** dan perintah manual tersedia bila perlu:
    ```bash
-   php artisan app:sync-review-states
+   php artisan app:sync-review-states --card=<cardId>
    ```
 4. Aturan kartu: check CI sukses/warning + semua reviewer menyetujui, **atau** semua assignee Sprintly setuju tanpa kegagalan CI → boleh `Done`; ada check gagal/perubahan diminta/assignee menolak → kembali `In Progress`; menunggu → tetap `Review / Testing`.
 5. Bila **tidak ada data Gitea sama sekali** (repo belum tersambung data CI/PR), perpindahan manual ke `Done` dapat dilakukan dan dicatat sebagai **bypass**; Owner/Admin juga bisa melakukan **override** dengan alasan minimal 5 karakter.
@@ -295,7 +297,7 @@ Gate review membutuhkan data dari Gitea:
 - [ ] Organisasi tersimpan, sinkronisasi menghasilkan workspace + board `Sprint 1 - <repo>` + 4 status.
 - [ ] Repo Gitea memiliki webhook aktif dengan secret yang sama; test delivery 2xx.
 - [ ] Issue baru (`opened`) → card **To Do**; push → riwayat commit/aktivitas.
-- [ ] Card di `Review / Testing` mengikuti hasil CI + review (setelah `app:sync-review-states`).
+- [ ] Card di `Review / Testing` mengikuti hasil CI + review saat detail card dibuka (tombol **Cek ulang Gitea** memaksa sinkron manual).
 
 ### 9. Troubleshooting
 | Gejala | Penyebab & solusi |
@@ -356,6 +358,54 @@ php artisan app:test-mail tujuan@example.com   # kirim email uji lewat SMTP
 - Jangan commit `.env`. Bila App Password pernah bocor, revoke di halaman App passwords lalu buat yang baru.
 
 Superadmin juga bisa melihat status SMTP dan mengirim email uji dari **Settings → Email (SMTP)** (`/api/super-admin/mail/status`, `/api/super-admin/mail/test`). Tanpa SMTP, `MAIL_MAILER=log` dipakai (email hanya ditulis ke log).
+
+## Monitoring (Laravel Pulse)
+
+Dashboard monitoring memakai **Laravel Pulse v1.12** di `/pulse`. Data disimpan pada tabel `pulse_*` di database utama (PostgreSQL untuk produksi).
+
+### Akses
+- Dashboard hanya untuk **Superadmin** dengan **HTTP Basic Auth** (email + password akun Superadmin). Ini karena login aplikasi memakai JWT di localStorage, sedangkan Pulse memakai session Laravel.
+- Buka `https://<domain>/pulse`; browser akan meminta username/password → isi **email** dan **password** Superadmin.
+- Akun Superadmin hasil `app:create-superadmin` sudah punya password. Jika akun hanya login lewat Gitea (tanpa password), atur/reset password terlebih dahulu atau gunakan akun superadmin yang memiliki password.
+- Gate `viewPulse` ada di `AppServiceProvider`; ubah di sana bila ingin memberi akses ke role `admin` juga.
+
+### Setup
+1. Jalankan migrasi (sekali):
+   ```bash
+   php artisan migrate
+   ```
+   Di deployment dengan `RUN_MIGRATIONS=true`, tabel `pulse_*` ikut dibuat otomatis saat container start.
+2. Pastikan `.env` berisi:
+   ```dotenv
+   PULSE_ENABLED=true
+   ```
+   Opsional: `PULSE_STORAGE_KEEP=7 days`, `PULSE_SERVER_NAME=<nama-server>`, dan pengaturan sampling/threshold di `config/pulse.php`.
+3. Buka `/pulse` dan login Basic Auth.
+
+> **Laravel 13:** `config/cache.php` sudah memuat allow-list `serializable_classes` (`Illuminate\Support\Collection`, `Carbon\CarbonImmutable`, `stdClass`) karena Pulse menyimpan hasil query kartu di cache. Tanpa allow-list, Livewire dapat menampilkan error _incomplete object_. Jangan set `serializable_classes` kembali ke `false`.
+
+### Card Servers (CPU/RAM/disk)
+Card **Servers** membutuhkan daemon:
+```bash
+php artisan pulse:check
+```
+Jalankan sebagai service/container terpisah (Supervisor atau Application tambahan di Dokploy dengan image & env yang sama, tanpa domain dan tanpa `RUN_MIGRATIONS`). Setelah deploy, jalankan:
+```bash
+php artisan pulse:restart
+```
+Default ingest memakai `storage` (tanpa `pulse:work`). `php artisan pulse:work` hanya diperlukan bila `PULSE_INGEST_DRIVER=redis`; saat itu gunakan koneksi Redis terpisah dari queue.
+
+### Keamanan
+- Wajib HTTPS di produksi; Basic Auth tanpa TLS tidak aman.
+- Jangan aktifkan akses publik tanpa gate. Saat ini hanya `super_admin` yang diizinkan.
+- Pulse dapat menampilkan query, exception, dan data pengguna — batasi akses ke admin platform tepercaya.
+
+### Verifikasi
+```bash
+curl -I https://<domain>/pulse          # tanpa kredensial → 401
+php artisan pulse:check                  # biarkan berjalan untuk card Servers
+```
+Setelah ada trafik, dashboard akan menampilkan request, slow request/query, exception, cache, queue, dan pemakaian server.
 
 ## Docker & GHCR
 
@@ -466,6 +516,7 @@ MAIL_FROM_ADDRESS=<gmail>
 MAIL_FROM_NAME="Sprintly AGSATU"
 
 TRUSTED_PROXIES=*
+PULSE_ENABLED=true
 RUN_MIGRATIONS=true
 OPTIMIZE=true
 ```
@@ -504,11 +555,12 @@ Catatan:
 
 ### 6. Scheduler & queue worker
 
-Aplikasi membutuhkan scheduler untuk `app:sync-review-states` (tiap 5 menit), `app:send-due-reminders` (08.00), dan `app:prune-archives` (03.30).
+Aplikasi membutuhkan scheduler untuk `app:send-due-reminders` (01.00) dan `app:prune-archives` (hari terakhir setiap bulan, 02.00). Gate review Gitea **tidak** dijadwalkan periodik — status ditarik saat detail card `Review / Testing` dibuka, sehingga tidak ada polling yang membuang CPU saat aplikasi menganggur.
 
 - **Scheduler** — gunakan fitur **Schedules/Cron** Dokploy pada aplikasi web dengan command `php artisan schedule:run` setiap menit (`* * * * *`). Alternatif: buat Application tambahan dari image yang sama tanpa domain dengan start command `php artisan schedule:work`.
 - **Queue worker** — buat Application tambahan dari image yang sama (tanpa domain, tanpa `RUN_MIGRATIONS`), env sama dengan web, volume sama, dengan start command `php artisan queue:work --tries=3`. Saat ini email dikirim sinkron; worker diperlukan bila job antrean ditambahkan.
-- Jika memakai **Dokploy Compose**, definisikan service terpisah untuk web (default command image), scheduler (`command: php artisan schedule:work`), dan worker (`command: php artisan queue:work --tries=3`); hanya service web yang diberi Domain dan `RUN_MIGRATIONS=true`.
+- **Pulse daemon** — untuk card **Servers** (CPU/RAM/disk), buat Application tambahan dari image yang sama (tanpa domain, tanpa `RUN_MIGRATIONS`) dengan start command `php artisan pulse:check`. Setelah setiap deploy, jalankan `php artisan pulse:restart` (atau restart service).
+- Jika memakai **Dokploy Compose**, definisikan service terpisah untuk web (default command image), scheduler (`command: php artisan schedule:work`), worker (`command: php artisan queue:work --tries=3`), dan Pulse (`command: php artisan pulse:check`); hanya service web yang diberi Domain dan `RUN_MIGRATIONS=true`.
 
 ### 7. Update aplikasi
 
@@ -528,9 +580,9 @@ flowchart TD
     API --> S[Service Layer]
     S --> DB[(PostgreSQL)]
     S -->|REST + Webhook| G[Gitea]
-    SCH[Scheduler] -->|sync-review-states tiap 5 mnt| S
-    SCH -->|prune-archives 03:30| S
-    SCH -->|send-due-reminders 08:00| S
+    SCH[Scheduler] -->|send-due-reminders 01:00| S
+    SCH -->|prune-archives akhir bulan 02:00| S
+    U -->|buka detail card Review| S
 ```
 
 Lapisan service utama: `CardService`, `BoardService`, `WorkspaceService`, `GiteaService`, `GiteaReviewService`, `CardApprovalService`, `ArchiveService`, `NotificationService`, `PermissionService`.
@@ -544,7 +596,7 @@ php artisan serve                 # server
 npm run dev                       # vite dev
 php artisan migrate --seed        # reset + data seeder
 
-php artisan app:sync-review-states        # tarik status CI & review Gitea (manual)
+php artisan app:sync-review-states        # tarik status CI & review Gitea (manual/opsional)
 php artisan app:prune-archives            # pangkas arsip > 90 hari
 php artisan app:send-due-reminders        # reminder tenggat
 php artisan app:remove-cards-without-creator --dry-run
@@ -562,7 +614,7 @@ npx playwright install chromium   # sekali, jika browser belum tersedia
 npm run test:e2e         # Playwright E2E (21 tes)
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 146 lulus, Vitest 22 lulus, Playwright E2E 21 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 157 lulus (1034 assertion), Vitest 22 lulus, Playwright E2E 21 lulus**, `tsc` bersih, `build` sukses.
 
 E2E mencakup landing page, autentikasi, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (panel platform & email uji SMTP superadmin, logout member), timer via UI (Mulai Timer di halaman card → widget sidebar → hentikan, tambah/hapus entry manual), filter board (judul/prioritas/label/assignee/tenggat), avatar & nama pembuat/pengerja card, filter workspace (Organisasi/Tahun/Bulan), tampilan mobile (menu navigasi), serta akses per peran (member vs admin).
 
@@ -591,6 +643,7 @@ CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx
 | `/audit-log` | Audit trail (admin/superadmin) |
 | `/superadmin/users` | Manajemen pengguna (superadmin) |
 | `/settings` | Pengaturan akun & Gitea |
+| `/pulse` | Dashboard monitoring Laravel Pulse (Superadmin, Basic Auth) |
 | `POST /api/gitea/webhook` | Webhook publik Gitea (verifikasi HMAC) |
 | `/api/health` | Health check |
 
@@ -606,13 +659,13 @@ Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh aks
 - [ ] **Env produksi**: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `FRONTEND_URL`, `BACKEND_URL`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, `LOG_STACK=daily`, `LOG_LEVEL=warning`, `APP_KEY`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`, `ALLOW_REGISTRATION=false`. CORS hanya mengizinkan origin `FRONTEND_URL` dan `APP_URL` (`config/cors.php`).
 - [ ] Di belakang reverse proxy: isi `TRUSTED_PROXIES` (mis. IP nginx/load balancer atau `*` bila proxy internal), lalu `php artisan config:cache`.
 - [ ] **Buat Super Admin pertama**: `php artisan app:create-superadmin` (role bawaan otomatis disiapkan). Jangan jalankan `db:seed` di produksi.
-- [ ] **Scheduler** via cron (`* * * * * php artisan schedule:run`) dan **queue worker** via supervisor (saat ini email dikirim sinkron; worker belum wajib).
+- [ ] **Scheduler** via cron (`* * * * * php artisan schedule:run`) dan **queue worker** via supervisor (saat ini email dikirim sinkron; worker belum wajib). Untuk metrik server Pulse, jalankan juga daemon `php artisan pulse:check` (Supervisor/service terpisah).
 - [ ] **Gmail SMTP** (sudah tersedia & teruji) + rotasi App Password secara berkala.
 - [ ] **Deploy asset & migrasi**: `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `php artisan migrate --force`, `php artisan optimize`.
 - [ ] **Backup** database + `public/uploads` + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
 - [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
-- [ ] **Monitoring/error tracker** (Sentry/Flare) + uptime check eksternal ke `/api/health`.
-- [x] **Tes otomatis** — Pest 146/146, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
+- [x] **Monitoring aplikasi** — Laravel Pulse di `/pulse` (Superadmin, Basic Auth) untuk request/latensi, slow query, exception, cache, queue, dan metrik server. Sisa: error tracker (Sentry/Flare) + uptime check eksternal ke `/api/health`.
+- [x] **Tes otomatis** — Pest 157/157, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
 - [ ] Perluas cakupan E2E (koneksi Gitea nyata, audit aksesibilitas) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
 
 ---

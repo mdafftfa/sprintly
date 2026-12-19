@@ -14,6 +14,7 @@ use App\Http\Resources\CardResource;
 use App\Http\Resources\ChecklistItemResource;
 use App\Models\User;
 use App\Services\CardService;
+use App\Services\GiteaReviewService;
 use App\Services\PermissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class CardController extends Controller
     public function __construct(
         private readonly CardService $cards,
         private readonly PermissionService $permissions,
+        private readonly GiteaReviewService $reviews,
     ) {}
 
     public function store(CreateCardRequest $request): JsonResponse
@@ -43,6 +45,16 @@ class CardController extends Controller
     public function show(Request $request, string $id): JsonResponse
     {
         $card = $this->cards->getById($request->user(), $id);
+
+        // Gate review Gitea disinkronkan saat detail card dibuka, bukan lewat
+        // jadwal periodik. Cooldown di service mencegah panggilan berulang.
+        $beforeStatusId = $card->status_id;
+        $this->reviews->syncCardIfStale($card);
+
+        if ($card->status_id !== $beforeStatusId) {
+            $card = $this->cards->getById($request->user(), $id);
+        }
+
         $user = $request->user();
         $role = $user instanceof User
             ? $this->permissions->role($user, $this->permissions->workspaceIdFromCard($id))
