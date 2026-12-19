@@ -90,15 +90,15 @@ class HealthController extends Controller
      */
     private function checkQueue(): array
     {
-        $connection = (string) config('queue.default');
-
-        if ($connection !== 'database' || ! Schema::hasTable('jobs')) {
-            return ['status' => 'ok'];
-        }
-
         try {
+            $connection = (string) config('queue.default');
+
+            if ($connection !== 'database' || ! Schema::hasTable('jobs')) {
+                return ['status' => 'ok'];
+            }
+
             return ['status' => 'ok', 'pending' => (int) DB::table('jobs')->count()];
-        } catch (Throwable $exception) {
+        } catch (Throwable) {
             return ['status' => 'error'];
         }
     }

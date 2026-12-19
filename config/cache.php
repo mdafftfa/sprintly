@@ -1,5 +1,7 @@
 <?php
 
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 return [
@@ -131,6 +133,13 @@ return [
     |
     */
 
-    'serializable_classes' => false,
+    'serializable_classes' => [
+        // Laravel Pulse menyimpan hasil query kartu (Collection, stdClass,
+        // CarbonImmutable) di cache. Tanpa allow-list ini, Laravel 13
+        // mengembalikan incomplete object saat Livewire me-refresh kartu.
+        Collection::class,
+        CarbonImmutable::class,
+        stdClass::class,
+    ],
 
 ];
