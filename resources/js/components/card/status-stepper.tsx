@@ -48,10 +48,12 @@ export function CardStatusStepper({
   statuses,
   currentStatusId,
   currentTitle,
+  bordered = true,
 }: {
   statuses?: StepperStatus[];
   currentStatusId?: string | null;
   currentTitle?: string | null;
+  bordered?: boolean;
 }) {
   const ordered = React.useMemo(() => {
     const items = statuses && statuses.length > 0 ? statuses : fallbackStatuses;
@@ -77,7 +79,12 @@ export function CardStatusStepper({
   const ActiveIcon = stageIcon[key];
 
   return (
-    <div className="border-b border-border bg-paper/50 px-4 py-3.5 sm:px-6">
+    <div
+      className={cn(
+        "bg-paper/50 px-4 py-3.5 sm:px-6",
+        bordered && "border-b border-border",
+      )}
+    >
       <ol className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
         {ordered.map((status, index) => {
           const isDone = index < activeIndex;

@@ -180,7 +180,7 @@ export function ReviewPanel({
   return (
     <section
       aria-label="Review dan testing Gitea"
-      className="rounded-xl border border-border bg-paper/40"
+      className="rounded-2xl border border-border bg-paper/40"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">

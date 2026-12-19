@@ -94,7 +94,7 @@ export function ApprovalPanel({
     return (
       <section
         aria-label="Persetujuan assignee"
-        className="mb-4 rounded-xl border border-border bg-paper/40 px-4 py-3"
+        className="mb-4 rounded-2xl border border-border bg-paper/40 px-4 py-3"
       >
         <p className="text-xs text-slate-500">Memuat persetujuan...</p>
       </section>
@@ -112,7 +112,7 @@ export function ApprovalPanel({
   return (
     <section
       aria-label="Persetujuan assignee"
-      className="mb-4 rounded-xl border border-border bg-paper/40"
+      className="mb-4 rounded-2xl border border-border bg-paper/40"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">

@@ -6,6 +6,7 @@ import { ArrowRight, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import {
   findStatusByStage,
   taskStage,
@@ -22,10 +23,12 @@ export function CardStatusActions({
   card,
   board,
   onUpdated,
+  className,
 }: {
   card: Card;
   board: Board | null;
   onUpdated?: () => void;
+  className?: string;
 }) {
   const [busy, setBusy] = React.useState(false);
   const stage = taskStage(card.status?.title);
@@ -166,7 +169,7 @@ export function CardStatusActions({
   }
 
   return (
-    <div className="mt-4 flex flex-col items-end gap-2">
+    <div className={cn("mt-4 flex flex-col items-end gap-2", className)}>
       {actions.length > 0 ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {actions}

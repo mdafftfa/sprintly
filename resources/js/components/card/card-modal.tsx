@@ -244,10 +244,18 @@ export function CardModal({
     (m) => !detail.assignees?.some((a) => a.userId === m.id),
   );
   const boardLabels = board?.labels ?? [];
+  const isPage = variant === "page";
+  const pageCard =
+    "rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]";
+  const pageSection = `${pageCard} p-5 sm:p-6`;
+  const propertyCard = isPage
+    ? `${pageCard} p-4`
+    : "rounded-xl border border-border bg-white p-3";
 
   const content = (
     <>
       {/* Header */}
+      <div className={isPage ? `${pageCard} overflow-hidden` : ""}>
       <div className="flex items-start justify-between gap-4 border-b border-border bg-linear-to-br from-brand-50/70 via-white to-white px-5 py-5 sm:px-6">
         <div className="flex-1">
           {editingTitle ? (
@@ -341,15 +349,28 @@ export function CardModal({
         </div>
       </div>
 
-      <CardStatusStepper
-        statuses={board?.statuses}
-        currentStatusId={detail.status?.id}
-        currentTitle={detail.status?.title}
-      />
+      {isPage ? (
+        <CardStatusStepper
+          statuses={board?.statuses}
+          currentStatusId={detail.status?.id}
+          currentTitle={detail.status?.title}
+          bordered={false}
+        />
+      ) : null}
+      </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_19rem]">
+      {!isPage ? (
+        <CardStatusStepper
+          statuses={board?.statuses}
+          currentStatusId={detail.status?.id}
+          currentTitle={detail.status?.title}
+        />
+      ) : null}
+
+      <div className={isPage ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]" : "grid lg:grid-cols-[minmax(0,1fr)_19rem]"}>
         {/* Main Content */}
-        <div className="min-w-0 p-5 sm:p-6">
+        <div className={isPage ? "min-w-0 space-y-4" : "min-w-0 p-5 sm:p-6"}>
+          <div className={isPage ? pageSection : ""}>
           {/* Labels */}
           {detail.labels && detail.labels.length > 0 && (
             <div className="mb-4">
@@ -374,7 +395,7 @@ export function CardModal({
           )}
 
           {/* Description */}
-          <div className="mb-4">
+          <div className={isPage ? "" : "mb-4"}>
             <div className="mb-1 flex items-center justify-between">
               <Label>Deskripsi</Label>
               {!editingDesc && (
@@ -425,6 +446,7 @@ export function CardModal({
               </div>
             )}
           </div>
+          </div>
 
           {["review / testing", "testing", "review"].includes(
             (detail.status?.title ?? "").toLowerCase(),
@@ -438,16 +460,21 @@ export function CardModal({
             />
           ) : null}
 
-          <ChecklistPanel
-            cardId={card.id}
-            boardId={board?.id}
-            items={detail.checklistItems}
-            onReload={reloadDetail}
-          />
+          <div className={isPage ? `${pageSection} [&>*]:mb-0` : ""}>
+            <ChecklistPanel
+              cardId={card.id}
+              boardId={board?.id}
+              items={detail.checklistItems}
+              onReload={reloadDetail}
+            />
+          </div>
 
-          <TimeTrackingPanel cardId={card.id} />
+          <div className={isPage ? `${pageSection} [&>*]:mb-0` : ""}>
+            <TimeTrackingPanel cardId={card.id} />
+          </div>
 
           {/* Tabs */}
+          <div className={isPage ? pageSection : ""}>
           <Tabs
             value={activeTab}
             onValueChange={(value) => setActiveTab(value as TaskTab)}
@@ -487,12 +514,13 @@ export function CardModal({
               />
             </TabsContent>
           </Tabs>
+          </div>
         </div>
 
         {/* Sidebar */}
-        <div className="border-t border-border p-5 lg:border-t-0 lg:border-l">
-          <div className="space-y-3 lg:sticky lg:top-4">
-            <div className="rounded-xl border border-border bg-white p-3">
+        <div className={isPage ? "" : "border-t border-border p-5 lg:border-t-0 lg:border-l"}>
+          <div className={isPage ? "space-y-4 lg:sticky lg:top-4" : "space-y-3 lg:sticky lg:top-4"}>
+            <div className={propertyCard}>
               <Label htmlFor="card-due-date">
                 <Calendar size={12} className="mr-1 inline" /> Due Date
               </Label>
@@ -504,7 +532,7 @@ export function CardModal({
                 disabled={savingField === "dueDate"}
               />
             </div>
-            <div className="rounded-xl border border-border bg-white p-3">
+            <div className={propertyCard}>
               <Label htmlFor="card-priority">
                 <Tag size={12} className="mr-1 inline" /> Priority
               </Label>
@@ -528,7 +556,7 @@ export function CardModal({
                 </NativeSelect>
               </div>
             </div>
-            <div className="rounded-xl border border-border bg-white p-3">
+            <div className={propertyCard}>
               <Label>
                 <Users size={12} className="mr-1 inline" /> Assignees
               </Label>
@@ -579,7 +607,7 @@ export function CardModal({
               )}
             </div>
             {boardLabels.length > 0 && (
-              <div className="rounded-xl border border-border bg-white p-3">
+              <div className={propertyCard}>
                 <Label>
                   <Tag size={12} className="mr-1 inline" /> Label Tersedia
                 </Label>
@@ -619,11 +647,7 @@ export function CardModal({
   );
 
   if (variant === "page") {
-    return (
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]">
-        {content}
-      </div>
-    );
+    return <div className="space-y-4">{content}</div>;
   }
 
   return (
