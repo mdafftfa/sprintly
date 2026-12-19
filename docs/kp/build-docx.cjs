@@ -540,7 +540,7 @@ const abstrak = [
     { after: 100 }
   ),
   body(
-    "Hasil pengujian menunjukkan seluruh fungsi utama berjalan sesuai rancangan. Sinkronisasi repositori bersifat idempoten dan tidak menghapus data ketika API gagal, webhook menolak permintaan tanpa tanda tangan yang sah, dan gate review mengembalikan card ke In Progress ketika pemeriksaan CI gagal atau reviewer meminta perubahan. Sebanyak 145 tes otomatis dengan 1005 assertion dinyatakan lulus, analisis statis tidak menemukan kesalahan, dan pemeriksaan tipe TypeScript bersih. Akun pengguna diverifikasi melalui surel dengan pengiriman SMTP Gmail dan sesi login dapat diingat hingga 30 hari.",
+    "Hasil pengujian menunjukkan seluruh fungsi utama berjalan sesuai rancangan. Sinkronisasi repositori bersifat idempoten dan tidak menghapus data ketika API gagal, webhook menolak permintaan tanpa tanda tangan yang sah, dan gate review mengembalikan card ke In Progress ketika pemeriksaan CI gagal atau reviewer meminta perubahan. Sebanyak 157 tes otomatis dengan 1034 assertion dinyatakan lulus, analisis statis tidak menemukan kesalahan, dan pemeriksaan tipe TypeScript bersih. Akun pengguna diverifikasi melalui surel dengan pengiriman SMTP Gmail dan sesi login dapat diingat hingga 30 hari. Pemantauan aplikasi tersedia melalui Laravel Pulse untuk request, slow query, exception, cache, queue, dan metrik server.",
     { after: 160 }
   ),
   plain("Kata kunci: Kanban, Gitea, manajemen proyek, Laravel, webhook.", { italics: true }),
@@ -773,7 +773,8 @@ const tabelTumpukan = [
   ["Autentikasi", "JWT HS256, Ingat saya 30 hari", "Token akses API dan halaman portal"],
   ["Surel", "SMTP Gmail (TLS 587)", "Verifikasi akun, reset kata sandi, dan pengingat tenggat"],
   ["Integrasi", "Gitea REST API, OAuth 2.0, webhook HMAC SHA-256", "Sinkronisasi repositori, issue, commit, CI, dan wiki"],
-  ["Penjadwalan", "Laravel Scheduler", "Pemeriksaan gate review dan pengingat tenggat"],
+  ["Penjadwalan", "Laravel Scheduler", "Pengingat tenggat, prune arsip, dan gate review on-demand"],
+  ["Pemantauan", "Laravel Pulse 1.12", "Request, slow query, exception, cache, queue, dan metrik server"],
   ["Pengujian", "Pest 5, PHPStan, Pint", "Tes otomatis, analisis statis, dan format kode"],
   ["Build aset", "Vite 8, Wayfinder", "Bundel aset dan pembangkit rute TypeScript"],
 ];
@@ -937,13 +938,14 @@ const tabelNfr = [
   ["Keterpeliharaan", "Controller tipis, logika pada service, keluaran melalui resource, dan analisis statis tanpa temuan", "PHPStan dan Pint"],
   ["Kemudahan pakai", "Empat status tetap, tombol aksi berbahasa Indonesia, dan pesan kesalahan yang jelas", "Diuji secara fungsional"],
   ["Kompatibilitas", "Peramban modern desktop dan seluler; tata letak responsif", "Diuji pada peramban desktop"],
+  ["Keterpantauan", "Laravel Pulse memantau request, slow query, exception, cache, queue, dan metrik server melalui dashboard /pulse", "Teruji pada PulseAccessTest"],
   ["Retensi data", "Arsip disimpan 90 hari sebelum dihapus permanen secara otomatis", "Teruji pada PruneArchivesTest"],
 ];
 
 const tabelJadwal = [
-  ["app:sync-review-states", "Setiap 5 menit", "Menarik status CI dan review pull request untuk card di Review / Testing"],
-  ["app:send-due-reminders", "Harian pukul 08.00", "Mengirim pengingat untuk card yang mendekati atau melewati tenggat"],
-  ["app:prune-archives", "Harian pukul 03.30", "Menghapus permanen arsip yang melewati masa retensi 90 hari"],
+  ["app:sync-review-states", "Manual / on-demand", "Menarik status CI dan review pull request; otomatis dipanggil saat detail card Review / Testing dibuka (cooldown 60 detik)"],
+  ["app:send-due-reminders", "Harian pukul 01.00", "Mengirim pengingat untuk card yang mendekati atau melewati tenggat"],
+  ["app:prune-archives", "Hari terakhir bulan pukul 02.00", "Menghapus permanen arsip yang melewati masa retensi 90 hari"],
   ["app:remove-cards-without-creator", "Manual", "Membersihkan card tanpa pembuat dengan opsi arsip atau hapus permanen"],
   ["app:create-superadmin", "Manual", "Membuat akun Super Admin pertama beserta role bawaan di produksi"],
 ];
@@ -970,7 +972,7 @@ const babTiga = [
     { after: 100 }
   ),
   body(
-    "Penjadwalan Laravel dipakai untuk tiga tugas berkala, yaitu pemeriksaan status review Gitea setiap lima menit, pengingat tenggat harian, dan pembersihan arsip. Middleware dipakai untuk memverifikasi token, membatasi percobaan permintaan, dan memastikan hanya Super Admin yang dapat mengelola akun pengguna. Seluruh operasi tulis yang menyentuh beberapa tabel dibungkus transaksi basis data agar data tetap konsisten ketika terjadi kegagalan.",
+    "Penjadwalan Laravel dipakai untuk pengingat tenggat harian pukul 01.00 dan pembersihan arsip pada hari terakhir setiap bulan pukul 02.00. Pemeriksaan gate review Gitea tidak dipolling periodik, melainkan dijalankan saat detail card Review / Testing dibuka dengan cooldown 60 detik. Middleware dipakai untuk memverifikasi token, membatasi percobaan permintaan, dan memastikan hanya Super Admin yang dapat mengelola akun pengguna. Seluruh operasi tulis yang menyentuh beberapa tabel dibungkus transaksi basis data agar data tetap konsisten ketika terjadi kegagalan.",
     { after: 100 }
   ),
   subsub("3.1.3 React, Inertia, TypeScript, dan Tailwind CSS"),
@@ -1140,7 +1142,7 @@ const babTiga = [
   body("", { after: 0 }),
   subsub("3.2.12 Penjadwalan Tugas Otomatis"),
   body(
-    "Sistem menjalankan beberapa tugas otomatis untuk menjaga data tetap mutakhir dan meringankan pekerjaan manual. Tugas tersebut dijadwalkan melalui Laravel Scheduler dan dijalankan tanpa tumpang tindih. Rincian penjadwalan disajikan pada Tabel 3.11.",
+    "Sistem menjalankan beberapa tugas otomatis untuk menjaga data tetap mutakhir dan meringankan pekerjaan manual. Pengingat tenggat dan pembersihan arsip dijadwalkan melalui Laravel Scheduler dan dijalankan tanpa tumpang tindih, sedangkan gate review Gitea dijalankan saat detail card dibuka. Rincian penjadwalan disajikan pada Tabel 3.11.",
     { after: 0 }
   ),
   tableCaption("Tabel 3.11 Penjadwalan Tugas Otomatis"),
@@ -1158,7 +1160,8 @@ const tabelLingkungan = [
   ["Integrasi", "Gitea REST API, OAuth 2.0, dan webhook HMAC SHA-256"],
   ["Surel", "SMTP Gmail (smtp.gmail.com:587, TLS)"],
   ["Pengujian", "Pest 5, PHPStan, dan pemeriksaan tipe TypeScript"],
-  ["Penjadwalan", "Pemeriksaan review tiap 5 menit, pengingat tenggat harian, pembersihan arsip harian"],
+  ["Penjadwalan", "Gate review on-demand, pengingat tenggat harian 01.00, pembersihan arsip akhir bulan 02.00"],
+  ["Pemantauan", "Laravel Pulse (dashboard /pulse, khusus Super Admin)"],
   ["Build aset", "Vite 8 dan Wayfinder"],
 ];
 
@@ -1188,7 +1191,7 @@ const tabelUjiOtomatis = [
   ["GiteaOAuthTest", "Alur otorisasi, callback, tautkan, dan putus akun Gitea", "11", "69"],
   ["PageRenderTest", "Render seluruh halaman portal dan halaman publik", "16", "176"],
   ["DashboardTest", "Dashboard Super Admin, Admin, dan Member", "10", "150"],
-  ["GiteaReviewGateTest", "Verdict gate review, bypass, dan override", "10", "30"],
+  ["GiteaReviewGateTest", "Verdict gate review, bypass, override, dan sinkronisasi on-demand", "15", "42"],
   ["SuperAdminUserTest", "Manajemen pengguna, kirim ulang verifikasi, dan penjagaan Super Admin aktif", "10", "36"],
   ["AuditLogTest", "Filter, paginasi, dan pembatasan akses audit", "6", "28"],
   ["CardApprovalTest", "Vote assignee dan pengembalian card", "6", "53"],
@@ -1203,15 +1206,17 @@ const tabelUjiOtomatis = [
   ["SuperAdminMailTest", "Status dan uji pengiriman surel SMTP Gmail", "4", "10"],
   ["PruneArchivesTest", "Retensi arsip dan opsi dry-run", "3", "12"],
   ["SendDueRemindersTest", "Pengingat tenggat harian", "3", "9"],
+  ["ScheduledJobsTest", "Jadwal scheduler hemat CPU dan sinkronisasi on-demand", "3", "5"],
+  ["PulseAccessTest", "Akses dashboard monitoring Laravel Pulse", "3", "8"],
   ["AdminDashboardTest", "Tabel workspace, board, dan anggota", "2", "13"],
   ["GiteaAutoImportTest", "Impor otomatis issue dan anti-duplikasi", "2", "11"],
   ["BoardDefaultStatusesTest", "Empat status tetap pada board baru", "1", "9"],
-  ["HealthTest", "Endpoint kesehatan", "1", "13"],
+  ["HealthTest", "Endpoint kesehatan", "2", "17"],
   ["WorkspaceArchiveCountTest", "Jumlah arsip per workspace", "1", "3"],
   ["DatabaseSeederTest", "Akun demo dan data contoh hasil seeder", "1", "16"],
   ["ExampleTest (Feature)", "Render halaman dasar", "1", "1"],
   ["ExampleTest (Unit)", "Pemeriksaan dasar", "1", "1"],
-  ["Total", "Seluruh tes otomatis", "145", "1005"],
+  ["Total", "Seluruh tes otomatis", "157", "1034"],
 ];
 
 const babEmpat = [
@@ -1250,14 +1255,14 @@ const babEmpat = [
   body("", { after: 0 }),
   subsub("4.1.5 Hasil Tes Otomatis"),
   body(
-    "Seluruh tes otomatis dijalankan dengan perintah php artisan test. Hasilnya, 145 tes dengan 1005 assertion dinyatakan lulus tanpa kegagalan. Rincian jumlah tes dan assertion per berkas disajikan pada Tabel 4.3.",
+    "Seluruh tes otomatis dijalankan dengan perintah php artisan test. Hasilnya, 157 tes dengan 1034 assertion dinyatakan lulus tanpa kegagalan. Rincian jumlah tes dan assertion per berkas disajikan pada Tabel 4.3.",
     { after: 0 }
   ),
   tableCaption("Tabel 4.3 Rincian Tes Otomatis"),
   table(["Berkas Tes", "Cakupan", "Tes", "Assert."], tabelUjiOtomatis, [2700, 2000, 650, 773], {
     size: 18,
     align: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.CENTER],
-    boldRows: [27],
+    boldRows: [tabelUjiOtomatis.length - 1],
   }),
   body("", { after: 0 }),
   body(
@@ -1289,7 +1294,7 @@ const babLima = [
   bullet("Sistem manajemen proyek berbasis Kanban dengan integrasi Gitea berhasil dirancang dan dibangun pada CV AGSATU menggunakan Laravel 13, React 19, Inertia, dan PostgreSQL."),
   bullet("Sinkronisasi repositori dan impor issue Gitea berjalan otomatis serta idempoten sehingga workspace dan card selalu sejalan dengan repositori, dan kegagalan API tidak menghapus data."),
   bullet("Gate review berhasil menahan card pada tahap Review / Testing sampai pemeriksaan CI dan persetujuan reviewer atau assignee terpenuhi, lalu mengembalikan card ke In Progress ketika pemeriksaan gagal atau assignee menolak."),
-  bullet("Seluruh 145 tes otomatis dengan 1005 assertion lulus, analisis statis bersih, dan pemeriksaan tipe TypeScript tidak menemukan kesalahan."),
+  bullet("Seluruh 157 tes otomatis dengan 1034 assertion lulus, analisis statis bersih, dan pemeriksaan tipe TypeScript tidak menemukan kesalahan."),
   sub("5.2 Saran"),
   bullet("Aktivasi integrasi berkelanjutan dan reviewer pada seluruh repositori Gitea agar gate review bekerja penuh."),
   bullet("Penambahan pengujian antarmuka otomatis untuk alur login, board, dan card."),

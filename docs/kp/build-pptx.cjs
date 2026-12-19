@@ -553,7 +553,7 @@ const agenda = [
   ["Latar Belakang & Tujuan", "Masalah tim, rumusan masalah, dan tujuan Kerja Praktik."],
   ["Rancangan Sistem", "Arsitektur, sinkronisasi Gitea, gate review, peran, basis data, dan API."],
   ["Hasil Implementasi", "Board Kanban, halaman detail card, dan tugas otomatis."],
-  ["Pengujian", "192 tes otomatis (149 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
+  ["Pengujian", "200 tes otomatis (157 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
   ["Kesimpulan & Saran", "Capaian, keterbatasan, dan langkah pengembangan berikutnya."],
 ];
 agenda.forEach(([title, desc], i) => {
@@ -712,7 +712,7 @@ const layers = [
   ["Peramban", "React 19 · TypeScript · Inertia v3", "Tailwind CSS v4 · Radix UI · Vite. Halaman portal per peran, board Kanban, detail card, dan wiki."],
   ["Aplikasi Sprintly", "Laravel 13.46 · PHP 8.5", "Middleware JWT, rate limit, dan role. Controller → Service → Resource; tulis multi-tabel lewat transaksi."],
   ["Layanan data & surel", "PostgreSQL 24 tabel · SMTP Gmail", "Workspace, board, card, review, dokumentasi, audit. SMTP TLS 587 untuk verifikasi, reset, dan pengingat."],
-  ["Integrasi Gitea & otomatis", "REST API · OAuth 2.0 · Webhook HMAC", "Scheduler & queue (5 menit, harian, prune) untuk sinkronisasi dan gate review; tetap jalan saat Gitea gagal."],
+  ["Integrasi Gitea & otomatis", "REST API · OAuth 2.0 · Webhook HMAC", "Gate review on-demand saat card dibuka; pengingat & prune terjadwal; monitoring Pulse; tetap aman saat Gitea gagal."],
 ];
 layers.forEach(([title, tech, desc], i) => {
   const col = i % 2;
@@ -731,7 +731,7 @@ layers.forEach(([title, tech, desc], i) => {
 });
 notes(
   s7,
-  "Sistem terdiri atas peramban React/Inertia, aplikasi Laravel dengan middleware JWT, rate limit, dan role, serta lapisan service domain yang melakukan operasi tulis multi-tabel secara transaksional. Data tersimpan di PostgreSQL (24 tabel domain) dan surel memakai SMTP Gmail TLS 587. Gitea terhubung lewat REST API, OAuth 2.0, dan webhook HMAC SHA-256, sementara scheduler dan queue menjalankan sinkronisasi serta gate review berkala. Aplikasi tetap dapat dipakai ketika Gitea tidak tersedia dan kegagalan sinkronisasi tidak menghapus data."
+  "Sistem terdiri atas peramban React/Inertia, aplikasi Laravel dengan middleware JWT, rate limit, dan role, serta lapisan service domain yang melakukan operasi tulis multi-tabel secara transaksional. Data tersimpan di PostgreSQL (24 tabel domain) dan surel memakai SMTP Gmail TLS 587. Gitea terhubung lewat REST API, OAuth 2.0, dan webhook HMAC SHA-256. Gate review ditarik saat detail card Review / Testing dibuka (cooldown 60 detik), sementara scheduler hanya menjalankan pengingat tenggat pukul 01.00 dan prune arsip pada hari terakhir bulan. Laravel Pulse memantau request, slow query, exception, cache, queue, dan metrik server. Aplikasi tetap dapat dipakai ketika Gitea tidak tersedia dan kegagalan sinkronisasi tidak menghapus data."
 );
 
 // 8 — Tumpukan teknologi
@@ -745,7 +745,7 @@ const stack = [
   ["PostgreSQL", "Basis data", "Produksi; SQLite dalam memori untuk tes."],
   ["Gitea REST API", "Integrasi", "Repo, issue, commit, CI, wiki; OAuth 2.0."],
   ["Webhook HMAC", "Keamanan", "SHA-256 verifikasi webhook; SMTP Gmail untuk verifikasi surel."],
-  ["Pest + Vitest", "Pengujian", "149 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
+  ["Pest + Vitest", "Pengujian", "157 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
 ];
 stack.forEach(([name, label, desc], i) => {
   const col = i % 4;
@@ -832,7 +832,7 @@ caption(s10, "Gambar 3.4 Alur Gate Review Gitea", { x: 0.42, y: 6.72, w: 4.06 })
 const gate = [
   ["Lulus → Done", C.green, "Check success/warning + reviewer APPROVED, atau semua assignee setuju tanpa kegagalan CI."],
   ["Gagal → In Progress", C.red, "Check failure/error atau reviewer minta perubahan; penolakan assignee mengalahkan CI."],
-  ["Menunggu", C.yellow, "Check masih pending atau persetujuan belum lengkap; card tetap di Review / Testing dan dicek ulang tiap 5 menit."],
+  ["Menunggu", C.yellow, "Check masih pending atau persetujuan belum lengkap; card tetap di Review / Testing dan dicek ulang saat detail card dibuka (cooldown 60 detik)."],
   ["Override & bypass", C.violet, "Owner/Admin memaksa Done dengan alasan ≥5 karakter; tanpa data Gitea → Done manual dan dicatat sebagai bypass di audit."],
 ];
 gate.forEach(([title, dot, desc], i) => {
@@ -875,6 +875,7 @@ const matrix = [
   ["Board, label, arsip, sinkronisasi Gitea", "Ya", "Ya", "–"],
   ["Card, checklist, komentar, waktu", "Ya", "Ya", "Ya"],
   ["Audit trail dan override ke Done", "Ya", "Ya", "–"],
+  ["Monitoring aplikasi (Pulse)", "Ya", "–", "–"],
   ["Melihat dan mengerjakan workspace", "Ya", "Ya", "Ya"],
 ];
 const tableRows = [
@@ -902,7 +903,7 @@ s11.addTable(tableRows, {
   y: 3.4,
   w: 12.03,
   colW: [5.43, 2.2, 2.2, 2.2],
-  rowH: [0.44, 0.42, 0.42, 0.42, 0.42, 0.42],
+  rowH: [0.44, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42],
   border: { type: "solid", color: C.hairline, pt: 1 },
   fontFace: BODY,
   margin: 7,
@@ -917,7 +918,7 @@ bodyText(
 );
 notes(
   s11,
-  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService."
+  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService. Monitoring aplikasi melalui Laravel Pulse hanya dapat diakses Super Admin."
 );
 
 // 12 — Basis data & API
@@ -955,7 +956,7 @@ notes(
 pres.addSection({ title: "Hasil & Pengujian" });
 const s13 = pres.addSlide({ masterName: "SECTION", sectionTitle: "Hasil & Pengujian" });
 heading(s13, "03 · Hasil & Pengujian");
-s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 192 tes otomatis.", { placeholder: "body" });
+s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 200 tes otomatis.", { placeholder: "body" });
 notes(s13, "Bagian ketiga menampilkan hasil implementasi dan bukti pengujian.");
 
 // 14 — Implementasi antarmuka
@@ -1014,11 +1015,11 @@ notes(
 
 // 15 — Hasil pengujian
 const s15 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s15, "192 tes otomatis lulus tanpa kegagalan");
+heading(s15, "200 tes otomatis lulus tanpa kegagalan");
 const testStats = [
-  ["192", "Tes total"],
-  ["1017", "Assertion Pest"],
-  ["42", "Berkas tes"],
+  ["200", "Tes total"],
+  ["1034", "Assertion Pest"],
+  ["43", "Berkas tes"],
   ["0", "Gagal"],
 ];
 testStats.forEach(([num, label], i) => {
@@ -1033,7 +1034,7 @@ const testData = [
   {
     name: "Jumlah tes",
     labels: ["Pest (backend & API)", "Vitest (komponen frontend)", "Playwright (E2E)"],
-    values: [149, 22, 21],
+    values: [157, 22, 21],
   },
 ];
 s15.addChart(
@@ -1048,7 +1049,7 @@ s15.addChart(
     barGapWidthPct: 60,
     chartColors: [C.blue],
     showTitle: true,
-    title: "Distribusi 192 tes per lapisan",
+    title: "Distribusi 200 tes per lapisan",
     titleFontFace: BODY,
     titleFontSize: 12,
     titleColor: C.ink,
@@ -1085,16 +1086,16 @@ bodyText(s15, "Pest · Vitest · Playwright · PHPStan bersih · Pint terformat 
 });
 notes(
   s15,
-  "Sebanyak 192 tes otomatis dinyatakan lulus tanpa kegagalan: 149 tes Pest (1017 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
+  "Sebanyak 200 tes otomatis dinyatakan lulus tanpa kegagalan: 157 tes Pest (1034 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
 );
 
 // 16 — Penjadwalan & kualitas
 const s16 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s16, "Empat tugas otomatis menjaga data tetap mutakhir");
+heading(s16, "Sinkronisasi reaktif dan tugas terjadwal menjaga data mutakhir");
 const scheduler = [
-  ["app:sync-review-states", "Setiap 5 menit", "Menarik status CI dan review pull request untuk card di Review / Testing."],
-  ["app:send-due-reminders", "Harian 08.00", "Mengirim pengingat untuk card yang mendekati atau melewati tenggat."],
-  ["app:prune-archives", "Harian 03.30", "Menghapus permanen arsip yang melewati retensi 90 hari."],
+  ["Sync gate review", "Saat card dibuka", "Status CI dan review PR ditarik saat detail card Review / Testing dibuka (cooldown 60 detik)."],
+  ["app:send-due-reminders", "Harian 01.00", "Mengirim pengingat untuk card yang mendekati atau melewati tenggat."],
+  ["app:prune-archives", "Akhir bulan 02.00", "Menghapus permanen arsip yang melewati retensi 90 hari."],
   ["app:remove-cards-without-creator", "Manual", "Membersihkan card tanpa pembuat: diarsipkan atau dihapus permanen."],
 ];
 scheduler.forEach(([command, when, desc], i) => {
@@ -1126,7 +1127,7 @@ bodyText(s16, "Analisis statis dan pemeriksaan tipe dijalankan sebelum setiap ri
 });
 notes(
   s16,
-  "Laravel Scheduler menjalankan tiga tugas berkala: pemeriksaan status review Gitea setiap lima menit, pengingat tenggat harian pukul 08.00, dan pembersihan arsip harian pukul 03.30 dengan retensi 90 hari. Perintah pembersihan card tanpa pembuat dijalankan manual. Kualitas kode dijaga dengan PHPStan, Pint, TypeScript, dan Vite; pipeline CI menjalankan build, TypeScript, Pest, Vitest, dan Playwright."
+  "Laravel Scheduler hanya menjalankan pengingat tenggat harian pukul 01.00 dan pembersihan arsip pada hari terakhir setiap bulan pukul 02.00 dengan retensi 90 hari. Gate review Gitea tidak lagi dipolling setiap lima menit; status CI dan review ditarik saat detail card Review / Testing dibuka, dengan cooldown 60 detik agar Gitea tidak dipanggil berulang. Perintah pembersihan card tanpa pembuat dijalankan manual. Kualitas kode dijaga dengan PHPStan, Pint, TypeScript, dan Vite; pipeline CI menjalankan build, TypeScript, Pest, Vitest, dan Playwright."
 );
 
 // 17 — Kesimpulan
@@ -1137,7 +1138,7 @@ const conclusions = [
   "Sprintly menghubungkan Kanban dengan Gitea: repositori menjadi workspace, issue menjadi card, dan CI/review menjadi syarat Done.",
   "Sinkronisasi idempoten dan tetap aman ketika API Gitea gagal; gate review berlapis: CI, reviewer, assignee, dan override beralasan.",
   "Tiga peran global dengan workspace terbuka; aksi merusak dibatasi oleh PermissionService.",
-  "192 tes (149 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
+  "200 tes (157 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
 ];
 conclusions.forEach((text, i) => {
   const y = 1.62 + i * 1.27;
@@ -1162,7 +1163,7 @@ conclusions.forEach((text, i) => {
 });
 notes(
   s17,
-  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 192 tes otomatis (149 Pest, 22 Vitest, 21 E2E) yang lulus."
+  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 200 tes otomatis (157 Pest, 22 Vitest, 21 E2E) yang lulus."
 );
 
 // 18 — Saran
@@ -1170,7 +1171,7 @@ const s18 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Penutup" });
 heading(s18, "Saran pengembangan");
 const suggestions = [
   ["Aktifkan CI & reviewer", "Aktifkan integrasi berkelanjutan dan reviewer di seluruh repositori Gitea agar gate review bekerja penuh."],
-  ["Monitoring & backup produksi", "Siapkan error tracker, uptime check, serta backup basis data dan unggahan secara terjadwal."],
+  ["Monitoring & backup produksi", "Laravel Pulse sudah aktif; lengkapi error tracker, uptime check, serta backup basis data dan unggahan secara terjadwal."],
   ["Laporan & ekspor data", "Tambahkan laporan produktivitas dan ekspor data untuk ringkasan berkala pimpinan."],
   ["Status board yang dapat diatur", "Izinkan tim menyesuaikan alur status tanpa perubahan kode agar lebih luwes."],
 ];
@@ -1192,7 +1193,7 @@ bodyText(s18, "Prioritas utama: mengaktifkan CI dan reviewer di seluruh reposito
 });
 notes(
   s18,
-  "Untuk pengembangan berikutnya: aktivasi CI dan reviewer di semua repositori agar gate review berjalan penuh, penyiapan monitoring dan backup produksi, laporan produktivitas dan ekspor data, serta pengaturan status board agar tim lain dapat menyesuaikan alur kerja."
+  "Untuk pengembangan berikutnya: aktivasi CI dan reviewer di semua repositori agar gate review berjalan penuh, penyempurnaan monitoring produksi (Laravel Pulse sudah aktif; tinggal error tracker dan uptime check) beserta backup terjadwal, laporan produktivitas dan ekspor data, serta pengaturan status board agar tim lain dapat menyesuaikan alur kerja."
 );
 
 // 19 — Closing
