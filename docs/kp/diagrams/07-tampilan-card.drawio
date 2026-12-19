@@ -1,56 +1,26 @@
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="card" name="Halaman Card">
-    <mxGraphModel dx="900" dy="700" grid="0" gridSize="10" guides="1" page="1" pageWidth="780" pageHeight="500" math="0" shadow="0">
+    <mxGraphModel dx="1200" dy="800" grid="0" gridSize="10" guides="1" page="1" pageWidth="720" pageHeight="690" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-
-        <mxCell id="frame" value="" style="rounded=1;whiteSpace=wrap;fillColor=#F8F5FC;strokeColor=#8A76A8" vertex="1" parent="1">
-          <mxGeometry x="20" y="20" width="720" height="450" as="geometry"/>
-        </mxCell>
-        <mxCell id="crumb" value="Workspace AGSATU / Sprint 1 / Card #16" style="rounded=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontSize=10;fontFamily=Times New Roman;fontColor=#6B4E8C;align=left" vertex="1" parent="1">
-          <mxGeometry x="40" y="34" width="400" height="22" as="geometry"/>
-        </mxCell>
-        <mxCell id="title" value="Gate review CI dan pull request Gitea" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=13;fontFamily=Times New Roman;fontColor=#241533;align=left;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="40" y="60" width="460" height="44" as="geometry"/>
-        </mxCell>
-        <mxCell id="meta" value="Review / Testing&#10;Pembuat: Daffa (Admin) · Sumber: Gitea" style="rounded=1;whiteSpace=wrap;fillColor=#FFF4D6;strokeColor=#B4881F;fontSize=10;fontFamily=Times New Roman;fontColor=#4A3407;align=left;verticalAlign=top" vertex="1" parent="1">
-          <mxGeometry x="512" y="60" width="208" height="44" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="st1" value="To Do" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=10;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
-          <mxGeometry x="40" y="118" width="110" height="26" as="geometry"/>
-        </mxCell>
-        <mxCell id="st2" value="In Progress" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=10;fontFamily=Times New Roman;fontColor=#241533" vertex="1" parent="1">
-          <mxGeometry x="156" y="118" width="110" height="26" as="geometry"/>
-        </mxCell>
-        <mxCell id="st3" value="Review / Testing" style="rounded=1;whiteSpace=wrap;fillColor=#3B2A4A;strokeColor=#3B2A4A;fontSize=10;fontFamily=Times New Roman;fontColor=#ffffff;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="272" y="118" width="110" height="26" as="geometry"/>
-        </mxCell>
-        <mxCell id="st4" value="Done" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=10;fontFamily=Times New Roman;fontColor=#14563A" vertex="1" parent="1">
-          <mxGeometry x="388" y="118" width="110" height="26" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="main" value="Deskripsi&#10;Card hanya boleh masuk Done bila CI sukses dan reviewer menyetujui.&#10;&#10;Checklist&#10;[x] Sinkronisasi status CI   terhubung commit a1b2c3&#10;[ ] Review PR dari assignee" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left;verticalAlign=top" vertex="1" parent="1">
-          <mxGeometry x="40" y="160" width="460" height="140" as="geometry"/>
-        </mxCell>
-        <mxCell id="tabs" value="Komentar (3)    Aktivitas (12)" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#4A3A5A;align=left" vertex="1" parent="1">
-          <mxGeometry x="40" y="312" width="460" height="26" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="rail" value="Properti&#10;Jadwal      22 Des 2026&#10;Prioritas   Tinggi&#10;Pengerja    Rani, Bagas&#10;Label       gitea, backend" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left;verticalAlign=top" vertex="1" parent="1">
-          <mxGeometry x="512" y="118" width="208" height="220" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="panel1" value="Review &amp; Testing (Gitea)&#10;CI: 2 check sukses · Reviewer: 1 setuju&#10;Tombol: Cek ulang Gitea" style="rounded=1;whiteSpace=wrap;fillColor=#EDF6F1;strokeColor=#1F8A5B;fontSize=10;fontFamily=Times New Roman;fontColor=#14563A;align=left;verticalAlign=top" vertex="1" parent="1">
-          <mxGeometry x="40" y="352" width="330" height="70" as="geometry"/>
-        </mxCell>
-        <mxCell id="panel2" value="Persetujuan Assignee&#10;Rani: Setuju · Bagas: belum memilih&#10;Tombol: Setuju / Tidak setuju" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=10;fontFamily=Times New Roman;fontColor=#241533;align=left;verticalAlign=top" vertex="1" parent="1">
-          <mxGeometry x="380" y="352" width="340" height="70" as="geometry"/>
-        </mxCell>
-        <mxCell id="actions" value="Kembalikan        Selesaikan" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#4A3A5A" vertex="1" parent="1">
-          <mxGeometry x="40" y="432" width="330" height="26" as="geometry"/>
-        </mxCell>
+        <mxCell id="frame" value="" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F8F5FC;strokeColor=#8A76A8;fontSize=14;fontFamily=Times New Roman;fontColor=#3B2A4A;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="8" y="8" width="704" height="674" as="geometry"/></mxCell>
+        <mxCell id="crumb" value="Workspace AGSATU / Sprint 1 / Card #16" style="spacingLeft=10;rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=12.5;fontFamily=Times New Roman;fontColor=#6B4E8C;align=left;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="22" y="18" width="500" height="22" as="geometry"/></mxCell>
+        <mxCell id="title" value="Gate review CI dan pull request Gitea" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=15;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;fontStyle=1;spacingLeft=10;" vertex="1" parent="1"><mxGeometry x="22" y="44" width="430" height="48" as="geometry"/></mxCell>
+        <mxCell id="meta" value="Status: Review / Testing&#10;Pembuat: Daffa (Admin) · Sumber: Gitea" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFF4D6;strokeColor=#B4881F;fontSize=12.5;fontFamily=Times New Roman;fontColor=#4A3407;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=8;" vertex="1" parent="1"><mxGeometry x="462" y="44" width="236" height="48" as="geometry"/></mxCell>
+        <mxCell id="st1" value="To Do" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12.5;fontFamily=Times New Roman;fontColor=#241533;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="22" y="106" width="163" height="32" as="geometry"/></mxCell>
+        <mxCell id="st2" value="In Progress" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=12.5;fontFamily=Times New Roman;fontColor=#173D56;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="193" y="106" width="163" height="32" as="geometry"/></mxCell>
+        <mxCell id="st3" value="Review / Testing" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#3B2A4A;strokeColor=#3B2A4A;fontSize=12.5;fontFamily=Times New Roman;fontColor=#FFFFFF;align=center;verticalAlign=middle;strokeWidth=1.2;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="364" y="106" width="163" height="32" as="geometry"/></mxCell>
+        <mxCell id="st4" value="Done" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=12.5;fontFamily=Times New Roman;fontColor=#14563A;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="535" y="106" width="163" height="32" as="geometry"/></mxCell>
+        <mxCell id="desc" value="Deskripsi&#10;Card hanya boleh masuk Done bila CI sukses dan reviewer menyetujui." style="spacingLeft=10;spacingRight=8;spacingTop=6;rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=13;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=top;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="22" y="152" width="432" height="78" as="geometry"/></mxCell>
+        <mxCell id="check" value="Checklist&#10;[x] Sinkronisasi status CI — commit a1b2c3&#10;[ ] Review PR dari assignee" style="spacingLeft=10;spacingRight=8;spacingTop=6;rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=13;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=top;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="22" y="242" width="432" height="92" as="geometry"/></mxCell>
+        <mxCell id="review" value="Review &amp; Testing (Gitea)&#10;CI: 2 check sukses&#10;Reviewer: 1 setuju&#10;Tombol: Cek ulang Gitea" style="spacingLeft=10;rounded=1;whiteSpace=wrap;html=0;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=12.5;fontFamily=Times New Roman;fontColor=#14563A;align=left;verticalAlign=top;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="22" y="346" width="211" height="130" as="geometry"/></mxCell>
+        <mxCell id="vote" value="Persetujuan Assignee&#10;Rani: Setuju&#10;Bagas: belum memilih&#10;Tombol: Setuju / Tidak setuju" style="spacingLeft=10;rounded=1;whiteSpace=wrap;html=0;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12.5;fontFamily=Times New Roman;fontColor=#241533;align=left;verticalAlign=top;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="243" y="346" width="211" height="130" as="geometry"/></mxCell>
+        <mxCell id="tabs" value="Komentar (3)        Aktivitas (12)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=13;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=10;" vertex="1" parent="1"><mxGeometry x="22" y="490" width="432" height="34" as="geometry"/></mxCell>
+        <mxCell id="feed" value="Rani: CI sudah hijau, menunggu persetujuan Bagas.&#10;Sistem: status review diperbarui dari Gitea." style="spacingLeft=10;spacingRight=8;spacingTop=6;rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=13;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=top;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="22" y="534" width="432" height="74" as="geometry"/></mxCell>
+        <mxCell id="actions" value="Kembalikan                    Selesaikan" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=13;fontFamily=Times New Roman;fontColor=#2B2233;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="22" y="622" width="432" height="40" as="geometry"/></mxCell>
+        <mxCell id="rail" value="Properti&#10;Jadwal: 22 Des 2026&#10;Prioritas: Tinggi&#10;Pengerja: Rani, Bagas&#10;Label: gitea, backend" style="spacingLeft=10;spacingRight=8;spacingTop=6;rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=13;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=top;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="464" y="152" width="234" height="170" as="geometry"/></mxCell>
+        <mxCell id="tip" value="Panel review dan persetujuan hanya tampil pada card yang berada di tahap Review / Testing." style="spacingLeft=10;rounded=1;whiteSpace=wrap;html=0;fillColor=#F8F5FC;strokeColor=#8A76A8;fontSize=12.5;fontFamily=Times New Roman;fontColor=#3B2A4A;align=left;verticalAlign=top;strokeWidth=1.2;dashed=1;" vertex="1" parent="1"><mxGeometry x="464" y="336" width="234" height="140" as="geometry"/></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

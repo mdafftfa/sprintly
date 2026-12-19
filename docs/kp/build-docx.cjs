@@ -18,6 +18,7 @@ const {
   Packer,
   Paragraph,
   TextRun,
+  Bookmark,
   HeadingLevel,
   AlignmentType,
   ImageRun,
@@ -35,6 +36,10 @@ const {
   VerticalAlign,
   TabStopType,
   LeaderType,
+  HorizontalPositionRelativeFrom,
+  VerticalPositionRelativeFrom,
+  TextWrappingType,
+  LineRuleType,
   convertMillimetersToTwip,
 } = require("docx");
 
@@ -119,23 +124,29 @@ const empty = (count = 1) =>
     () => new Paragraph({ spacing: { line: 240 }, children: [new TextRun({ text: "", font: FONT, size: SIZE })] })
   );
 
+const headingRuns = (text) => {
+  const run = new TextRun({ text, font: FONT });
+  const anchor = TOC_BOOKMARK.get(text);
+  return anchor ? [new Bookmark({ id: anchor, children: [run] })] : [run];
+};
+
 const bab = (text) =>
   new Paragraph({
     heading: HeadingLevel.HEADING_1,
     pageBreakBefore: true,
-    children: [new TextRun({ text, font: FONT })],
+    children: headingRuns(text),
   });
 
 const sub = (text) =>
   new Paragraph({
     heading: HeadingLevel.HEADING_2,
-    children: [new TextRun({ text, font: FONT })],
+    children: headingRuns(text),
   });
 
 const subsub = (text) =>
   new Paragraph({
     heading: HeadingLevel.HEADING_3,
-    children: [new TextRun({ text, font: FONT })],
+    children: headingRuns(text),
   });
 
 const bullet = (text, level = 0) =>
@@ -184,7 +195,7 @@ const cell = (text, width, options = {}) =>
         spacing: { line: 220 },
         children: [
           new TextRun({
-            text,
+            text: String(text ?? ""),
             font: FONT,
             size: options.size ?? SIZE,
             bold: options.header || options.bold,
@@ -230,6 +241,7 @@ const tocEntry = (level, text, key) => {
   const page = PAGES[key];
   const indent = [0, 280, 560][level - 1];
   return new Paragraph({
+    style: "TOCPlaceholder",
     alignment: AlignmentType.LEFT,
     spacing: { line: 240 },
     indent: { left: indent },
@@ -296,6 +308,8 @@ const TOC = [
   [1, "LAMPIRAN", "LAMPIRAN"],
   [2, "Lampiran 1 Foto Dokumentasi Kegiatan Kerja Praktik", "Lampiran 1 Foto Dokumentasi Kegiatan Kerja Praktik"],
 ];
+
+const TOC_BOOKMARK = new Map(TOC.map(([, text], index) => [text, `_Toc${90000001 + index}`]));
 
 const signatureBlock = (left, right) => {
   const split = Math.round(CONTENT_WIDTH * 0.6);
@@ -367,22 +381,107 @@ const DOSEN = "Grezio Arifiyan Primajaya, S.Kom., M.Kom";
 const NIP = "199208262022031007";
 const PERIODE = "Periode September – Desember 2026";
 
+// Cover mengikuti contoh "Cover Buku KP" pada berkas Aturan Format Buku KP:
+// latar oranye (#ED7D31) mulai 47 mm dari atas halaman, logo PENS di pita
+// putih atas, lalu teks judul, penulis, dosen pembimbing, dan identitas
+// program studi di atas bidang oranye.
+const mm = (value) => convertMillimetersToTwip(value);
+
+const coverLine = (text, options = {}) =>
+  new Paragraph({
+    alignment: options.align ?? AlignmentType.CENTER,
+    spacing: {
+      before: options.before ?? 0,
+      after: options.after ?? 0,
+      line: options.line ?? 240,
+      lineRule: options.lineRule ?? LineRuleType.AUTO,
+    },
+    indent: options.right ? { right: mm(options.right) } : undefined,
+    children: [
+      new TextRun({
+        text,
+        font: FONT,
+        size: options.size ?? SIZE,
+        bold: options.bold,
+        italics: options.italics,
+      }),
+    ],
+  });
+
+const coverBackground = new Paragraph({
+  spacing: { line: 20, lineRule: LineRuleType.EXACT },
+  children: [
+    new ImageRun({
+      type: "png",
+      data: fs.readFileSync(path.join(FIG_DIR, "cover-bg.png")),
+      transformation: {
+        width: Math.round((148 / 25.4) * 96),
+        height: Math.round((210 / 25.4) * 96),
+      },
+      floating: {
+        horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 },
+        verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 },
+        behindDocument: true,
+        allowOverlap: true,
+        wrap: { type: TextWrappingType.NONE },
+      },
+    }),
+  ],
+});
+
+const COVER_TABLE_WIDTH = mm(104);
+const COVER_NRP_WIDTH = mm(20);
+const coverNames = new Table({
+  alignment: AlignmentType.CENTER,
+  width: { size: COVER_TABLE_WIDTH, type: WidthType.DXA },
+  columnWidths: [COVER_TABLE_WIDTH - COVER_NRP_WIDTH, COVER_NRP_WIDTH],
+  borders: {
+    top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+    bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+    left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+    right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+    insideHorizontal: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+    insideVertical: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+  },
+  rows: [
+    new TableRow({
+      children: [
+        new TableCell({
+          width: { size: COVER_TABLE_WIDTH - COVER_NRP_WIDTH, type: WidthType.DXA },
+          margins: { top: 0, bottom: 0, left: 0, right: 0 },
+          children: [coverLine(NAMA, { align: AlignmentType.LEFT, bold: true })],
+        }),
+        new TableCell({
+          width: { size: COVER_NRP_WIDTH, type: WidthType.DXA },
+          margins: { top: 0, bottom: 0, left: 0, right: 0 },
+          children: [coverLine(NRP, { align: AlignmentType.RIGHT, bold: true })],
+        }),
+      ],
+    }),
+  ],
+});
+
 const cover = [
-  ...empty(2),
-  centered("LAPORAN KERJA PRAKTIK", { bold: true, size: 24, after: 140 }),
+  coverBackground,
+  coverLine("KERJA PRAKTIK", { align: AlignmentType.RIGHT, size: 18, bold: true, before: mm(17.5), right: 4 }),
   ...JUDUL_BARIS.map((baris, index) =>
-    centered(baris, { bold: true, size: 24, after: index === JUDUL_BARIS.length - 1 ? 120 : 0 })
+    coverLine(baris, {
+      bold: true,
+      size: 22,
+      before: index === 0 ? mm(34) : 0,
+      line: 310,
+      lineRule: LineRuleType.EXACT,
+    })
   ),
-  centered(PERIODE, { size: 20, after: 480 }),
-  imageParagraph("pens-logo.png", Math.round((50 / 25.4) * 96), { before: 120, after: 480 }),
-  centered("Oleh:", { size: 20, bold: true, after: 100 }),
-  centered(NAMA, { bold: true, after: 0 }),
-  centered(`NRP ${NRP}`, { after: 600 }),
-  ...empty(2),
-  centered("D3 TEKNIK INFORMATIKA (PJJ)", { bold: true, after: 0 }),
-  centered("DEPARTEMEN TEKNIK INFORMATIKA", { bold: true, after: 0 }),
-  centered("POLITEKNIK ELEKTRONIKA NEGERI SURABAYA", { bold: true, after: 120 }),
-  centered("2026", { bold: true }),
+  coverLine("Oleh:", { italics: true, before: mm(21), after: mm(1.5) }),
+  coverNames,
+  coverLine("Dosen Pembimbing:", { italics: true, before: mm(28), after: mm(1) }),
+  coverLine(DOSEN, { bold: true }),
+  coverLine(`NIP. ${NIP}`, { bold: true }),
+  coverLine("D3 TEKNIK INFORMATIKA (PJJ)", { bold: true, before: mm(26) }),
+  coverLine("DEPARTEMEN TEKNIK INFORMATIKA", { bold: true, line: 260, lineRule: LineRuleType.EXACT }),
+  coverLine("POLITEKNIK ELEKTRONIKA NEGERI SURABAYA", { bold: true, line: 260, lineRule: LineRuleType.EXACT }),
+  coverLine("2026", { bold: true, line: 260, lineRule: LineRuleType.EXACT }),
 ];
 
 const halamanPengesahanPens = [
@@ -484,18 +583,34 @@ const daftarGambar = [
     ["No.", "Judul Gambar", "Halaman"],
     [
       ["Gambar 3.1", "Arsitektur Sistem Sprintly", PAGES["Gambar 3.1 Arsitektur Sistem Sprintly"] ?? ""],
-      ["Gambar 3.2", "Use Case Diagram Sistem Sprintly", PAGES["Gambar 3.2 Use Case Diagram Sistem Sprintly"] ?? ""],
+      ["Gambar 3.2", "Diagram Konteks DFD Sistem Sprintly", PAGES["Gambar 3.2 Diagram Konteks DFD Sistem Sprintly"] ?? ""],
+      ["Gambar 3.3", "Data Flow Diagram Level 1 Sistem Sprintly", PAGES["Gambar 3.3 Data Flow Diagram Level 1 Sistem Sprintly"] ?? ""],
+      ["Gambar 3.4", "Use Case Diagram Sistem Sprintly", PAGES["Gambar 3.4 Use Case Diagram Sistem Sprintly"] ?? ""],
       [
-        "Gambar 3.3",
+        "Gambar 3.5",
         "Alur Sinkronisasi Repositori dan Webhook Gitea",
-        PAGES["Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea"] ?? "",
+        PAGES["Gambar 3.5 Alur Sinkronisasi Repositori dan Webhook Gitea"] ?? "",
       ],
       [
-        "Gambar 3.4",
+        "Gambar 3.6",
         "Alur Gate Review Gitea pada Tahap Review / Testing",
-        PAGES["Gambar 3.4 Alur Gate Review Gitea pada Tahap Review / Testing"] ?? "",
+        PAGES["Gambar 3.6 Alur Gate Review Gitea pada Tahap Review / Testing"] ?? "",
       ],
-      ["Gambar 3.5", "Relasi Data Utama Sistem Sprintly", PAGES["Gambar 3.5 Relasi Data Utama Sistem Sprintly"] ?? ""],
+      [
+        "Gambar 3.7",
+        "Entity Relationship Diagram Bagian 1: Pengguna, Workspace, Board, dan Status",
+        PAGES["Gambar 3.7 Entity Relationship Diagram Bagian 1: Pengguna, Workspace, Board, dan Status"] ?? "",
+      ],
+      [
+        "Gambar 3.8",
+        "Entity Relationship Diagram Bagian 2: Card, Checklist, dan Aktivitas",
+        PAGES["Gambar 3.8 Entity Relationship Diagram Bagian 2: Card, Checklist, dan Aktivitas"] ?? "",
+      ],
+      [
+        "Gambar 3.9",
+        "Entity Relationship Diagram Bagian 3: Review dan Integrasi Gitea",
+        PAGES["Gambar 3.9 Entity Relationship Diagram Bagian 3: Review dan Integrasi Gitea"] ?? "",
+      ],
       ["Gambar 4.1", "Tampilan Board Kanban", PAGES["Gambar 4.1 Tampilan Board Kanban"] ?? ""],
       ["Gambar 4.2", "Tampilan Halaman Detail Card", PAGES["Gambar 4.2 Tampilan Halaman Detail Card"] ?? ""],
     ],
@@ -520,16 +635,15 @@ const daftarTabel = [
       ["Tabel 3.4", "Matriks Hak Akses per Aksi", PAGES["Tabel 3.4 Matriks Hak Akses per Aksi"] ?? ""],
       ["Tabel 3.5", "Daftar Use Case Sistem Sprintly", PAGES["Tabel 3.5 Daftar Use Case Sistem Sprintly"] ?? ""],
       ["Tabel 3.6", "Matriks Keputusan Gate Review", PAGES["Tabel 3.6 Matriks Keputusan Gate Review"] ?? ""],
-      ["Tabel 3.7", "Daftar Tabel Basis Data", PAGES["Tabel 3.7 Daftar Tabel Basis Data"] ?? ""],
       [
-        "Tabel 3.8",
+        "Tabel 3.7",
         "Kunci Asing dan Relasi Antar Tabel",
-        PAGES["Tabel 3.8 Kunci Asing dan Relasi Antar Tabel"] ?? "",
+        PAGES["Tabel 3.7 Kunci Asing dan Relasi Antar Tabel"] ?? "",
       ],
-      ["Tabel 3.9", "Pemetaan Halaman Aplikasi", PAGES["Tabel 3.9 Pemetaan Halaman Aplikasi"] ?? ""],
-      ["Tabel 3.10", "Kelompok Endpoint API", PAGES["Tabel 3.10 Kelompok Endpoint API"] ?? ""],
-      ["Tabel 3.11", "Kebutuhan Non-Fungsional", PAGES["Tabel 3.11 Kebutuhan Non-Fungsional"] ?? ""],
-      ["Tabel 3.12", "Penjadwalan Tugas Otomatis", PAGES["Tabel 3.12 Penjadwalan Tugas Otomatis"] ?? ""],
+      ["Tabel 3.8", "Pemetaan Halaman Aplikasi", PAGES["Tabel 3.8 Pemetaan Halaman Aplikasi"] ?? ""],
+      ["Tabel 3.9", "Kelompok Endpoint API", PAGES["Tabel 3.9 Kelompok Endpoint API"] ?? ""],
+      ["Tabel 3.10", "Kebutuhan Non-Fungsional", PAGES["Tabel 3.10 Kebutuhan Non-Fungsional"] ?? ""],
+      ["Tabel 3.11", "Penjadwalan Tugas Otomatis", PAGES["Tabel 3.11 Penjadwalan Tugas Otomatis"] ?? ""],
       ["Tabel 4.1", "Lingkungan Implementasi", PAGES["Tabel 4.1 Lingkungan Implementasi"] ?? ""],
       ["Tabel 4.2", "Hasil Pengujian Fungsional", PAGES["Tabel 4.2 Hasil Pengujian Fungsional"] ?? ""],
       ["Tabel 4.3", "Rincian Tes Otomatis", PAGES["Tabel 4.3 Rincian Tes Otomatis"] ?? ""],
@@ -748,33 +862,6 @@ const tabelGate = [
   ["Owner atau Admin memaksa Done dengan alasan minimal 5 karakter", "Override", "override", "Card masuk Done dan alasan dicatat pada audit"],
 ];
 
-const tabelBasisData = [
-  ["users", "Akun pengguna, peran global, status aktif, verifikasi surel, kredensial, dan tautan OAuth Gitea", "id, role_id, email, is_active, email_verified_at, gitea_oauth_id"],
-  ["roles", "Peran global beserta daftar izin dalam bentuk JSON", "id, name, label, abilities"],
-  ["workspaces", "Satu workspace untuk satu repositori Gitea", "id, owner_id, gitea_repo_owner, gitea_repo_name, gitea_default_branch"],
-  ["workspace_members", "Keanggotaan dan peran pengguna di dalam workspace", "workspace_id, user_id, role, status"],
-  ["boards", "Board pekerjaan pada setiap workspace", "id, workspace_id, title, color, archived_at"],
-  ["statuses", "Empat status tetap pada setiap board", "id, board_id, title, position"],
-  ["cards", "Card pekerjaan beserta status, prioritas, tenggat, pembuat, dan sumber", "id, status_id, created_by_id, source, priority"],
-  ["labels", "Label tingkat board", "id, board_id, name, color"],
-  ["card_labels", "Relasi banyak ke banyak antara card dan label", "card_id, label_id"],
-  ["card_assignees", "Pengerja card", "card_id, user_id"],
-  ["comments", "Komentar pada card", "id, card_id, user_id, content"],
-  ["checklist_items", "Butir checklist pada card", "id, card_id, content, is_done"],
-  ["checklist_item_refs", "Tautan butir checklist ke commit Gitea", "checklist_item_id, ref_key, message, author"],
-  ["status_checklist_items", "Butir checklist pada tingkat status hasil sinkron issue", "id, list_id, content, gitea_issue_id"],
-  ["status_checklist_refs", "Tautan butir checklist status ke commit Gitea", "item_id, source, ref_key"],
-  ["card_review_states", "Hasil pemeriksaan CI dan review pull request per card", "card_id, verdict, checks_state, reviews_state"],
-  ["card_review_votes", "Persetujuan assignee pada tahap Review / Testing", "card_id, user_id, vote, note"],
-  ["gitea_links", "Tautan card ke issue Gitea untuk mencegah duplikasi", "card_id, gitea_issue_id, gitea_repo_owner, gitea_repo_name"],
-  ["gitea_push_events", "Riwayat push dari Gitea beserta daftar commit", "repo_owner, repo_name, branch, pusher_name, commits"],
-  ["gitea_settings", "Akun Gitea bersama dan daftar organisasi yang dipantau", "id, gitea_username, organizations"],
-  ["docs", "Dokumen wiki per workspace dengan struktur pohon", "id, workspace_id, parent_id, title, content"],
-  ["notifications", "Notifikasi pengguna beserta status baca", "id, user_id, type, title, read_at, dedupe_key"],
-  ["activity_log", "Jejak aktivitas card, komentar, timer, dan Gitea", "id, card_id, user_id, action, metadata"],
-  ["time_entries", "Catatan waktu kerja per card dan pengguna", "id, card_id, user_id, started_at, ended_at, duration"],
-];
-
 const tabelRelasi = [
   ["roles → users", "users.role_id", "Satu peran menaungi banyak pengguna (nullOnDelete)"],
   ["users → workspaces", "workspaces.owner_id", "Satu pengguna memiliki banyak workspace (cascade)"],
@@ -935,6 +1022,16 @@ const babTiga = [
     { after: 60 }
   ),
   ...figure("02-arsitektur.png", "Gambar 3.1 Arsitektur Sistem Sprintly"),
+  body(
+    "Untuk memperjelas aliran data, rancangan sistem juga digambarkan menggunakan Data Flow Diagram (DFD). Diagram konteks pada Gambar 3.2 menunjukkan komponen luar yang berinteraksi dengan Sistem Sprintly, yaitu pengguna (Super Admin, Admin, dan Member), Server Gitea, dan layanan SMTP Gmail. Pengguna mengirim data akun, card, komentar, checklist, dan persetujuan, lalu menerima dashboard, board, laporan, notifikasi, serta status gate. Server Gitea bertukar data repositori, issue, commit, status CI, dan wiki melalui REST API, OAuth 2.0, serta webhook, sedangkan SMTP Gmail menerima surel notifikasi dan pemulihan akun.",
+    { after: 60 }
+  ),
+  ...figure("08-dfd-konteks.png", "Gambar 3.2 Diagram Konteks DFD Sistem Sprintly"),
+  body(
+    "Data Flow Diagram Level 1 pada Gambar 3.3 memecah Sistem Sprintly menjadi empat proses utama, yaitu autentikasi dan manajemen pengguna, pengelolaan workspace, board, dan card, integrasi Gitea dan gate review, serta dokumentasi, laporan, dan notifikasi. Aliran data tersebut disimpan pada enam data store, yaitu pengguna dan peran (D1), workspace dan board (D2), card dan checklist (D3), review dan integrasi Gitea (D4), dokumentasi (D5), serta aktivitas dan notifikasi (D6). Pemisahan ini menunjukkan bahwa seluruh data yang ditampilkan pada antarmuka berasal dari layanan aplikasi dan basis data PostgreSQL, sedangkan data Gitea tetap tersinkron melalui API dan webhook.",
+    { after: 60 }
+  ),
+  ...figure("09-dfd-level-1.png", "Gambar 3.3 Data Flow Diagram Level 1 Sistem Sprintly"),
   subsub("3.2.2 Tumpukan Teknologi"),
   body("Tumpukan teknologi yang dipakai pada sistem dirangkum pada Tabel 3.1.", { after: 0 }),
   tableCaption("Tabel 3.1 Tumpukan Teknologi Sistem Sprintly"),
@@ -972,10 +1069,10 @@ const babTiga = [
   ),
   subsub("3.2.5 Use Case Sistem"),
   body(
-    "Sistem memiliki tiga aktor pengguna, yaitu Super Admin, Admin, dan Member, serta satu aktor pendukung berupa server Gitea. Super Admin mengelola akun pengguna dan konfigurasi Gitea. Admin mengelola workspace, board, dan card serta memantau audit. Member mengerjakan card, menulis dokumentasi, dan memberi persetujuan review. Hubungan aktor dengan fungsi sistem ditunjukkan pada Gambar 3.2, sedangkan daftar use case beserta keluarannya disajikan pada Tabel 3.5.",
+    "Sistem memiliki tiga aktor pengguna, yaitu Super Admin, Admin, dan Member, serta satu aktor pendukung berupa server Gitea. Super Admin mengelola akun pengguna dan konfigurasi Gitea. Admin mengelola workspace, board, dan card serta memantau audit. Member mengerjakan card, menulis dokumentasi, dan memberi persetujuan review. Hubungan aktor dengan fungsi sistem ditunjukkan pada Gambar 3.4, sedangkan daftar use case beserta keluarannya disajikan pada Tabel 3.5.",
     { after: 60 }
   ),
-  ...figure("01-use-case.png", "Gambar 3.2 Use Case Diagram Sistem Sprintly"),
+  ...figure("01-use-case.png", "Gambar 3.4 Use Case Diagram Sistem Sprintly"),
   tableCaption("Tabel 3.5 Daftar Use Case Sistem Sprintly"),
   table(["Kode", "Aktor", "Use Case", "Keluaran"], tabelUseCase, [800, 1400, 2400, 1523], {
     align: [AlignmentType.CENTER, AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.LEFT],
@@ -987,20 +1084,20 @@ const babTiga = [
     { after: 100 }
   ),
   body(
-    "Pada arah kedua, Gitea mengirim webhook ketika issue dibuka. Aplikasi memverifikasi tanda tangan, mencari workspace yang sesuai dengan pemilik dan nama repositori, lalu membuat card pada kolom To Do beserta tautan issue dan catatan aktivitas. Pencegahan duplikasi dilakukan melalui tabel gitea_links yang menyimpan pasangan card, nomor issue, dan repositori, sehingga webhook berulang tidak menggandakan card. Alur tersebut ditunjukkan pada Gambar 3.3.",
+    "Pada arah kedua, Gitea mengirim webhook ketika issue dibuka. Aplikasi memverifikasi tanda tangan, mencari workspace yang sesuai dengan pemilik dan nama repositori, lalu membuat card pada kolom To Do beserta tautan issue dan catatan aktivitas. Pencegahan duplikasi dilakukan melalui tabel gitea_links yang menyimpan pasangan card, nomor issue, dan repositori, sehingga webhook berulang tidak menggandakan card. Alur tersebut ditunjukkan pada Gambar 3.5.",
     { after: 60 }
   ),
-  ...figure("05-alur-sinkronisasi.png", "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea"),
+  ...figure("05-alur-sinkronisasi.png", "Gambar 3.5 Alur Sinkronisasi Repositori dan Webhook Gitea"),
   subsub("3.2.7 Gate Review"),
   body(
     "Gate review mengatur perpindahan card dari kolom Review / Testing ke Done. Aplikasi mengambil status commit dan hasil review pull request dari Gitea, lalu menyimpannya pada tabel card_review_states. Pull request dicari dari tautan langsung, atau dari pull request yang menyebut nomor issue terkait. Bila terdapat pemeriksaan yang gagal atau reviewer meminta perubahan, card dikembalikan ke In Progress dan notifikasi dikirim. Bila pemeriksaan masih berjalan atau persetujuan belum lengkap, card tetap berada pada tahap Review / Testing.",
     { after: 100 }
   ),
   body(
-    "Selain gate Gitea, tahap Review / Testing memiliki panel persetujuan assignee. Setiap assignee dapat memilih setuju atau tidak setuju beserta catatan. Penolakan satu assignee langsung mengembalikan card ke In Progress dan mengalahkan hasil pemeriksaan yang lulus. Sebaliknya, persetujuan seluruh assignee mengizinkan card masuk Done meskipun pemeriksaan masih tertunda. Bila tidak ada data Gitea sama sekali, card boleh dipindah secara manual dan kejadian tersebut dicatat sebagai bypass. Owner atau Admin workspace dapat memaksa perpindahan ke Done dengan alasan minimal lima karakter yang dicatat pada audit. Alur gate review ditunjukkan pada Gambar 3.4 dan matriks keputusannya disajikan pada Tabel 3.6.",
+    "Selain gate Gitea, tahap Review / Testing memiliki panel persetujuan assignee. Setiap assignee dapat memilih setuju atau tidak setuju beserta catatan. Penolakan satu assignee langsung mengembalikan card ke In Progress dan mengalahkan hasil pemeriksaan yang lulus. Sebaliknya, persetujuan seluruh assignee mengizinkan card masuk Done meskipun pemeriksaan masih tertunda. Bila tidak ada data Gitea sama sekali, card boleh dipindah secara manual dan kejadian tersebut dicatat sebagai bypass. Owner atau Admin workspace dapat memaksa perpindahan ke Done dengan alasan minimal lima karakter yang dicatat pada audit. Alur gate review ditunjukkan pada Gambar 3.6 dan matriks keputusannya disajikan pada Tabel 3.6.",
     { after: 60 }
   ),
-  ...figure("04-alur-gate-review.png", "Gambar 3.4 Alur Gate Review Gitea pada Tahap Review / Testing"),
+  ...figure("04-alur-gate-review.png", "Gambar 3.6 Alur Gate Review Gitea pada Tahap Review / Testing"),
   tableCaption("Tabel 3.6 Matriks Keputusan Gate Review"),
   table(["Kondisi", "Keputusan", "Verdict", "Tindakan Sistem"], tabelGate, [2100, 1300, 1100, 1623], {
     align: [AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.CENTER, AlignmentType.LEFT],
@@ -1008,46 +1105,45 @@ const babTiga = [
   body("", { after: 0 }),
   subsub("3.2.8 Rancangan Basis Data"),
   body(
-    "Data disimpan pada dua puluh empat tabel domain dengan relasi utama dari peran pengguna sampai aktivitas card. Satu peran menaungi banyak pengguna, satu pengguna memiliki banyak workspace, satu workspace memiliki banyak board, satu board memiliki empat status, dan satu status menampung banyak card. Relasi utama ditunjukkan pada Gambar 3.5, daftar tabel beserta fungsinya pada Tabel 3.7, dan kunci asing yang menjaga konsistensi pada Tabel 3.8.",
+    "Data disimpan pada dua puluh empat tabel domain yang saling berelasi dari peran pengguna sampai aktivitas card. Diagram Entity Relationship (ERD) ditampilkan dalam tiga bagian agar seluruh tabel dan relasi terbaca jelas. Gambar 3.7 menampilkan pengguna, workspace, board, status, dan label; Gambar 3.8 menampilkan card, checklist, time entry, dan activity_log; Gambar 3.9 menampilkan review, persetujuan assignee, dan integrasi Gitea. Setiap diagram memuat atribut kunci, penanda primary key dan foreign key, serta kardinalitas relasi antartabel. Satu peran menaungi banyak pengguna, satu pengguna memiliki banyak workspace, satu workspace memiliki banyak board, satu board memiliki empat status, dan satu status menampung banyak card. Aturan penghapusan kunci asing yang menjaga konsistensi data disajikan pada Tabel 3.7.",
     { after: 60 }
   ),
-  ...figure("03-relasi-data.png", "Gambar 3.5 Relasi Data Utama Sistem Sprintly"),
-  tableCaption("Tabel 3.7 Daftar Tabel Basis Data"),
-  table(["Tabel", "Fungsi", "Kolom Kunci"], tabelBasisData, [2150, 2350, 1623], { size: 17 }),
-  body("", { after: 0 }),
-  tableCaption("Tabel 3.8 Kunci Asing dan Relasi Antar Tabel"),
+  ...figure("03-relasi-data.png", "Gambar 3.7 Entity Relationship Diagram Bagian 1: Pengguna, Workspace, Board, dan Status"),
+  ...figure("03b-erd-card.png", "Gambar 3.8 Entity Relationship Diagram Bagian 2: Card, Checklist, dan Aktivitas"),
+  ...figure("03c-erd-review.png", "Gambar 3.9 Entity Relationship Diagram Bagian 3: Review dan Integrasi Gitea"),
+  tableCaption("Tabel 3.7 Kunci Asing dan Relasi Antar Tabel"),
   table(["Relasi", "Kunci Asing", "Aturan"], tabelRelasi, [2200, 1900, 2023]),
   body("", { after: 0 }),
   subsub("3.2.9 Rancangan Antarmuka dan Halaman"),
   body(
-    "Antarmuka terdiri atas empat belas halaman yang dibagi menurut peran. Halaman portal menampilkan ringkasan pekerjaan sesuai peran, halaman workspace menampilkan daftar workspace beserta board, halaman board menampilkan empat kolom status, dan halaman card menampilkan detail pekerjaan beserta panel review. Pemetaan halaman beserta rute dan komponennya disajikan pada Tabel 3.9.",
+    "Antarmuka terdiri atas empat belas halaman yang dibagi menurut peran. Halaman portal menampilkan ringkasan pekerjaan sesuai peran, halaman workspace menampilkan daftar workspace beserta board, halaman board menampilkan empat kolom status, dan halaman card menampilkan detail pekerjaan beserta panel review. Pemetaan halaman beserta rute dan komponennya disajikan pada Tabel 3.8.",
     { after: 0 }
   ),
-  tableCaption("Tabel 3.9 Pemetaan Halaman Aplikasi"),
+  tableCaption("Tabel 3.8 Pemetaan Halaman Aplikasi"),
   table(["Halaman", "Rute", "Komponen", "Akses"], tabelHalaman, [1500, 1900, 1673, 1050]),
   body("", { after: 0 }),
   subsub("3.2.10 Rancangan API"),
   body(
-    "Aplikasi menyediakan seratus rute API yang dikelompokkan menurut modul. Seluruh rute memerlukan token JWT kecuali endpoint kesehatan, webhook Gitea, dan alur otorisasi OAuth. Bentuk kesalahan mengikuti pola yang sama, yaitu objek error beserta daftar rincian kesalahan per field. Kelompok endpoint disajikan pada Tabel 3.10.",
+    "Aplikasi menyediakan seratus rute API yang dikelompokkan menurut modul. Seluruh rute memerlukan token JWT kecuali endpoint kesehatan, webhook Gitea, dan alur otorisasi OAuth. Bentuk kesalahan mengikuti pola yang sama, yaitu objek error beserta daftar rincian kesalahan per field. Kelompok endpoint disajikan pada Tabel 3.9.",
     { after: 0 }
   ),
-  tableCaption("Tabel 3.10 Kelompok Endpoint API"),
+  tableCaption("Tabel 3.9 Kelompok Endpoint API"),
   table(["Grup", "Endpoint", "Fungsi"], tabelApi, [1100, 3400, 1623]),
   body("", { after: 0 }),
   subsub("3.2.11 Kebutuhan Non-Fungsional"),
   body(
-    "Kebutuhan non-fungsional mengatur mutu sistem di luar fitur. Kebutuhan ini mencakup kinerja, keamanan, ketersediaan, keterpeliharaan, kemudahan pakai, kompatibilitas, dan retensi data. Rincian kebutuhan non-fungsional disajikan pada Tabel 3.11.",
+    "Kebutuhan non-fungsional mengatur mutu sistem di luar fitur. Kebutuhan ini mencakup kinerja, keamanan, ketersediaan, keterpeliharaan, kemudahan pakai, kompatibilitas, dan retensi data. Rincian kebutuhan non-fungsional disajikan pada Tabel 3.10.",
     { after: 0 }
   ),
-  tableCaption("Tabel 3.11 Kebutuhan Non-Fungsional"),
+  tableCaption("Tabel 3.10 Kebutuhan Non-Fungsional"),
   table(["Aspek", "Kebutuhan", "Pemenuhan"], tabelNfr, [1400, 3000, 1723]),
   body("", { after: 0 }),
   subsub("3.2.12 Penjadwalan Tugas Otomatis"),
   body(
-    "Sistem menjalankan beberapa tugas otomatis untuk menjaga data tetap mutakhir dan meringankan pekerjaan manual. Tugas tersebut dijadwalkan melalui Laravel Scheduler dan dijalankan tanpa tumpang tindih. Rincian penjadwalan disajikan pada Tabel 3.12.",
+    "Sistem menjalankan beberapa tugas otomatis untuk menjaga data tetap mutakhir dan meringankan pekerjaan manual. Tugas tersebut dijadwalkan melalui Laravel Scheduler dan dijalankan tanpa tumpang tindih. Rincian penjadwalan disajikan pada Tabel 3.11.",
     { after: 0 }
   ),
-  tableCaption("Tabel 3.12 Penjadwalan Tugas Otomatis"),
+  tableCaption("Tabel 3.11 Penjadwalan Tugas Otomatis"),
   table(["Perintah", "Jadwal", "Fungsi"], tabelJadwal, [2300, 1600, 2223]),
   body("", { after: 0 }),
 ];
@@ -1306,7 +1402,7 @@ const doc = new Document({
       properties: {
         page: {
           size: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
-          margin: MARGIN,
+          margin: { top: 0, bottom: 0, left: mm(20), right: mm(20) },
         },
       },
       children: cover,
@@ -1362,26 +1458,31 @@ const EXTRA_KEYS = [
   "Tabel 3.4 Matriks Hak Akses per Aksi",
   "Tabel 3.5 Daftar Use Case Sistem Sprintly",
   "Tabel 3.6 Matriks Keputusan Gate Review",
-  "Tabel 3.7 Daftar Tabel Basis Data",
-  "Tabel 3.8 Kunci Asing dan Relasi Antar Tabel",
-  "Tabel 3.9 Pemetaan Halaman Aplikasi",
-  "Tabel 3.10 Kelompok Endpoint API",
-  "Tabel 3.11 Kebutuhan Non-Fungsional",
-  "Tabel 3.12 Penjadwalan Tugas Otomatis",
+  "Tabel 3.7 Kunci Asing dan Relasi Antar Tabel",
+  "Tabel 3.8 Pemetaan Halaman Aplikasi",
+  "Tabel 3.9 Kelompok Endpoint API",
+  "Tabel 3.10 Kebutuhan Non-Fungsional",
+  "Tabel 3.11 Penjadwalan Tugas Otomatis",
   "Tabel 4.1 Lingkungan Implementasi",
   "Tabel 4.2 Hasil Pengujian Fungsional",
   "Tabel 4.3 Rincian Tes Otomatis",
   "Gambar 3.1 Arsitektur Sistem Sprintly",
-  "Gambar 3.2 Use Case Diagram Sistem Sprintly",
-  "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea",
-  "Gambar 3.4 Alur Gate Review Gitea pada Tahap Review / Testing",
-  "Gambar 3.5 Relasi Data Utama Sistem Sprintly",
+  "Gambar 3.2 Diagram Konteks DFD Sistem Sprintly",
+  "Gambar 3.3 Data Flow Diagram Level 1 Sistem Sprintly",
+  "Gambar 3.4 Use Case Diagram Sistem Sprintly",
+  "Gambar 3.5 Alur Sinkronisasi Repositori dan Webhook Gitea",
+  "Gambar 3.6 Alur Gate Review Gitea pada Tahap Review / Testing",
+  "Gambar 3.7 Entity Relationship Diagram Bagian 1: Pengguna, Workspace, Board, dan Status",
+  "Gambar 3.8 Entity Relationship Diagram Bagian 2: Card, Checklist, dan Aktivitas",
+  "Gambar 3.9 Entity Relationship Diagram Bagian 3: Review dan Integrasi Gitea",
   "Gambar 4.1 Tampilan Board Kanban",
   "Gambar 4.2 Tampilan Halaman Detail Card",
 ];
 
 Packer.toBuffer(doc).then((buffer) => {
   fs.writeFileSync(OUT, buffer);
+  execFileSync("python3", [path.join(__dirname, "normalize-ooxml.py"), OUT], { stdio: "inherit" });
+  execFileSync("python3", [path.join(__dirname, "add-toc-field.py"), OUT], { stdio: "inherit" });
   execFileSync("python3", [path.join(__dirname, "normalize-ooxml.py"), OUT], { stdio: "inherit" });
   const entries = [
     ...TOC.map(([level, text, key]) => ({ level, text, key })),

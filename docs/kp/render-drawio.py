@@ -60,6 +60,7 @@ class Node:
     def __init__(self, cell: ET.Element) -> None:
         geo = cell.find("mxGeometry")
         self.id = cell.get("id", "")
+        self.parent = cell.get("parent", "")
         self.label = cell.get("value", "") or ""
         self.style = parse_style(cell.get("style"))
         self.x = numeric(geo.get("x") if geo is not None else None, 0)
@@ -108,7 +109,9 @@ class Edge:
 
 def load(path: Path) -> tuple[list[Node], list[Edge], float, float]:
     root = ET.parse(path).getroot()
-    model = root.find("diagram/mxGraphModel") or root.find(".//mxGraphModel")
+    model = root.find("diagram/mxGraphModel")
+    if model is None:
+        model = root.find(".//mxGraphModel")
     if model is None:
         raise SystemExit(f"{path}: no mxGraphModel")
     nodes: list[Node] = []
@@ -119,9 +122,32 @@ def load(path: Path) -> tuple[list[Node], list[Edge], float, float]:
         elif cell.get("edge") == "1":
             edges.append(Edge(cell))
 
-    width = max([n.x + n.w for n in nodes] + [0]) + 40
-    height = max([n.y + n.h for n in nodes] + [0]) + 40
-    return nodes, edges, width, height
+    by_id = {node.id: node for node in nodes}
+
+    def resolve(node: Node, seen: set[str]) -> None:
+        if node.id in seen:
+            return
+        seen.add(node.id)
+        parent = by_id.get(node.parent)
+        if parent is not None:
+            resolve(parent, seen)
+            node.x += parent.x
+            node.y += parent.y
+
+    for node in nodes:
+        resolve(node, set())
+
+    max_x = max(
+        [n.x + n.w for n in nodes]
+        + [px for edge in edges for px, _ in edge.points]
+        + [0]
+    )
+    max_y = max(
+        [n.y + n.h for n in nodes]
+        + [py for edge in edges for _, py in edge.points]
+        + [0]
+    )
+    return nodes, edges, max_x + 40, max_y + 40
 
 
 def clip(node: Node, toward_x: float, toward_y: float) -> tuple[float, float]:
@@ -160,6 +186,7 @@ def text_block(
     bold: bool = False,
     align: str = "center",
     v_align: str = "middle",
+    pad: float = 8.0,
 ) -> str:
     lines = [line.replace(" ", "\u00a0") for line in wrap(label, w, font_size)]
     line_height = font_size * 1.22
@@ -170,9 +197,9 @@ def text_block(
         start = y + (h - total) / 2 + font_size * 0.92
     anchor = {"center": "middle", "left": "start", "right": "end"}[align]
     if align == "left":
-        anchor_x = x + 8
+        anchor_x = x + pad
     elif align == "right":
-        anchor_x = x + w - 8
+        anchor_x = x + w - pad
     else:
         anchor_x = x + w / 2
     weight = ' font-weight="bold"' if bold else ""
@@ -204,7 +231,77 @@ def draw_node(node: Node) -> str:
     v_align = "top" if style.get("verticalAlign") == "top" else "middle"
     parts: list[str] = []
 
-    if node.shape == "ellipse":
+    if node.shape == "table":
+        header_h = numeric(style.get("startSize"), 30)
+        border = stroke
+        body_top = node.y + header_h
+        parts.append(
+            f'<rect x="{node.x:.1f}" y="{node.y:.1f}" width="{node.w:.1f}" '
+            f'height="{node.h:.1f}" rx="0" fill="#ffffff" stroke="{border}" '
+            f'stroke-width="{stroke_width}"/>'
+        )
+        parts.append(
+            f'<rect x="{node.x:.1f}" y="{node.y:.1f}" width="{node.w:.1f}" '
+            f'height="{header_h:.1f}" rx="0" {base}/>'
+        )
+        parts.append(
+            text_block(
+                node.label,
+                node.x,
+                node.y,
+                node.w,
+                header_h,
+                font_size,
+                font_color,
+                True,
+                "center",
+                "middle",
+            )
+        )
+        return "".join(parts)
+    elif node.shape == "tableRow":
+        font_style = numeric(style.get("fontStyle"), 0)
+        row_bold = bool(int(font_style) & 1)
+        row_fresh = numeric(style.get("fontSize"), font_size)
+        row_color = style.get("fontColor", font_color)
+        parts.append(
+            f'<line x1="{node.x:.1f}" y1="{node.y + node.h:.1f}" '
+            f'x2="{node.x + node.w:.1f}" y2="{node.y + node.h:.1f}" '
+            f'stroke="#D8CCE8" stroke-width="0.75"/>'
+        )
+        row_label, _, type_label = node.label.partition(" : ")
+        parts.append(
+            text_block(
+                row_label,
+                node.x,
+                node.y,
+                node.w,
+                node.h,
+                row_fresh,
+                row_color,
+                row_bold,
+                "left",
+                "middle",
+            )
+        )
+        if type_label:
+            parts.append(
+                text_block(
+                    type_label,
+                    node.x,
+                    node.y,
+                    node.w,
+                    node.h,
+                    max(8.0, row_fresh - 3),
+                    "#6B5B7E",
+                    False,
+                    "right",
+                    "middle",
+                    pad=6.0,
+                )
+            )
+        return "".join(parts)
+    elif node.shape == "ellipse":
         parts.append(
             f'<ellipse cx="{node.cx:.1f}" cy="{node.cy:.1f}" '
             f'rx="{node.w / 2:.1f}" ry="{node.h / 2:.1f}" {base}/>'
@@ -244,13 +341,17 @@ def draw_node(node: Node) -> str:
             f'x2="{node.x + node.w - 2:.1f}" y2="{node.y + node.h:.1f}" '
             f'stroke="{stroke}" stroke-width="{stroke_width}"/>'
         )
+        if style.get("verticalLabelPosition") == "top":
+            label_y = node.y - 26
+        else:
+            label_y = node.y + node.h
         parts.append(
             text_block(
                 node.label,
-                node.x - 30,
-                node.y + node.h,
-                node.w + 60,
-                18,
+                node.x - 36,
+                label_y,
+                node.w + 72,
+                22,
                 font_size,
                 font_color,
                 bold,
@@ -308,19 +409,122 @@ def arrow_head(x1: float, y1: float, x2: float, y2: float, stroke: str) -> str:
     return f'<polygon points="{points}" fill="{stroke}" stroke="{stroke}"/>'
 
 
+def er_marker(
+    kind: str, x1: float, y1: float, x2: float, y2: float, stroke: str
+) -> str:
+    """Draw simple crow's-foot/ER cardinality markers from (x1,y1) to (x2,y2)."""
+    if not kind.startswith("ER"):
+        return ""
+    dx = x2 - x1
+    dy = y2 - y1
+    length = math.hypot(dx, dy)
+    if length == 0:
+        return ""
+    ux, uy = dx / length, dy / length
+    px, py = -uy, ux
+    parts: list[str] = []
+
+    def tick(distance: float) -> str:
+        cx = x2 - ux * distance
+        cy = y2 - uy * distance
+        half = 6
+        return (
+            f'<line x1="{cx - px * half:.1f}" y1="{cy - py * half:.1f}" '
+            f'x2="{cx + px * half:.1f}" y2="{cy + py * half:.1f}" '
+            f'stroke="{stroke}" stroke-width="1.2"/>'
+        )
+
+    def circle(distance: float) -> str:
+        cx = x2 - ux * distance
+        cy = y2 - uy * distance
+        return (
+            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" '
+            f'fill="#ffffff" stroke="{stroke}" stroke-width="1.2"/>'
+        )
+
+    def crow(distance: float) -> str:
+        base_x = x2 - ux * distance
+        base_y = y2 - uy * distance
+        spread = 7
+        lines = []
+        for offset in (-spread, 0, spread):
+            lines.append(
+                f'<line x1="{base_x:.1f}" y1="{base_y:.1f}" '
+                f'x2="{x2 + px * offset:.1f}" y2="{y2 + py * offset:.1f}" '
+                f'stroke="{stroke}" stroke-width="1.2"/>'
+            )
+        return "".join(lines)
+
+    if kind in ("ERone",):
+        parts.append(tick(9))
+    elif kind in ("ERmandOne", "ERzeroToOne"):
+        parts.append(tick(13))
+        parts.append(tick(8))
+    elif kind in ("ERmany",):
+        parts.append(crow(12))
+    elif kind == "ERoneToMany":
+        parts.append(crow(12))
+        parts.append(tick(20))
+    elif kind == "ERzeroToMany":
+        parts.append(circle(20))
+        parts.append(crow(12))
+    else:
+        parts.append(tick(9))
+    return "".join(parts)
+
+
+def anchor_point(
+    node: Node, style: dict[str, str], prefix: str
+) -> tuple[float, float] | None:
+    """Fixed connection point from draw.io entryX/entryY or exitX/exitY."""
+    x_frac = style.get(f"{prefix}X")
+    y_frac = style.get(f"{prefix}Y")
+    if x_frac is None or y_frac is None:
+        return None
+    return (
+        node.x + node.w * numeric(x_frac, 0.5),
+        node.y + node.h * numeric(y_frac, 0.5),
+    )
+
+
+def polyline_midpoint(path: list[tuple[float, float]]) -> tuple[float, float]:
+    """Point halfway along the polyline, measured by arc length."""
+    if len(path) < 2:
+        return path[0]
+    lengths = [
+        math.dist(path[index], path[index + 1])
+        for index in range(len(path) - 1)
+    ]
+    target = sum(lengths) / 2
+    for index, length in enumerate(lengths):
+        if target <= length or index == len(lengths) - 1:
+            ratio = target / length if length else 0
+            x0, y0 = path[index]
+            x1, y1 = path[index + 1]
+            return x0 + (x1 - x0) * ratio, y0 + (y1 - y0) * ratio
+        target -= length
+    return path[-1]
+
+
 def draw_edge(edge: Edge, nodes: dict[str, Node]) -> str:
     source = nodes.get(edge.source or "")
     target = nodes.get(edge.target or "")
     if source is None or target is None:
         return ""
 
+    start = anchor_point(source, edge.style, "exit")
+    end = anchor_point(target, edge.style, "entry")
     if edge.points:
-        start = clip(source, *edge.points[0])
-        end = clip(target, *edge.points[-1])
+        if start is None:
+            start = clip(source, *edge.points[0])
+        if end is None:
+            end = clip(target, *edge.points[-1])
         path = [start, *edge.points, end]
     else:
-        start = clip(source, target.cx, target.cy)
-        end = clip(target, source.cx, source.cy)
+        if start is None:
+            start = clip(source, target.cx, target.cy)
+        if end is None:
+            end = clip(target, source.cx, source.cy)
         path = [start, end]
 
     stroke = edge.style.get("strokeColor", "#4A3A5A")
@@ -333,27 +537,37 @@ def draw_edge(edge: Edge, nodes: dict[str, Node]) -> str:
         f'<polyline points="{points}" fill="none" stroke="{stroke}" '
         f'stroke-width="{width}"{dash}/>'
     ]
-    if edge.style.get("endArrow", "classic") != "none":
-        parts.append(arrow_head(*path[-2], *path[-1], stroke))
+    start_arrow = edge.style.get("startArrow", "none")
+    end_arrow = edge.style.get("endArrow", "classic")
+    if start_arrow != "none":
+        if start_arrow.startswith("ER"):
+            parts.append(er_marker(start_arrow, *path[1], *path[0], stroke))
+        else:
+            parts.append(arrow_head(*path[1], *path[0], stroke))
+    if end_arrow != "none":
+        if end_arrow.startswith("ER"):
+            parts.append(er_marker(end_arrow, *path[-2], *path[-1], stroke))
+        else:
+            parts.append(arrow_head(*path[-2], *path[-1], stroke))
 
     if edge.label:
-        mid_x, mid_y = path[0]
-        if len(path) > 1:
-            mid_x = (path[0][0] + path[-1][0]) / 2
-            mid_y = (path[0][1] + path[-1][1]) / 2
+        mid_x, mid_y = polyline_midpoint(path)
         font_size = numeric(edge.style.get("fontSize"), 9)
-        label_w = max(28, len(edge.label) * font_size * 0.66 + 10)
+        lines = edge.label.split("\n")
+        longest = max(len(line) for line in lines)
+        label_w = max(28, longest * font_size * 0.58 + 8)
+        label_h = max(font_size * 1.6, len(lines) * font_size * 1.22 + 6)
         parts.append(
-            f'<rect x="{mid_x - label_w / 2:.1f}" y="{mid_y - font_size:.1f}" '
-            f'width="{label_w:.1f}" height="{font_size * 1.6:.1f}" fill="#ffffff"/>'
+            f'<rect x="{mid_x - label_w / 2:.1f}" y="{mid_y - label_h / 2:.1f}" '
+            f'width="{label_w:.1f}" height="{label_h:.1f}" fill="#ffffff"/>'
         )
         parts.append(
             text_block(
                 edge.label,
                 mid_x - label_w / 2,
-                mid_y - font_size,
+                mid_y - label_h / 2,
                 label_w,
-                font_size * 1.6,
+                label_h,
                 font_size,
                 edge.style.get("fontColor", "#3B2A4A"),
             )
@@ -361,7 +575,7 @@ def draw_edge(edge: Edge, nodes: dict[str, Node]) -> str:
     return "".join(parts)
 
 
-def render(source: Path, out_dir: Path, width_px: int = 2000) -> tuple[Path, Path]:
+def render(source: Path, out_dir: Path, width_px: int = 4000) -> tuple[Path, Path]:
     nodes, edges, width, height = load(source)
     by_id = {node.id: node for node in nodes}
     body = [draw_node(node) for node in nodes]

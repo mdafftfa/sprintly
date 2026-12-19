@@ -1,0 +1,67 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="dfd0" name="Diagram Konteks DFD">
+    <mxGraphModel dx="1200" dy="800" grid="0" gridSize="10" guides="1" page="1" pageWidth="720" pageHeight="950" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="user" value="Pengguna&#10;Super Admin · Admin&#10;Member" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=17;fontFamily=Times New Roman;fontColor=#241533;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="20" y="40" width="215" height="165" as="geometry"/></mxCell>
+        <mxCell id="p0" value="0&#10;Sistem Sprintly" style="ellipse;whiteSpace=wrap;html=0;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=19;fontFamily=Times New Roman;fontColor=#14563A;strokeWidth=1.3;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="235" y="315" width="255" height="270" as="geometry"/></mxCell>
+        <mxCell id="gitea" value="Server Gitea&#10;REST API · OAuth 2.0&#10;Webhook · CI · Wiki" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=16.5;fontFamily=Times New Roman;fontColor=#173D56;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="480" y="40" width="220" height="165" as="geometry"/></mxCell>
+        <mxCell id="smtp" value="SMTP Gmail&#10;TLS 587" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FBE4E4;strokeColor=#B23B3B;fontSize=17;fontFamily=Times New Roman;fontColor=#5A1A1A;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="460" y="690" width="245" height="150" as="geometry"/></mxCell>
+        <mxCell id="e_in" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#6B4E8C;strokeWidth=1.4;startArrow=none;endArrow=classic;fontSize=12.5;fontFamily=Times New Roman;fontColor=#6B4E8C;exitX=1.0000;exitY=0.4848;entryX=0.3922;entryY=0.0000;" edge="1" parent="1" source="user" target="p0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="335" y="120"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_out" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#6B4E8C;strokeWidth=1.4;startArrow=none;endArrow=classic;fontSize=12.5;fontFamily=Times New Roman;fontColor=#6B4E8C;exitX=0.0000;exitY=0.5000;entryX=0.3721;entryY=1.0000;" edge="1" parent="1" source="p0" target="user">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="450"/>
+              <mxPoint x="100" y="205"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_req" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F6690;strokeWidth=1.4;startArrow=none;endArrow=classic;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2F6690;exitX=1.0000;exitY=0.2593;entryX=0.4318;entryY=1.0000;" edge="1" parent="1" source="p0" target="gitea">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="565" y="385"/>
+              <mxPoint x="565" y="205"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_web" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#2F6690;strokeWidth=1.4;startArrow=none;endArrow=classic;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2F6690;exitX=0.7500;exitY=1.0000;entryX=1.0000;entryY=0.5000;" edge="1" parent="1" source="gitea" target="p0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="645" y="450"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_mail" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#B04A4A;strokeWidth=1.4;startArrow=none;endArrow=classic;fontSize=12.5;fontFamily=Times New Roman;fontColor=#B04A4A;exitX=0.4510;exitY=1.0000;entryX=0.2449;entryY=0.0000;" edge="1" parent="1" source="p0" target="smtp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="350" y="610"/>
+              <mxPoint x="520" y="610"/>
+              <mxPoint x="520" y="690"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_deliver" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;strokeColor=#B04A4A;strokeWidth=1.4;startArrow=none;endArrow=classic;fontSize=12.5;fontFamily=Times New Roman;fontColor=#B04A4A;exitX=0.0000;exitY=0.5000;entryX=0.2093;entryY=1.0000;" edge="1" parent="1" source="smtp" target="user">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="65" y="765"/>
+              <mxPoint x="65" y="205"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_in" value="data akun, card,&#10;komentar,&#10;checklist &amp;&#10;persetujuan" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=16;fontFamily=Times New Roman;fontColor=#6B4E8C;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="342" y="140" width="132" height="105" as="geometry"/></mxCell>
+        <mxCell id="l_out" value="dashboard,&#10;board, laporan,&#10;notifikasi &amp;&#10;status gate" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=16;fontFamily=Times New Roman;fontColor=#6B4E8C;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="112" y="338" width="122" height="104" as="geometry"/></mxCell>
+        <mxCell id="l_req" value="REST API +&#10;OAuth 2.0" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=16;fontFamily=Times New Roman;fontColor=#2F6690;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="468" y="225" width="94" height="62" as="geometry"/></mxCell>
+        <mxCell id="l_web" value="webhook issue / push&#10;(HMAC SHA-256)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=16;fontFamily=Times New Roman;fontColor=#2F6690;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="492" y="498" width="200" height="54" as="geometry"/></mxCell>
+        <mxCell id="l_mail" value="permintaan kirim&#10;surel (verifikasi,&#10;reset, pengingat)" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=15.5;fontFamily=Times New Roman;fontColor=#B04A4A;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="358" y="622" width="156" height="66" as="geometry"/></mxCell>
+        <mxCell id="l_deliver" value="surel verifikasi,&#10;reset &amp; pengingat" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=16;fontFamily=Times New Roman;fontColor=#B04A4A;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="82" y="635" width="205" height="58" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

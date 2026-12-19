@@ -281,33 +281,28 @@
   },
   {
     "level": 0,
-    "text": "Tabel 3.7 Daftar Tabel Basis Data",
-    "key": "Tabel 3.7 Daftar Tabel Basis Data"
+    "text": "Tabel 3.7 Kunci Asing dan Relasi Antar Tabel",
+    "key": "Tabel 3.7 Kunci Asing dan Relasi Antar Tabel"
   },
   {
     "level": 0,
-    "text": "Tabel 3.8 Kunci Asing dan Relasi Antar Tabel",
-    "key": "Tabel 3.8 Kunci Asing dan Relasi Antar Tabel"
+    "text": "Tabel 3.8 Pemetaan Halaman Aplikasi",
+    "key": "Tabel 3.8 Pemetaan Halaman Aplikasi"
   },
   {
     "level": 0,
-    "text": "Tabel 3.9 Pemetaan Halaman Aplikasi",
-    "key": "Tabel 3.9 Pemetaan Halaman Aplikasi"
+    "text": "Tabel 3.9 Kelompok Endpoint API",
+    "key": "Tabel 3.9 Kelompok Endpoint API"
   },
   {
     "level": 0,
-    "text": "Tabel 3.10 Kelompok Endpoint API",
-    "key": "Tabel 3.10 Kelompok Endpoint API"
+    "text": "Tabel 3.10 Kebutuhan Non-Fungsional",
+    "key": "Tabel 3.10 Kebutuhan Non-Fungsional"
   },
   {
     "level": 0,
-    "text": "Tabel 3.11 Kebutuhan Non-Fungsional",
-    "key": "Tabel 3.11 Kebutuhan Non-Fungsional"
-  },
-  {
-    "level": 0,
-    "text": "Tabel 3.12 Penjadwalan Tugas Otomatis",
-    "key": "Tabel 3.12 Penjadwalan Tugas Otomatis"
+    "text": "Tabel 3.11 Penjadwalan Tugas Otomatis",
+    "key": "Tabel 3.11 Penjadwalan Tugas Otomatis"
   },
   {
     "level": 0,
@@ -331,23 +326,43 @@
   },
   {
     "level": 0,
-    "text": "Gambar 3.2 Use Case Diagram Sistem Sprintly",
-    "key": "Gambar 3.2 Use Case Diagram Sistem Sprintly"
+    "text": "Gambar 3.2 Diagram Konteks DFD Sistem Sprintly",
+    "key": "Gambar 3.2 Diagram Konteks DFD Sistem Sprintly"
   },
   {
     "level": 0,
-    "text": "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea",
-    "key": "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea"
+    "text": "Gambar 3.3 Data Flow Diagram Level 1 Sistem Sprintly",
+    "key": "Gambar 3.3 Data Flow Diagram Level 1 Sistem Sprintly"
   },
   {
     "level": 0,
-    "text": "Gambar 3.4 Alur Gate Review Gitea pada Tahap Review / Testing",
-    "key": "Gambar 3.4 Alur Gate Review Gitea pada Tahap Review / Testing"
+    "text": "Gambar 3.4 Use Case Diagram Sistem Sprintly",
+    "key": "Gambar 3.4 Use Case Diagram Sistem Sprintly"
   },
   {
     "level": 0,
-    "text": "Gambar 3.5 Relasi Data Utama Sistem Sprintly",
-    "key": "Gambar 3.5 Relasi Data Utama Sistem Sprintly"
+    "text": "Gambar 3.5 Alur Sinkronisasi Repositori dan Webhook Gitea",
+    "key": "Gambar 3.5 Alur Sinkronisasi Repositori dan Webhook Gitea"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.6 Alur Gate Review Gitea pada Tahap Review / Testing",
+    "key": "Gambar 3.6 Alur Gate Review Gitea pada Tahap Review / Testing"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.7 Entity Relationship Diagram Bagian 1: Pengguna, Workspace, Board, dan Status",
+    "key": "Gambar 3.7 Entity Relationship Diagram Bagian 1: Pengguna, Workspace, Board, dan Status"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.8 Entity Relationship Diagram Bagian 2: Card, Checklist, dan Aktivitas",
+    "key": "Gambar 3.8 Entity Relationship Diagram Bagian 2: Card, Checklist, dan Aktivitas"
+  },
+  {
+    "level": 0,
+    "text": "Gambar 3.9 Entity Relationship Diagram Bagian 3: Review dan Integrasi Gitea",
+    "key": "Gambar 3.9 Entity Relationship Diagram Bagian 3: Review dan Integrasi Gitea"
   },
   {
     "level": 0,

@@ -553,7 +553,7 @@ const agenda = [
   ["Latar Belakang & Tujuan", "Masalah tim, rumusan masalah, dan tujuan Kerja Praktik."],
   ["Rancangan Sistem", "Arsitektur, sinkronisasi Gitea, gate review, peran, basis data, dan API."],
   ["Hasil Implementasi", "Board Kanban, halaman detail card, dan tugas otomatis."],
-  ["Pengujian", "145 tes otomatis dengan 1005 assertion dan pengujian fungsional."],
+  ["Pengujian", "192 tes otomatis (149 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
   ["Kesimpulan & Saran", "Capaian, keterbatasan, dan langkah pengembangan berikutnya."],
 ];
 agenda.forEach(([title, desc], i) => {
@@ -700,34 +700,38 @@ heading(s7, "Arsitektur sistem");
 s7.addImage({
   path: path.join(FIG, "02-arsitektur.png"),
   x: 0.55,
-  y: 1.95,
-  w: 7.0,
-  h: 3.45,
-  sizing: { type: "contain", w: 7.0, h: 3.45 },
+  y: 1.42,
+  w: 3.84,
+  h: 5.25,
+  sizing: { type: "contain", w: 3.84, h: 5.25 },
   altText: "Diagram arsitektur Sistem Sprintly",
   objectName: "Gambar arsitektur",
 });
-caption(s7, "Gambar 3.1 Arsitektur Sistem Sprintly", { x: 0.55, y: 5.5, w: 7.0 });
+caption(s7, "Gambar 3.1 Arsitektur Sistem Sprintly", { x: 0.42, y: 6.72, w: 4.1 });
 const layers = [
-  ["Peramban", "React 19 · TypeScript · Inertia 3.11", "Halaman portal per peran, board Kanban, dan detail card."],
-  ["Aplikasi Sprintly", "Laravel 13.46 · PHP 8.5", "Controller tipis, logika pada service, keluaran resource."],
-  ["Layanan pendukung", "PostgreSQL · Gitea", "REST API, OAuth 2.0, dan webhook HMAC SHA-256."],
+  ["Peramban", "React 19 · TypeScript · Inertia v3", "Tailwind CSS v4 · Radix UI · Vite. Halaman portal per peran, board Kanban, detail card, dan wiki."],
+  ["Aplikasi Sprintly", "Laravel 13.46 · PHP 8.5", "Middleware JWT, rate limit, dan role. Controller → Service → Resource; tulis multi-tabel lewat transaksi."],
+  ["Layanan data & surel", "PostgreSQL 24 tabel · SMTP Gmail", "Workspace, board, card, review, dokumentasi, audit. SMTP TLS 587 untuk verifikasi, reset, dan pengingat."],
+  ["Integrasi Gitea & otomatis", "REST API · OAuth 2.0 · Webhook HMAC", "Scheduler & queue (5 menit, harian, prune) untuk sinkronisasi dan gate review; tetap jalan saat Gitea gagal."],
 ];
 layers.forEach(([title, tech, desc], i) => {
-  const y = 1.62 + i * 1.62;
+  const col = i % 2;
+  const row = Math.floor(i / 2);
+  const x = 4.65 + col * 4.125;
+  const y = 1.52 + row * 2.7;
   cardText(
     s7,
     [
       { text: title, options: { fontSize: 15, bold: true, color: C.blue, breakLine: true } },
-      { text: tech, options: { fontSize: 11, bold: true, color: C.slate, breakLine: true } },
+      { text: tech, options: { fontSize: 10.5, bold: true, color: C.slate, breakLine: true } },
       { text: desc, options: { fontSize: 11.5, color: C.ink } },
     ],
-    { x: 7.8, y, w: 4.88, h: 1.38, fill: C.tint, valign: "middle", objectName: `Lapisan ${i + 1}` }
+    { x, y, w: 3.9, h: 2.45, fill: C.tint, valign: "middle", objectName: `Lapisan ${i + 1}` }
   );
 });
 notes(
   s7,
-  "Sistem terdiri atas tiga bagian: peramban React dengan Inertia, aplikasi Laravel sebagai pusat aturan bisnis, serta PostgreSQL dan server Gitea sebagai layanan pendukung. Integrasi berjalan dua arah: aplikasi menarik data repositori dan CI melalui REST API, sedangkan Gitea mengirim webhook saat ada issue atau push."
+  "Sistem terdiri atas peramban React/Inertia, aplikasi Laravel dengan middleware JWT, rate limit, dan role, serta lapisan service domain yang melakukan operasi tulis multi-tabel secara transaksional. Data tersimpan di PostgreSQL (24 tabel domain) dan surel memakai SMTP Gmail TLS 587. Gitea terhubung lewat REST API, OAuth 2.0, dan webhook HMAC SHA-256, sementara scheduler dan queue menjalankan sinkronisasi serta gate review berkala. Aplikasi tetap dapat dipakai ketika Gitea tidak tersedia dan kegagalan sinkronisasi tidak menghapus data."
 );
 
 // 8 — Tumpukan teknologi
@@ -741,7 +745,7 @@ const stack = [
   ["PostgreSQL", "Basis data", "Produksi; SQLite dalam memori untuk tes."],
   ["Gitea REST API", "Integrasi", "Repo, issue, commit, CI, wiki; OAuth 2.0."],
   ["Webhook HMAC", "Keamanan", "SHA-256 verifikasi webhook; SMTP Gmail untuk verifikasi surel."],
-  ["Pest 5", "Pengujian", "145 tes; PHPStan, Pint, dan Vite 8."],
+  ["Pest + Vitest", "Pengujian", "149 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
 ];
 stack.forEach(([name, label, desc], i) => {
   const col = i % 4;
@@ -773,36 +777,36 @@ heading(s9, "Repositori menjadi workspace, issue menjadi card");
 s9.addImage({
   path: path.join(FIG, "05-alur-sinkronisasi.png"),
   x: 0.55,
-  y: 1.55,
-  w: 6.6,
-  h: 4.7,
-  sizing: { type: "contain", w: 6.6, h: 4.7 },
+  y: 1.42,
+  w: 3.74,
+  h: 5.25,
+  sizing: { type: "contain", w: 3.74, h: 5.25 },
   altText: "Diagram alur sinkronisasi Gitea",
   objectName: "Gambar alur sinkronisasi",
 });
-caption(s9, "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea", { x: 0.55, y: 6.3, w: 6.6 });
+caption(s9, "Gambar 3.3 Alur Sinkronisasi Repositori dan Webhook Gitea", { x: 0.42, y: 6.72, w: 4.06 });
 const sync = [
-  ["Repositori → workspace", "Board “Sprint 1 - nama repo” dan 4 status dibuat otomatis."],
+  ["Repositori → workspace", "Board “Sprint 1 - nama repo” beserta 4 status tetap dibuat otomatis saat sinkronisasi."],
   ["Issue → card To Do", "Webhook diverifikasi HMAC; tabel gitea_links mencegah duplikasi."],
   ["Gagal API → data aman", "Penghapusan hanya dijalankan bila semua organisasi terbaca."],
 ];
 sync.forEach(([title, desc], i) => {
-  const y = 1.85 + i * 1.42;
+  const y = 1.6 + i * 1.62;
   cardText(
     s9,
     [
-      { text: title, options: { fontSize: 14, bold: true, color: C.blue, breakLine: true } },
-      { text: desc, options: { fontSize: 11.5, color: C.ink } },
+      { text: title, options: { fontSize: 15, bold: true, color: C.blue, breakLine: true } },
+      { text: desc, options: { fontSize: 12.5, color: C.ink } },
     ],
-    { x: 7.45, y, w: 5.23, h: 1.18, fill: C.tint, valign: "middle", objectName: `Sinkronisasi ${i + 1}` }
+    { x: 4.65, y, w: 8.03, h: 1.4, fill: C.tint, valign: "middle", objectName: `Sinkronisasi ${i + 1}` }
   );
 });
 bodyText(s9, "Sinkronisasi idempoten: dijalankan berulang menghasilkan data yang sama.", {
-  x: 7.45,
-  y: 6.3,
-  w: 5.23,
-  h: 0.5,
-  fontSize: 10.5,
+  x: 4.65,
+  y: 6.45,
+  w: 8.03,
+  h: 0.4,
+  fontSize: 11.5,
   italic: true,
   color: C.slate,
 });
@@ -817,26 +821,26 @@ heading(s10, "Gate review menahan card di Review / Testing");
 s10.addImage({
   path: path.join(FIG, "04-alur-gate-review.png"),
   x: 0.55,
-  y: 1.6,
-  w: 6.5,
-  h: 4.6,
-  sizing: { type: "contain", w: 6.5, h: 4.6 },
+  y: 1.42,
+  w: 3.79,
+  h: 5.25,
+  sizing: { type: "contain", w: 3.79, h: 5.25 },
   altText: "Diagram alur gate review Gitea",
   objectName: "Gambar alur gate review",
 });
-caption(s10, "Gambar 3.4 Alur Gate Review Gitea", { x: 0.55, y: 6.35, w: 6.5 });
+caption(s10, "Gambar 3.4 Alur Gate Review Gitea", { x: 0.42, y: 6.72, w: 4.06 });
 const gate = [
-  ["Lulus → Done", C.green, "Check success/warning + reviewer APPROVED, atau semua assignee setuju."],
+  ["Lulus → Done", C.green, "Check success/warning + reviewer APPROVED, atau semua assignee setuju tanpa kegagalan CI."],
   ["Gagal → In Progress", C.red, "Check failure/error atau reviewer minta perubahan; penolakan assignee mengalahkan CI."],
-  ["Menunggu", C.yellow, "Check masih pending atau persetujuan belum lengkap; card tetap di Review / Testing."],
-  ["Override", C.violet, "Owner/Admin memaksa Done dengan alasan minimal 5 karakter, tercatat di audit."],
+  ["Menunggu", C.yellow, "Check masih pending atau persetujuan belum lengkap; card tetap di Review / Testing dan dicek ulang tiap 5 menit."],
+  ["Override & bypass", C.violet, "Owner/Admin memaksa Done dengan alasan ≥5 karakter; tanpa data Gitea → Done manual dan dicatat sebagai bypass di audit."],
 ];
 gate.forEach(([title, dot, desc], i) => {
-  const y = 1.6 + i * 1.24;
-  card(s10, { x: 7.3, y, w: 5.38, h: 1.1, fill: C.tint, line: C.hairline, objectName: `Gate ${title}` });
-  s10.addShape(S.ellipse, { x: 7.52, y: y + 0.2, w: 0.16, h: 0.16, fill: { color: dot }, line: { color: dot, size: 0 } });
-  bodyText(s10, title, { x: 7.8, y: y + 0.12, w: 4.7, h: 0.32, fontSize: 13, bold: true, color: C.ink });
-  bodyText(s10, desc, { x: 7.8, y: y + 0.47, w: 4.68, h: 0.6, fontSize: 10.5, color: "3D4C60" });
+  const y = 1.5 + i * 1.32;
+  card(s10, { x: 4.65, y, w: 8.03, h: 1.18, fill: C.tint, line: C.hairline, objectName: `Gate ${title}` });
+  s10.addShape(S.ellipse, { x: 4.87, y: y + 0.24, w: 0.16, h: 0.16, fill: { color: dot }, line: { color: dot, size: 0 } });
+  bodyText(s10, title, { x: 5.15, y: y + 0.14, w: 7.3, h: 0.32, fontSize: 13.5, bold: true, color: C.ink });
+  bodyText(s10, desc, { x: 5.15, y: y + 0.5, w: 7.3, h: 0.62, fontSize: 11, color: "3D4C60" });
 });
 notes(
   s10,
@@ -922,36 +926,36 @@ heading(s12, "24 tabel domain dan 100 endpoint API");
 s12.addImage({
   path: path.join(FIG, "03-relasi-data.png"),
   x: 0.55,
-  y: 1.7,
-  w: 6.7,
-  h: 4.6,
-  sizing: { type: "contain", w: 6.7, h: 4.6 },
+  y: 1.42,
+  w: 4.02,
+  h: 5.25,
+  sizing: { type: "contain", w: 4.02, h: 5.25 },
   altText: "Diagram relasi data utama Sprintly",
   objectName: "Gambar relasi data",
 });
-caption(s12, "Gambar 3.5 Relasi Data Utama Sistem Sprintly", { x: 0.55, y: 6.35, w: 6.7 });
+caption(s12, "Gambar 3.5 Relasi Data Utama Sistem Sprintly", { x: 0.42, y: 6.72, w: 4.1 });
 const stats = [
   ["24", "tabel domain", "users → workspaces → boards → statuses → cards → review."],
   ["100", "endpoint /api", "Auth, workspace, board, card, review, Gitea, dan audit."],
-  ["14", "halaman aplikasi", "Portal per peran, board, card, wiki, arsip, audit, pengaturan."],
+  ["16", "halaman aplikasi", "Auth, portal per peran, board, card, wiki, arsip, audit, dan pengaturan."],
 ];
 stats.forEach(([num, label, desc], i) => {
-  const y = 1.6 + i * 1.62;
-  card(s12, { x: 7.55, y, w: 5.13, h: 1.42, fill: C.tint, line: C.hairline, objectName: `Statistik ${label}` });
-  bodyText(s12, num, { x: 7.8, y: y + 0.18, w: 1.4, h: 0.95, fontFace: HEAD, fontSize: 36, bold: true, color: C.accent, valign: "middle" });
-  bodyText(s12, label.toUpperCase(), { x: 9.2, y: y + 0.22, w: 3.2, h: 0.3, fontSize: 10, bold: true, color: C.slate, charSpacing: 1 });
-  bodyText(s12, desc, { x: 9.2, y: y + 0.56, w: 3.25, h: 0.72, fontSize: 11, color: C.ink });
+  const y = 1.6 + i * 1.65;
+  card(s12, { x: 4.65, y, w: 8.03, h: 1.45, fill: C.tint, line: C.hairline, objectName: `Statistik ${label}` });
+  bodyText(s12, num, { x: 4.95, y: y + 0.18, w: 1.4, h: 0.95, fontFace: HEAD, fontSize: 36, bold: true, color: C.accent, valign: "middle" });
+  bodyText(s12, label.toUpperCase(), { x: 6.4, y: y + 0.22, w: 4.0, h: 0.3, fontSize: 10, bold: true, color: C.slate, charSpacing: 1 });
+  bodyText(s12, desc, { x: 6.4, y: y + 0.56, w: 6.0, h: 0.72, fontSize: 11.5, color: C.ink });
 });
 notes(
   s12,
-  "Data disimpan pada 24 tabel domain dengan relasi utama dari peran pengguna sampai aktivitas card. Aplikasi menyediakan 100 rute API yang dikelompokkan menurut modul, serta 14 halaman antarmuka yang dibagi menurut peran pengguna."
+  "Data disimpan pada 24 tabel domain dengan relasi utama dari peran pengguna sampai aktivitas card; relasi card, checklist, time entry, dan activity_log serta review dan integrasi Gitea dirinci pada diagram ERD lanjutan di laporan. Aplikasi menyediakan 100 rute API yang dikelompokkan menurut modul, serta 16 halaman antarmuka (auth, portal per peran, board, card, wiki, arsip, audit, dan pengaturan)."
 );
 
 // 13 — Section 03
 pres.addSection({ title: "Hasil & Pengujian" });
 const s13 = pres.addSlide({ masterName: "SECTION", sectionTitle: "Hasil & Pengujian" });
 heading(s13, "03 · Hasil & Pengujian");
-s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 145 tes otomatis.", { placeholder: "body" });
+s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 192 tes otomatis.", { placeholder: "body" });
 notes(s13, "Bagian ketiga menampilkan hasil implementasi dan bukti pengujian.");
 
 // 14 — Implementasi antarmuka
@@ -961,52 +965,60 @@ s14.addImage({
   path: path.join(FIG, "06-tampilan-board.png"),
   x: 0.55,
   y: 1.55,
-  w: 6.15,
-  h: 3.8,
-  sizing: { type: "contain", w: 6.15, h: 3.8 },
+  w: 6.22,
+  h: 3.5,
+  sizing: { type: "contain", w: 6.22, h: 3.5 },
   altText: "Tampilan board Kanban Sprintly",
   objectName: "Gambar board",
 });
-caption(s14, "Gambar 4.1 Tampilan Board Kanban", { x: 0.55, y: 5.45, w: 6.15 });
+caption(s14, "Gambar 4.1 Tampilan Board Kanban", { x: 0.55, y: 5.12, w: 6.22 });
 s14.addImage({
   path: path.join(FIG, "07-tampilan-card.png"),
-  x: 6.85,
+  x: 7.6,
   y: 1.55,
-  w: 5.93,
-  h: 3.8,
-  sizing: { type: "contain", w: 5.93, h: 3.8 },
+  w: 4.38,
+  h: 3.5,
+  sizing: { type: "contain", w: 4.38, h: 3.5 },
   altText: "Tampilan halaman detail card Sprintly",
   objectName: "Gambar card",
 });
-caption(s14, "Gambar 4.2 Tampilan Halaman Detail Card", { x: 6.85, y: 5.45, w: 5.93 });
+caption(s14, "Gambar 4.2 Tampilan Halaman Detail Card", { x: 7.0, y: 5.12, w: 5.6 });
 bodyText(s14, "Perpindahan status melalui halaman card agar setiap perubahan tercatat dan diperiksa gate review.", {
   x: 0.65,
-  y: 5.95,
+  y: 5.55,
   w: 12.0,
-  h: 0.4,
+  h: 0.38,
   fontSize: 12.5,
   color: C.ink,
 });
 bodyText(s14, "Panel review muncul pada tahap Review / Testing: ringkasan pemeriksaan CI dan persetujuan assignee.", {
   x: 0.65,
+  y: 5.95,
+  w: 12.0,
+  h: 0.38,
+  fontSize: 12.5,
+  color: C.ink,
+});
+bodyText(s14, "Filter board, avatar pembuat/pengerja, dan panel pelacakan waktu (Mulai Timer, entry manual, total durasi) tersedia di antarmuka.", {
+  x: 0.65,
   y: 6.35,
   w: 12.0,
-  h: 0.4,
+  h: 0.38,
   fontSize: 12.5,
   color: C.ink,
 });
 notes(
   s14,
-  "Board menampilkan empat kolom tetap beserta jumlah card pada tiap kolom, dengan filter pencarian, prioritas, label, pengerja, dan tenggat. Halaman detail card memuat deskripsi, checklist, komentar, aktivitas, serta panel gate review dan persetujuan assignee saat card berada di tahap Review / Testing."
+  "Board menampilkan empat kolom tetap beserta jumlah card pada tiap kolom, dengan filter pencarian, prioritas, label, pengerja, dan tenggat. Halaman detail card memuat deskripsi, checklist, komentar, aktivitas, panel gate review dan persetujuan assignee saat card berada di tahap Review / Testing, serta panel pelacakan waktu dengan tombol Mulai/Hentikan timer dan catatan waktu manual. Card juga menampilkan avatar dan nama pembuat beserta perannya, avatar pengerja, dan badge Gitea."
 );
 
 // 15 — Hasil pengujian
 const s15 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s15, "145 tes otomatis lulus tanpa kegagalan");
+heading(s15, "192 tes otomatis lulus tanpa kegagalan");
 const testStats = [
-  ["145", "Tes"],
-  ["1005", "Assertion"],
-  ["27", "Berkas tes"],
+  ["192", "Tes total"],
+  ["1017", "Assertion Pest"],
+  ["42", "Berkas tes"],
   ["0", "Gagal"],
 ];
 testStats.forEach(([num, label], i) => {
@@ -1020,8 +1032,8 @@ testStats.forEach(([num, label], i) => {
 const testData = [
   {
     name: "Jumlah tes",
-    labels: ["Gate review", "Dashboard", "Halaman UI", "Board & card", "Workspace & akses", "Audit & operasional", "Autentikasi & OAuth"],
-    values: [20, 12, 18, 9, 16, 29, 41],
+    labels: ["Pest (backend & API)", "Vitest (komponen frontend)", "Playwright (E2E)"],
+    values: [149, 22, 21],
   },
 ];
 s15.addChart(
@@ -1033,10 +1045,10 @@ s15.addChart(
     w: 7.35,
     h: 4.95,
     barDir: "bar",
-    barGapWidthPct: 45,
+    barGapWidthPct: 60,
     chartColors: [C.blue],
     showTitle: true,
-    title: "Distribusi 145 tes per modul",
+    title: "Distribusi 192 tes per lapisan",
     titleFontFace: BODY,
     titleFontSize: 12,
     titleColor: C.ink,
@@ -1054,15 +1066,15 @@ s15.addChart(
     valAxisLabelFontSize: 9,
     valAxisLabelColor: C.slate,
     valAxisMinVal: 0,
-    valAxisMaxVal: 50,
-    valAxisMajorUnit: 10,
+    valAxisMaxVal: 160,
+    valAxisMajorUnit: 40,
     valGridLine: { color: "E1E9F2", size: 1 },
     catGridLine: { style: "none" },
     showCatAxisTitle: false,
     showValAxisTitle: false,
   }
 );
-bodyText(s15, "php artisan test · PHPStan bersih · Pint terformat · TypeScript bersih · build Vite berhasil.", {
+bodyText(s15, "Pest · Vitest · Playwright · PHPStan bersih · Pint terformat · TypeScript bersih · build Vite berhasil.", {
   x: 0.65,
   y: 6.6,
   w: 12.03,
@@ -1073,7 +1085,7 @@ bodyText(s15, "php artisan test · PHPStan bersih · Pint terformat · TypeScrip
 });
 notes(
   s15,
-  "Seluruh 145 tes otomatis dengan 1005 assertion dinyatakan lulus tanpa kegagalan. Sebaran tes mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
+  "Sebanyak 192 tes otomatis dinyatakan lulus tanpa kegagalan: 149 tes Pest (1017 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
 );
 
 // 16 — Penjadwalan & kualitas
@@ -1114,7 +1126,7 @@ bodyText(s16, "Analisis statis dan pemeriksaan tipe dijalankan sebelum setiap ri
 });
 notes(
   s16,
-  "Laravel Scheduler menjalankan tiga tugas berkala: pemeriksaan status review Gitea setiap lima menit, pengingat tenggat harian pukul 08.00, dan pembersihan arsip harian pukul 03.30 dengan retensi 90 hari. Perintah pembersihan card tanpa pembuat dijalankan manual. Kualitas kode dijaga dengan PHPStan, Pint, TypeScript, dan Vite."
+  "Laravel Scheduler menjalankan tiga tugas berkala: pemeriksaan status review Gitea setiap lima menit, pengingat tenggat harian pukul 08.00, dan pembersihan arsip harian pukul 03.30 dengan retensi 90 hari. Perintah pembersihan card tanpa pembuat dijalankan manual. Kualitas kode dijaga dengan PHPStan, Pint, TypeScript, dan Vite; pipeline CI menjalankan build, TypeScript, Pest, Vitest, dan Playwright."
 );
 
 // 17 — Kesimpulan
@@ -1125,7 +1137,7 @@ const conclusions = [
   "Sprintly menghubungkan Kanban dengan Gitea: repositori menjadi workspace, issue menjadi card, dan CI/review menjadi syarat Done.",
   "Sinkronisasi idempoten dan tetap aman ketika API Gitea gagal; gate review berlapis: CI, reviewer, assignee, dan override beralasan.",
   "Tiga peran global dengan workspace terbuka; aksi merusak dibatasi oleh PermissionService.",
-  "145 tes dengan 1005 assertion lulus; PHPStan, pemeriksaan tipe TypeScript, dan build aset bersih.",
+  "192 tes (149 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
 ];
 conclusions.forEach((text, i) => {
   const y = 1.62 + i * 1.27;
@@ -1150,7 +1162,7 @@ conclusions.forEach((text, i) => {
 });
 notes(
   s17,
-  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 145 tes otomatis yang lulus."
+  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 192 tes otomatis (149 Pest, 22 Vitest, 21 E2E) yang lulus."
 );
 
 // 18 — Saran
@@ -1158,7 +1170,7 @@ const s18 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Penutup" });
 heading(s18, "Saran pengembangan");
 const suggestions = [
   ["Aktifkan CI & reviewer", "Aktifkan integrasi berkelanjutan dan reviewer di seluruh repositori Gitea agar gate review bekerja penuh."],
-  ["Tes antarmuka otomatis", "Tambahkan tes E2E untuk alur login, board, dan card agar regresi tampilan terdeteksi lebih dini."],
+  ["Monitoring & backup produksi", "Siapkan error tracker, uptime check, serta backup basis data dan unggahan secara terjadwal."],
   ["Laporan & ekspor data", "Tambahkan laporan produktivitas dan ekspor data untuk ringkasan berkala pimpinan."],
   ["Status board yang dapat diatur", "Izinkan tim menyesuaikan alur status tanpa perubahan kode agar lebih luwes."],
 ];
@@ -1180,7 +1192,7 @@ bodyText(s18, "Prioritas utama: mengaktifkan CI dan reviewer di seluruh reposito
 });
 notes(
   s18,
-  "Untuk pengembangan berikutnya: aktivasi CI dan reviewer di semua repositori agar gate review berjalan penuh, penambahan tes antarmuka otomatis, laporan produktivitas dan ekspor data, serta pengaturan status board agar tim lain dapat menyesuaikan alur kerja."
+  "Untuk pengembangan berikutnya: aktivasi CI dan reviewer di semua repositori agar gate review berjalan penuh, penyiapan monitoring dan backup produksi, laporan produktivitas dan ekspor data, serta pengaturan status board agar tim lain dapat menyesuaikan alur kerja."
 );
 
 // 19 — Closing

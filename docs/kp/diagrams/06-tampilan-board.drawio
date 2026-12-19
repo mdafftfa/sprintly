@@ -1,65 +1,35 @@
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="board" name="Tampilan Board">
-    <mxGraphModel dx="900" dy="700" grid="0" gridSize="10" guides="1" page="1" pageWidth="780" pageHeight="480" math="0" shadow="0">
+    <mxGraphModel dx="1200" dy="800" grid="0" gridSize="10" guides="1" page="1" pageWidth="720" pageHeight="480" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-
-        <mxCell id="frame" value="" style="rounded=1;whiteSpace=wrap;fillColor=#F8F5FC;strokeColor=#8A76A8;fontSize=10" vertex="1" parent="1">
-          <mxGeometry x="20" y="20" width="720" height="420" as="geometry"/>
-        </mxCell>
-        <mxCell id="topbar" value="Sprintly    Workspace AGSATU    Board: Sprint 1 - agsatu-portal" style="rounded=0;whiteSpace=wrap;fillColor=#3B2A4A;strokeColor=#3B2A4A;fontSize=11;fontFamily=Times New Roman;fontColor=#ffffff;align=left" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="680" height="32" as="geometry"/>
-        </mxCell>
-        <mxCell id="toolbar" value="Cari card        Priority        Label        Assignee        Tenggat        + Tambah fitur" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#4A3A5A;align=left" vertex="1" parent="1">
-          <mxGeometry x="40" y="84" width="680" height="28" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="c1h" value="To Do (3)" style="rounded=1;whiteSpace=wrap;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=11;fontFamily=Times New Roman;fontColor=#241533;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="42" y="126" width="158" height="26" as="geometry"/>
-        </mxCell>
-        <mxCell id="c1a" value="Halaman arsip workspace&#10;#12   Tinggi   Daffa" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="42" y="160" width="158" height="62" as="geometry"/>
-        </mxCell>
-        <mxCell id="c1b" value="Filter board per bulan&#10;#13   Sedang   Rani" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="42" y="230" width="158" height="62" as="geometry"/>
-        </mxCell>
-        <mxCell id="c1c" value="Issue #21 dari Gitea&#10;Gitea     Tanpa pembuat" style="rounded=1;whiteSpace=wrap;fillColor=#EDF6F1;strokeColor=#7FBFA0;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="42" y="300" width="158" height="62" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="c2h" value="In Progress (2)" style="rounded=1;whiteSpace=wrap;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=11;fontFamily=Times New Roman;fontColor=#173D56;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="212" y="126" width="158" height="26" as="geometry"/>
-        </mxCell>
-        <mxCell id="c2a" value="Sinkronisasi avatar repo&#10;#14   Tinggi   Bagas" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="212" y="160" width="158" height="62" as="geometry"/>
-        </mxCell>
-        <mxCell id="c2b" value="Tautan commit ke checklist&#10;#15   Sedang   Daffa" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="212" y="230" width="158" height="62" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="c3h" value="Review / Testing (1)" style="rounded=1;whiteSpace=wrap;fillColor=#FFF4D6;strokeColor=#B4881F;fontSize=11;fontFamily=Times New Roman;fontColor=#4A3407;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="382" y="126" width="158" height="26" as="geometry"/>
-        </mxCell>
-        <mxCell id="c3a" value="Gate review CI + PR&#10;#16   Tinggi   Rani" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#C9BBDC;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="382" y="160" width="158" height="62" as="geometry"/>
-        </mxCell>
-        <mxCell id="c3n" value="Panel persetujuan assignee muncul di halaman card" style="rounded=1;whiteSpace=wrap;fillColor=none;strokeColor=#8A76A8;dashed=1;fontSize=9;fontFamily=Times New Roman;fontColor=#4A3A5A" vertex="1" parent="1">
-          <mxGeometry x="382" y="230" width="158" height="62" as="geometry"/>
-        </mxCell>
-
-        <mxCell id="c4h" value="Done (2)" style="rounded=1;whiteSpace=wrap;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=11;fontFamily=Times New Roman;fontColor=#14563A;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="552" y="126" width="158" height="26" as="geometry"/>
-        </mxCell>
-        <mxCell id="c4a" value="Login JWT dan role&#10;#9   Selesai 10 Des" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#7FBFA0;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="552" y="160" width="158" height="62" as="geometry"/>
-        </mxCell>
-        <mxCell id="c4b" value="Wiki per workspace&#10;#10   Selesai 11 Des" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#7FBFA0;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="552" y="230" width="158" height="62" as="geometry"/>
-        </mxCell>
-        <mxCell id="c4c" value="Notifikasi in-app&#10;#11   Selesai 12 Des" style="rounded=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#7FBFA0;fontSize=10;fontFamily=Times New Roman;fontColor=#333333;align=left" vertex="1" parent="1">
-          <mxGeometry x="552" y="300" width="158" height="62" as="geometry"/>
-        </mxCell>
+        <mxCell id="frame" value="" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F8F5FC;strokeColor=#8A76A8;fontSize=14;fontFamily=Times New Roman;fontColor=#3B2A4A;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="8" y="8" width="704" height="464" as="geometry"/></mxCell>
+        <mxCell id="sidebar" value="" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#3B2A4A;strokeColor=#3B2A4A;fontSize=14;fontFamily=Times New Roman;fontColor=#FFFFFF;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="16" y="16" width="90" height="448" as="geometry"/></mxCell>
+        <mxCell id="brand" value="Sprintly" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=15.5;fontFamily=Times New Roman;fontColor=#FFFFFF;align=left;verticalAlign=middle;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="24" y="28" width="76" height="28" as="geometry"/></mxCell>
+        <mxCell id="nav1" value="Workspace&#10;AGSATU" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#5A4470;strokeColor=#7B6296;fontSize=12.5;fontFamily=Times New Roman;fontColor=#FFFFFF;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="22" y="76" width="78" height="58" as="geometry"/></mxCell>
+        <mxCell id="nav2" value="Board&#10;Dokumentasi&#10;Anggota&#10;Notifikasi" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=12.5;fontFamily=Times New Roman;fontColor=#E8DFF2;align=left;verticalAlign=top;" vertex="1" parent="1"><mxGeometry x="23" y="154" width="78" height="120" as="geometry"/></mxCell>
+        <mxCell id="nav3" value="Profil&#10;Keluar" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=none;fontSize=12.5;fontFamily=Times New Roman;fontColor=#E8DFF2;align=left;verticalAlign=top;" vertex="1" parent="1"><mxGeometry x="23" y="424" width="78" height="36" as="geometry"/></mxCell>
+        <mxCell id="topbar" value="Board: Sprint 1 - agsatu-portal" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=14.5;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;fontStyle=1;spacingLeft=12;" vertex="1" parent="1"><mxGeometry x="116" y="16" width="588" height="46" as="geometry"/></mxCell>
+        <mxCell id="toolbar" value="Cari card    Priority    Label    Assignee    Tenggat    + Tambah fitur" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=12;" vertex="1" parent="1"><mxGeometry x="116" y="72" width="588" height="40" as="geometry"/></mxCell>
+        <mxCell id="c1col" value="" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#F3EDF9;strokeColor=#D8CCE8;fontSize=14;fontFamily=Times New Roman;fontColor=#2B2233;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="116" y="126" width="141" height="332" as="geometry"/></mxCell>
+        <mxCell id="c1h" value="To Do (3)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#EFE7F7;strokeColor=#6B4E8C;fontSize=12.5;fontFamily=Times New Roman;fontColor=#241533;align=center;verticalAlign=middle;strokeWidth=1.2;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="121" y="134" width="131" height="38" as="geometry"/></mxCell>
+        <mxCell id="c1c0" value="Halaman arsip&#10;workspace&#10;#12 · Tinggi · Daffa" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="121" y="182" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c1c1" value="Filter board&#10;per bulan&#10;#13 · Sedang · Rani" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="121" y="258" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c1c2" value="Issue #21&#10;dari Gitea&#10;Sumber: Gitea" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#EDF6F1;strokeColor=#7FBFA0;fontSize=12.5;fontFamily=Times New Roman;fontColor=#14563A;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="121" y="334" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c2col" value="" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#EEF4FA;strokeColor=#D3E0EE;fontSize=14;fontFamily=Times New Roman;fontColor=#2B2233;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="265" y="126" width="141" height="332" as="geometry"/></mxCell>
+        <mxCell id="c2h" value="In Progress (2)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#E6EEF7;strokeColor=#2F6690;fontSize=12.5;fontFamily=Times New Roman;fontColor=#173D56;align=center;verticalAlign=middle;strokeWidth=1.2;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="270" y="134" width="131" height="38" as="geometry"/></mxCell>
+        <mxCell id="c2c0" value="Sinkronisasi&#10;avatar repo&#10;#14 · Tinggi · Bagas" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="270" y="182" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c2c1" value="Tautan commit&#10;ke checklist&#10;#15 · Sedang · Daffa" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#C9BBDC;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="270" y="258" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c3col" value="" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FDF7E7;strokeColor=#EAD8A8;fontSize=14;fontFamily=Times New Roman;fontColor=#2B2233;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="414" y="126" width="141" height="332" as="geometry"/></mxCell>
+        <mxCell id="c3h" value="Review / Testing (1)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFF4D6;strokeColor=#B4881F;fontSize=12.5;fontFamily=Times New Roman;fontColor=#4A3407;align=center;verticalAlign=middle;strokeWidth=1.2;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="419" y="134" width="131" height="38" as="geometry"/></mxCell>
+        <mxCell id="c3c0" value="Gate review CI + PR&#10;#16 · Tinggi · Rani" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#D9B95C;fontSize=12.5;fontFamily=Times New Roman;fontColor=#2B2233;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="419" y="182" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c3note" value="Panel persetujuan&#10;assignee muncul&#10;di halaman card" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FDF7E7;strokeColor=#B4881F;fontSize=12.5;fontFamily=Times New Roman;fontColor=#6B4A10;align=center;verticalAlign=middle;strokeWidth=1.2;dashed=1;" vertex="1" parent="1"><mxGeometry x="419" y="266" width="131" height="86" as="geometry"/></mxCell>
+        <mxCell id="c4col" value="" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#EEF7F1;strokeColor=#CDE5D5;fontSize=14;fontFamily=Times New Roman;fontColor=#2B2233;align=center;verticalAlign=middle;strokeWidth=1.2;" vertex="1" parent="1"><mxGeometry x="563" y="126" width="141" height="332" as="geometry"/></mxCell>
+        <mxCell id="c4h" value="Done (3)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#E2F3EA;strokeColor=#1F8A5B;fontSize=12.5;fontFamily=Times New Roman;fontColor=#14563A;align=center;verticalAlign=middle;strokeWidth=1.2;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="568" y="134" width="131" height="38" as="geometry"/></mxCell>
+        <mxCell id="c4c0" value="Login JWT dan role&#10;#9 · Selesai 10 Des" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#7FBFA0;fontSize=12.5;fontFamily=Times New Roman;fontColor=#14563A;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="568" y="182" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c4c1" value="Wiki per workspace&#10;#10 · Selesai 11 Des" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#7FBFA0;fontSize=12.5;fontFamily=Times New Roman;fontColor=#14563A;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="568" y="258" width="131" height="66" as="geometry"/></mxCell>
+        <mxCell id="c4c2" value="Notifikasi in-app&#10;#11 · Selesai 12 Des" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=#7FBFA0;fontSize=12.5;fontFamily=Times New Roman;fontColor=#14563A;align=left;verticalAlign=middle;strokeWidth=1.2;spacingLeft=7;" vertex="1" parent="1"><mxGeometry x="568" y="334" width="131" height="66" as="geometry"/></mxCell>
       </root>
     </mxGraphModel>
   </diagram>
