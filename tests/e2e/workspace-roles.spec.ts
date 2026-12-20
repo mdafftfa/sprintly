@@ -11,7 +11,7 @@ test.describe("Filter workspace", () => {
 
     await page.goto("/admin/workspace");
     const workspaceHeading = page.getByRole("heading", {
-      name: "AGSATU Development",
+      name: "Sprintly",
       exact: true,
     });
     await expect(workspaceHeading).toBeVisible();

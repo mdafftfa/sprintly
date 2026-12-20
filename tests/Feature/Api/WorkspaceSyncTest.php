@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Board;
+use App\Models\Card;
+use App\Models\ChecklistItem;
 use App\Models\GiteaSetting;
 use App\Models\Role;
 use App\Models\User;
@@ -102,6 +104,34 @@ it('creates one workspace per Gitea repo and is idempotent', function () {
         ->and($board->statuses()->orderBy('position')->pluck('title')->all())
         ->toBe(['To Do', 'In Progress', 'Review / Testing', 'Done']);
 
+    // Board baru juga berisi card awal yang tersebar di keempat status.
+    $statusTitles = $board->statuses()->pluck('title', 'id');
+    $cards = Card::query()->whereIn('status_id', $statusTitles->keys())->get();
+    $cardsByStatus = collect(['To Do', 'In Progress', 'Review / Testing', 'Done'])
+        ->mapWithKeys(fn (string $title): array => [
+            $title => $cards->filter(
+                fn (Card $card): bool => $statusTitles[$card->status_id] === $title,
+            )->count(),
+        ])
+        ->all();
+
+    expect([
+        'total' => $cards->count(),
+        'byStatus' => $cardsByStatus,
+        'withDescription' => $cards->filter(fn (Card $card): bool => filled($card->description))->count(),
+        'checklistItems' => ChecklistItem::query()->whereIn('card_id', $cards->pluck('id'))->count(),
+    ])->toBe([
+        'total' => 6,
+        'byStatus' => [
+            'To Do' => 2,
+            'In Progress' => 1,
+            'Review / Testing' => 1,
+            'Done' => 2,
+        ],
+        'withDescription' => 6,
+        'checklistItems' => 12,
+    ]);
+
     // Dijalankan ulang: tidak boleh membuat duplikat.
     $this->withToken($token)
         ->postJson('/api/workspaces/sync-gitea')
@@ -109,10 +139,14 @@ it('creates one workspace per Gitea repo and is idempotent', function () {
         ->assertJsonPath('sync.created', 0)
         ->assertJsonPath('sync.existing', 3);
 
-    expect(Workspace::query()->count())->toBe(3);
-
-    // Sync ulang tidak boleh menduplikasi board default.
-    expect(Board::query()->count())->toBe(3);
+    // Sync ulang tidak boleh menduplikasi workspace/board default.
+    expect([
+        'workspaces' => Workspace::query()->count(),
+        'boards' => Board::query()->count(),
+    ])->toBe([
+        'workspaces' => 3,
+        'boards' => 3,
+    ]);
 });
 
 it('makes an existing repo workspace visible to the syncing admin', function () {

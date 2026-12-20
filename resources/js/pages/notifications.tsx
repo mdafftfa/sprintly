@@ -15,11 +15,11 @@ import {
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageContainer, PageHeader } from "@/components/layout/page-container";
 import { EmptyState } from "@/components/layout/empty-state";
-import { SectionCard } from "@/components/layout/section-card";
 
 interface NotificationItem {
   id: string;
@@ -41,7 +41,7 @@ const NOTIFICATION_ICONS: Record<string, React.ElementType> = {
 
 function NotificationIcon({ type }: { type: string }) {
   const Icon = NOTIFICATION_ICONS[type] || Check;
-  return <Icon size={16} className="mt-0.5 shrink-0 text-brand-600" />;
+  return <Icon size={16} strokeWidth={2} aria-hidden="true" />;
 }
 
 function relativeTime(value?: string | null) {
@@ -109,12 +109,15 @@ export default function NotificationsPage() {
     <PageContainer className="py-8 sm:py-10">
       <PageHeader
         title="Notifikasi"
-        description="Semua notifikasi pekerjaanmu."
+        description="Semua notifikasi pekerjaanmu. Terbaru di atas — klik kartu untuk menandai sudah dibaca."
         actions={
           unreadCount > 0 ? (
-            <Button variant="secondary" size="sm" onClick={markAllRead}>
-              <Check size={14} /> Tandai semua dibaca
-            </Button>
+            <>
+              <Badge color="red">{unreadCount} baru</Badge>
+              <Button variant="secondary" size="sm" onClick={markAllRead}>
+                <Check size={14} /> Tandai semua dibaca
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -123,58 +126,60 @@ export default function NotificationsPage() {
         <div className="flex justify-center py-16">
           <Loader2 size={20} className="animate-spin text-slate-400" />
         </div>
+      ) : notifications.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-card shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]">
+          <EmptyState
+            icon={BellRing}
+            title="Belum ada notifikasi"
+            description="Penugasan, komentar, tenggat, dan aktivitas Gitea akan muncul di sini."
+          />
+        </div>
       ) : (
-        <SectionCard
-          title="Notifikasi"
-          description="Terbaru di atas. Klik untuk menandai sudah dibaca."
-          icon={BellRing}
-          count={notifications.length}
-          action={
-            unreadCount > 0 ? (
-              <Badge color="red">{unreadCount} baru</Badge>
-            ) : undefined
-          }
-        >
-          {notifications.length === 0 ? (
-            <EmptyState
-              icon={BellRing}
-              title="Belum ada notifikasi"
-              description="Penugasan, komentar, tenggat, dan aktivitas Gitea akan muncul di sini."
-            />
-          ) : (
-            <ul>
-              {notifications.map((notification) => (
-                <li key={notification.id}>
-                  <button
-                    type="button"
-                    onClick={() => markRead(notification)}
-                    className={`flex w-full gap-3 border-b border-border/50 px-5 py-4 text-left transition-colors last:border-0 hover:bg-secondary/60 ${
-                      notification.readAt ? "" : "bg-brand-50/40"
-                    }`}
-                  >
-                    <NotificationIcon type={notification.type} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="block text-sm font-medium text-slate-800">
-                          {notification.title}
-                        </span>
-                        {!notification.readAt && (
-                          <span className="size-1.5 shrink-0 rounded-full bg-brand-500" />
-                        )}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-slate-500">
-                        {notification.message}
-                      </span>
-                      <span className="mt-1 block font-mono text-[11px] text-slate-400">
-                        {relativeTime(notification.createdAt)}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionCard>
+        <div className="flex flex-col gap-3">
+          {notifications.map((notification) => (
+            <button
+              key={notification.id}
+              type="button"
+              onClick={() => markRead(notification)}
+              className={cn(
+                "group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)] transition-colors sm:p-5",
+                notification.readAt
+                  ? "cursor-default border-border bg-card hover:bg-secondary/40"
+                  : "border-brand-200 bg-brand-50/40 hover:bg-brand-50/70",
+              )}
+            >
+              <span
+                className={cn(
+                  "grid size-9 shrink-0 place-items-center rounded-xl ring-1",
+                  notification.readAt
+                    ? "bg-secondary text-slate-500 ring-border"
+                    : "bg-white text-brand-700 ring-brand-100",
+                )}
+              >
+                <NotificationIcon type={notification.type} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-800">
+                    {notification.title}
+                  </span>
+                  {!notification.readAt && (
+                    <span className="size-1.5 shrink-0 rounded-full bg-brand-500" />
+                  )}
+                </span>
+                <span className="mt-1 block text-sm leading-6 text-slate-600">
+                  {notification.message}
+                </span>
+                <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-slate-400">
+                  <span>{relativeTime(notification.createdAt)}</span>
+                  {!notification.readAt && (
+                    <span>· klik untuk tandai dibaca</span>
+                  )}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
       )}
     </PageContainer>
   );

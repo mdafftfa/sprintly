@@ -16,6 +16,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Seeder Workspace Demo
+    |--------------------------------------------------------------------------
+    |
+    | Jika true, DatabaseSeeder juga membuat workspace demo (nama mengikuti
+    | APP_NAME) beserta board "Sprint 1 - Task Manager App" dan card default.
+    | Default false: daftar workspace kosong sampai Gitea dihubungkan dan repo
+    | disinkronkan (board baru otomatis berisi card awal di empat status).
+    |
+    */
+
+    'seed_demo_workspace' => filter_var(env('SEED_DEMO_WORKSPACE', false), FILTER_VALIDATE_BOOL),
+
+    /*
+    |--------------------------------------------------------------------------
     | Monitoring
     |--------------------------------------------------------------------------
     |

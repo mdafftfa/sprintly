@@ -659,7 +659,7 @@ Sistem boleh disebut **siap dipakai** bila:
 
 | Aspek | Aturan |
 |---|---|
-| Seeder | `RoleSeeder` + `DatabaseSeeder` (3 akun demo) — **jangan** jalankan di produksi |
+| Seeder | `RoleSeeder` + `DatabaseSeeder` (3 akun demo; workspace kosong default — `SEED_DEMO_WORKSPACE=true` untuk workspace demo) — **jangan** jalankan di produksi |
 | Factory | Wajib untuk data uji; jangan hardcode id |
 | Backfill | Contoh sudah ada: `align_statuses_and_backfill_card_creators` |
 | Rename data | Lakukan via migrasi data (bukan manual SQL di server) |
@@ -707,6 +707,8 @@ curl -s http://localhost:8000/api/health   # cek kesehatan dependensi
 
 > **Wajib diganti sebelum produksi.**
 
+Seeder default hanya membuat akun role; workspace kosong. Setelah Gitea dihubungkan, 1 repo menjadi 1 workspace dengan board `Sprint 1 - <repo>` + 4 status, dan board otomatis berisi card awal di To Do, In Progress, Review / Testing, dan Done. Untuk workspace demo (E2E), jalankan dengan `SEED_DEMO_WORKSPACE=true`.
+
 ## Lampiran C — Environment Variables Kunci
 
 ```
@@ -715,6 +717,7 @@ JWT_SECRET, JWT_EXPIRES_IN, JWT_REMEMBER_DAYS
 EMAIL_VERIFY_DAYS
 PAT_ENCRYPTION_KEY
 ALLOW_REGISTRATION, ALLOW_PASSWORD_LOGIN
+SEED_DEMO_WORKSPACE (opsional, default false)
 BACKEND_URL, FRONTEND_URL
 GITEA_BASE_URL, GITEA_OAUTH_CLIENT_ID, GITEA_OAUTH_CLIENT_SECRET,
 GITEA_OAUTH_REDIRECT_URI, GITEA_WEBHOOK_SECRET

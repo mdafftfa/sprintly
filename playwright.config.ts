@@ -40,6 +40,7 @@ export default defineConfig({
       MAIL_MAILER: "log",
       ALLOW_PASSWORD_LOGIN: "true",
       ALLOW_REGISTRATION: "true",
+      SEED_DEMO_WORKSPACE: "true",
     },
   },
 });

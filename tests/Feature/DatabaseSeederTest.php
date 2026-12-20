@@ -4,16 +4,22 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\User;
 use App\Models\Workspace;
+use Database\Seeders\DemoWorkspaceSeeder;
 use Illuminate\Support\Facades\Hash;
 
-it('seeds a presentable demo dataset', function () {
+it('seeds accounts only by default and creates the demo workspace only on demand', function () {
     $this->seed();
 
     expect(User::query()->count())->toBe(3)
-        ->and(User::query()->whereNotNull('email_verified_at')->count())->toBe(3)
-        ->and(Workspace::query()->count())->toBe(1)
-        ->and(Board::query()->count())->toBe(1)
-        ->and(Card::query()->count())->toBe(6);
+        ->and(User::query()->whereNotNull('email_verified_at')->count())->toBe(3);
+
+    expect([
+        Workspace::query()->count(),
+        Board::query()->count(),
+        Card::query()->count(),
+    ])->toBe([0, 0, 0]);
+
+    expect(Workspace::query()->where('name', 'Sprintly')->exists())->toBeFalse();
 
     // Akun demo berbasis role dengan password berbeda.
     expect(User::query()->orderBy('name')->pluck('name')->all())
@@ -30,6 +36,16 @@ it('seeds a presentable demo dataset', function () {
         expect($user)->not->toBeNull()
             ->and(Hash::check($password, (string) $user->password_hash))->toBeTrue();
     }
+
+    // Workspace demo hanya dibuat oleh seeder terpisah.
+    $this->seed(DemoWorkspaceSeeder::class);
+
+    expect([
+        Workspace::query()->where('name', 'Sprintly')->exists(),
+        Workspace::query()->count(),
+        Board::query()->count(),
+        Card::query()->count(),
+    ])->toBe([true, 1, 1, 6]);
 
     $review = Card::query()
         ->where('title', 'Halaman persetujuan Review / Testing')

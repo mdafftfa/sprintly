@@ -3,10 +3,16 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\ActivityLog;
 use App\Models\Board;
 use App\Models\BoardStatus;
 use App\Models\Card;
+use App\Models\CardAssignee;
+use App\Models\CardLabel;
+use App\Models\ChecklistItem;
+use App\Models\Comment;
 use App\Models\GiteaSetting;
+use App\Models\Label;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
@@ -354,11 +360,80 @@ class WorkspaceService
             'workspace_id' => $workspace->id,
         ]);
 
+        $statuses = [];
+
         foreach (BoardService::DEFAULT_STATUSES as $position => $title) {
-            BoardStatus::create([
+            $statuses[$title] = BoardStatus::create([
                 'board_id' => $board->id,
                 'title' => $title,
                 'position' => $position,
+            ]);
+        }
+
+        $labels = [];
+
+        foreach (BoardService::DEFAULT_LABELS as $label) {
+            $labels[$label['name']] = Label::create([
+                'name' => $label['name'],
+                'color' => $label['color'],
+                'board_id' => $board->id,
+            ]);
+        }
+
+        $nextPosition = [];
+
+        foreach (BoardService::DEFAULT_CARDS as $template) {
+            $status = $statuses[$template['status']];
+
+            $position = $nextPosition[$status->id] ?? 0;
+            $nextPosition[$status->id] = $position + 1;
+            $isDone = mb_strtolower($status->title) === 'done';
+
+            $card = Card::create([
+                'title' => $template['title'],
+                'description' => $template['description'],
+                'status_id' => $status->id,
+                'position' => $position,
+                'priority' => $template['priority'],
+                'is_done' => $isDone,
+                'completed_at' => $isDone ? now() : null,
+                'created_by_id' => $workspace->owner_id,
+                'source' => 'manual',
+                'creator_role' => 'owner',
+            ]);
+
+            foreach ($template['labels'] as $labelName) {
+                CardLabel::create([
+                    'card_id' => $card->id,
+                    'label_id' => $labels[$labelName]->id,
+                ]);
+            }
+
+            CardAssignee::create([
+                'card_id' => $card->id,
+                'user_id' => $workspace->owner_id,
+            ]);
+
+            foreach ($template['checklist'] as $index => $item) {
+                ChecklistItem::create([
+                    'card_id' => $card->id,
+                    'content' => $item['content'],
+                    'position' => $index,
+                    'is_done' => $item['done'],
+                ]);
+            }
+
+            Comment::create([
+                'card_id' => $card->id,
+                'user_id' => $workspace->owner_id,
+                'content' => $template['comment'],
+            ]);
+
+            ActivityLog::create([
+                'card_id' => $card->id,
+                'user_id' => $workspace->owner_id,
+                'action' => 'card_created',
+                'metadata' => ['title' => $card->title, 'source' => 'template'],
             ]);
         }
     }

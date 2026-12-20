@@ -18,7 +18,7 @@ test.describe("Tampilan mobile", () => {
 
     await expect(page).toHaveURL(/\/member\/workspace$/);
     await expect(
-      page.getByRole("heading", { name: "AGSATU Development", exact: true }),
+      page.getByRole("heading", { name: "Sprintly", exact: true }),
     ).toBeVisible();
 
     await page

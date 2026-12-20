@@ -52,7 +52,7 @@ composer install
 npm install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate --seed      # migrasi + data seeder
+php artisan migrate --seed      # migrasi + akun seeder (workspace kosong)
 composer run dev                # jalankan server + queue + vite sekaligus
 ```
 
@@ -94,7 +94,13 @@ Setelah `php artisan db:seed`, tersedia satu akun per role (password berbeda-bed
 | Admin | `admin@agsatu.net` | Admin | `Admin#2026` |
 | Member | `member@agsatu.net` | Member | `Member#2026` |
 
-Data seeder mencakup 1 workspace, 1 board (`Sprint 1 - Task Manager App`) berisi 6 card (termasuk 1 card di **Review / Testing** dengan 2 assignee & checklist), label, komentar, checklist, dan 1 dokumen wiki.
+Seeder default **hanya** membuat 3 akun role; daftar workspace sengaja dibiarkan kosong. Setelah Gitea dihubungkan dan repo disinkronkan, 1 repo menjadi 1 workspace dengan board `Sprint 1 - <nama repo>` + 4 status, dan board tersebut otomatis berisi card awal di **To Do / In Progress / Review / Testing / Done** (masing-masing dengan deskripsi, checklist, label, komentar, dan riwayat aktivitas).
+
+Untuk data demo/E2E yang membutuhkan workspace contoh `Sprintly` + board `Sprint 1 - Task Manager App` + 6 card:
+
+```bash
+SEED_DEMO_WORKSPACE=true php artisan migrate:fresh --seed
+```
 
 > Seeder menghapus data aplikasi yang ada sebelum membuat ulang. Jangan dijalankan di produksi.
 
@@ -594,7 +600,7 @@ Lapisan service utama: `CardService`, `BoardService`, `WorkspaceService`, `Gitea
 ```bash
 php artisan serve                 # server
 npm run dev                       # vite dev
-php artisan migrate --seed        # reset + data seeder
+php artisan migrate --seed        # reset + akun seeder (workspace kosong)
 
 php artisan app:sync-review-states        # tarik status CI & review Gitea (manual/opsional)
 php artisan app:prune-archives            # pangkas arsip > 90 hari
@@ -618,7 +624,7 @@ Status saat ini: **Pint bersih, PHPStan 0 error, Pest 157 lulus (1034 assertion)
 
 E2E mencakup landing page, autentikasi, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (panel platform & email uji SMTP superadmin, logout member), timer via UI (Mulai Timer di halaman card → widget sidebar → hentikan, tambah/hapus entry manual), filter board (judul/prioritas/label/assignee/tenggat), avatar & nama pembuat/pengerja card, filter workspace (Organisasi/Tahun/Bulan), tampilan mobile (menu navigasi), serta akses per peran (member vs admin).
 
-E2E memakai database SQLite terpisah `database/e2e.sqlite` dan server di `http://127.0.0.1:8899`; perintah webServer di `playwright.config.ts` otomatis menjalankan `migrate:fresh --seed` pada database khusus itu sehingga database pengembangan (PostgreSQL) tidak tersentuh.
+E2E memakai database SQLite terpisah `database/e2e.sqlite` dan server di `http://127.0.0.1:8899`; perintah webServer di `playwright.config.ts` otomatis menjalankan `migrate:fresh --seed` dengan `SEED_DEMO_WORKSPACE=true` pada database khusus itu sehingga database pengembangan (PostgreSQL) tidak tersentuh.
 
 CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx tsc --noEmit`, `composer test`, `npm run test:unit`, dan `npm run test:e2e` pada setiap push/PR ke `master`.
 
