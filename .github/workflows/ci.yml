@@ -19,6 +19,10 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    # CI dijalankan hanya di GitHub Actions. Saat commit juga di-push ke Gitea
+    # (yang membaca .github/workflows), job dilewati agar runner Gitea tidak
+    # menghabiskan CPU server hanya untuk build aset + Pest + Playwright.
+    if: ${{ startsWith(github.server_url, 'https://github.com') }}
 
     steps:
       - name: Checkout

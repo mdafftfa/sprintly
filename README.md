@@ -21,7 +21,7 @@ Aplikasi manajemen pekerjaan tim (task manager) untuk CV AGSATU Kediri. Berbasis
 - **Verifikasi email**: saat Superadmin menambah pengguna, pengguna memverifikasi email dan membuat password sendiri lewat tautan email.
 - **Ingat saya (30 hari)** di halaman login; **Lupa password** → reset via email.
 - **Monitoring Laravel Pulse** di `/pulse` (khusus Superadmin, HTTP Basic Auth): request/latensi, slow query, exception, cache, queue, dan metrik server.
-- **Siap deploy**: image Docker multi-stage (FrankenPHP PHP 8.5), healthcheck `/api/health`, CI (Pint, PHPStan, Pest, Vitest, Playwright), dan build/prune image GHCR otomatis.
+- **Siap deploy**: image Docker multi-stage (FrankenPHP PHP 8.5), healthcheck `/api/health`, CI (Pint, PHPStan, Pest, Vitest, Playwright), dan `Dockerfile` yang dibangun langsung oleh Dokploy.
 
 ## Teknologi
 
@@ -35,7 +35,7 @@ Aplikasi manajemen pekerjaan tim (task manager) untuk CV AGSATU Kediri. Berbasis
 | Integrasi | Gitea REST API + Webhook (HMAC SHA-256), SMTP Gmail |
 | Testing | Pest, Vitest + React Testing Library, Playwright E2E, PHPStan level 7, Pint |
 | Monitoring | Laravel Pulse 1.12 (dashboard `/pulse`, khusus Superadmin), health check `/api/health` |
-| Deployment | Docker (FrankenPHP + PHP 8.5), GitHub Actions CI, GHCR |
+| Deployment | Dockerfile multi-stage (FrankenPHP + PHP 8.5), Dokploy, GitHub Actions CI |
 
 ---
 
@@ -415,16 +415,11 @@ php artisan pulse:check                  # biarkan berjalan untuk card Servers
 ```
 Setelah ada trafik, dashboard akan menampilkan request, slow request/query, exception, cache, queue, dan pemakaian server.
 
-## Docker & GHCR
+## Docker
 
 Image produksi dibangun dari `Dockerfile` (multi-stage): PHP 8.5 + FrankenPHP, Node 22 untuk build aset, dan ekstensi PostgreSQL/GD/Intl/Zip. Tidak ada secret yang dibakar ke dalam image (`.dockerignore` mengecualikan `.env`, `vendor`, `node_modules`, `public/build`, `storage`, dll).
 
-Workflow `.github/workflows/ghcr.yml` otomatis **build, push, dan prune** image setiap ada push ke branch `master` di GitHub (remote `origin`):
-
-- Tag yang dihasilkan: `latest`, `master`, dan `sha-xxxxxxx`.
-- Push ke `ghcr.io/<owner>/<repo>` memakai `GITHUB_TOKEN` (permission `packages: write`).
-- Prune otomatis menyimpan **10 versi terbaru** (`actions/delete-package-versions`); GHCR memang tidak punya auto-prune bawaan.
-- Karena workflow ada di GitHub Actions, perubahan yang hanya di-push ke Gitea tidak memicu build. Push ke `origin` (GitHub) atau atur **push mirror** Gitea → GitHub.
+Proyek ini **tidak memakai image registry sama sekali**. Dokploy membangun image langsung dari `Dockerfile` pada repository saat deploy, sehingga tidak ada proses build/push/prune image berkala yang membebani CPU server. Satu-satunya sumber deploy adalah repository + `Dockerfile`.
 
 Build & jalankan lokal:
 
@@ -448,11 +443,10 @@ docker run --rm -p 8080:8080 \
   docker run ... sprintly:local php artisan schedule:work
   docker run ... sprintly:local php artisan queue:work --tries=3
   ```
-- Image default di GHCR bersifat **private**; ubah visibilitas di pengaturan package GitHub bila perlu publik.
 
 ## Deployment di Dokploy
 
-[Dokploy](https://dokploy.com) adalah platform self-hosted berbasis Docker + Traefik. Project ini sudah menyediakan `Dockerfile` multi-stage (PHP 8.5 + FrankenPHP, build aset dengan Node 22, port container `8080`, healthcheck `/api/health`) serta image GHCR `ghcr.io/mdafftfa/sprintly` yang dibangun `.github/workflows/ghcr.yml`.
+[Dokploy](https://dokploy.com) adalah platform self-hosted berbasis Docker + Traefik. Project ini sudah menyediakan `Dockerfile` multi-stage (PHP 8.5 + FrankenPHP, build aset dengan Node 22, port container `8080`, healthcheck `/api/health`) dan image dibangun langsung dari Dockerfile tersebut — tidak diperlukan registry image.
 
 ### 1. Siapkan database PostgreSQL
 
@@ -461,16 +455,12 @@ docker run --rm -p 8080:8080 \
 
 ### 2. Buat Application web
 
-Pilih salah satu sumber:
+Gunakan **Git repository** sebagai sumber deploy — tidak perlu registry image:
 
-- **Git repository (disarankan agar deploy otomatis setiap push):**
-  - Hubungkan repository GitHub `mdafftfa/sprintly` (branch `master`) atau Gitea Anda.
-  - **Build Type: Dockerfile**, Dockerfile path: `Dockerfile`, Docker Context path: `.`.
-  - **Port container: `8080`**.
-- **Docker Image GHCR:**
-  - **Build Type: Docker Image** → `ghcr.io/mdafftfa/sprintly:latest`.
-  - Jika package GHCR private, tambahkan credential registry di Dokploy (username GitHub + Personal Access Token dengan scope `read:packages`).
-  - Jika Anda hanya push ke Gitea, image GHCR tidak ikut terbarui; aktifkan push mirror Gitea → GitHub atau gunakan sumber Git repository.
+- Hubungkan repository GitHub `mdafftfa/sprintly` (branch `master`) atau Gitea Anda.
+- **Build Type: Dockerfile**, Dockerfile path: `Dockerfile`, Docker Context path: `.`.
+- **Port container: `8080`**.
+- Aktifkan **Auto Deploy** agar setiap push ke `master` memicu rebuild di server Dokploy.
 
 ### 3. Environment variables
 
@@ -572,10 +562,10 @@ Aplikasi membutuhkan scheduler untuk `app:send-due-reminders` (01.00) dan `app:p
 
 ### 7. Update aplikasi
 
-Push ke branch `master` di GitHub:
+Push ke branch `master` (GitHub atau Gitea):
 - `.github/workflows/ci.yml` menjalankan build, `tsc`, Pest, Vitest, dan Playwright.
-- `.github/workflows/ghcr.yml` build + push image `ghcr.io/mdafftfa/sprintly:latest` lalu prune versi lama (simpan 10 terbaru).
-- Dokploy dengan Auto Deploy / sumber Docker Image akan menarik image terbaru saat redeploy. Untuk pin versi gunakan tag `sha-xxxx` dari daftar tag GHCR.
+- Dokploy menarik kode dan **membangun image langsung dari `Dockerfile`** saat redeploy (Build Type: Dockerfile). Tidak ada image registry yang perlu di-push atau dipangkas, sehingga tidak ada beban build/push/prune tambahan.
+- Build berjalan di server Dokploy, bukan di runner Gitea.
 
 Checklist produksi tetap: backup database + volume `/app/storage` + `/app/public/uploads`, monitoring uptime `/api/health`, dan rotasi secret berkala.
 
@@ -661,8 +651,8 @@ CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan `npm run build`, `npx
 
 Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh akses/infra):
 
-- [ ] **Deploy** — tersedia `Dockerfile` + workflow GHCR; panduan lengkap ada di [Deployment di Dokploy](#deployment-di-dokploy). Untuk server manual: root web ke `public/`.
-- [x] **CI/CD GitHub Actions** — `.github/workflows/ci.yml` menjalankan build, tsc, Pest, Vitest, Playwright E2E; `.github/workflows/ghcr.yml` build/push/prune image GHCR saat push ke `master`.
+- [x] **Deploy** — tersedia `Dockerfile` multi-stage yang dibangun langsung oleh Dokploy (Build Type: Dockerfile, tanpa registry image); panduan lengkap ada di [Deployment di Dokploy](#deployment-di-dokploy). Untuk server manual: root web ke `public/`.
+- [x] **CI GitHub Actions** — `.github/workflows/ci.yml` menjalankan build, tsc, Pest, Vitest, Playwright E2E. Tidak ada workflow build/push/prune image registry.
 - [x] **Docker image** — `Dockerfile` multi-stage (FrankenPHP PHP 8.5, Node 22 build, ekstensi PostgreSQL/GD/Intl/Zip), healthcheck `/api/health`, `docker/entrypoint.sh` (`RUN_MIGRATIONS`, `OPTIMIZE`).
 - [ ] **Env produksi**: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `FRONTEND_URL`, `BACKEND_URL`, `DB_CONNECTION=pgsql`, `SESSION_SECURE_COOKIE=true`, `LOG_STACK=daily`, `LOG_LEVEL=warning`, `APP_KEY`, `JWT_SECRET`, `PAT_ENCRYPTION_KEY`, `ALLOW_REGISTRATION=false`. CORS hanya mengizinkan origin `FRONTEND_URL` dan `APP_URL` (`config/cors.php`).
 - [ ] Di belakang reverse proxy: isi `TRUSTED_PROXIES` (mis. IP nginx/load balancer atau `*` bila proxy internal), lalu `php artisan config:cache`.
