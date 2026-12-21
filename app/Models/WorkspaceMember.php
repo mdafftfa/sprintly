@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $joined_at
  * @property string|null $invited_by_id
  * @property-read User|null $invitedBy
- * @property-read User $user
+ * @property-read User|null $user
  * @property-read Workspace $workspace
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkspaceMember newModelQuery()

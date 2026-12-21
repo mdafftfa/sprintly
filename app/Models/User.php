@@ -25,6 +25,14 @@ use Illuminate\Support\Carbon;
  * @property string|null $avatar_url
  * @property string|null $gitea_pat
  * @property string|null $gitea_username
+ * @property string|null $bio
+ * @property string|null $location
+ * @property string|null $website
+ * @property int $followers_count
+ * @property int $following_count
+ * @property CarbonImmutable|null $gitea_joined_at
+ * @property string|null $gitea_html_url
+ * @property CarbonImmutable|null $gitea_profile_synced_at
  * @property string|null $gitea_oauth_id
  * @property string|null $password_reset_token
  * @property CarbonImmutable|null $created_at

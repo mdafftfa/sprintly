@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read int|null $docs_count
  * @property-read Collection<int, WorkspaceMember> $members
  * @property-read int|null $members_count
- * @property-read User $owner
+ * @property-read User|null $owner
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Workspace newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Workspace newQuery()

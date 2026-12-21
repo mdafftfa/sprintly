@@ -67,6 +67,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const activeSection = pageUrl.split("#")[1]?.split("?")[0] ?? "";
   const dashboardPath = getDashboardPath(user?.role?.name);
   const settingsPath = getSettingsPath(user?.role?.name);
+  const profilePath = user?.id ? `/profile/${user.id}` : null;
   const dashboardLinks =
     user?.role?.name === "super_admin"
       ? [
@@ -211,22 +212,46 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           <TimerWidget />
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-          <UserAvatar name={user?.name} src={user?.avatarUrl} size="lg" />
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-sm font-medium text-white">
-              {user?.name}
-            </p>
-            <p className="mt-1 truncate text-xs text-plum-200/60">
-              {user?.email}
-            </p>
+        {profilePath ? (
+          <Link
+            href={profilePath}
+            onClick={onNavigate}
+            aria-label="Buka profil pengguna"
+            className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+          >
+            <UserAvatar name={user?.name} src={user?.avatarUrl} size="lg" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-sm font-medium text-white">
+                {user?.name}
+              </p>
+              <p className="mt-1 truncate text-xs text-plum-200/60">
+                {user?.email}
+              </p>
+            </div>
+            {user?.role?.label && (
+              <span className="shrink-0 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-plum-100/90">
+                {user.role.label}
+              </span>
+            )}
+          </Link>
+        ) : (
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+            <UserAvatar name={user?.name} src={user?.avatarUrl} size="lg" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-sm font-medium text-white">
+                {user?.name}
+              </p>
+              <p className="mt-1 truncate text-xs text-plum-200/60">
+                {user?.email}
+              </p>
+            </div>
+            {user?.role?.label && (
+              <span className="shrink-0 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-plum-100/90">
+                {user.role.label}
+              </span>
+            )}
           </div>
-          {user?.role?.label && (
-            <span className="shrink-0 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-plum-100/90">
-              {user.role.label}
-            </span>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );
