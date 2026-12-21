@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $file_size
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
- * @property-read Card $card
  * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CardAttachment newModelQuery()
@@ -49,14 +48,6 @@ class CardAttachment extends Model
         return [
             'file_size' => 'integer',
         ];
-    }
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class);
     }
 
     /**

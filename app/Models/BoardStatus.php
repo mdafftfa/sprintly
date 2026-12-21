@@ -22,8 +22,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Board $board
  * @property-read Collection<int, Card> $cards
  * @property-read int|null $cards_count
- * @property-read Collection<int, StatusChecklistItem> $checklistItems
- * @property-read int|null $checklist_items_count
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|BoardStatus newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|BoardStatus newQuery()
@@ -58,13 +56,5 @@ class BoardStatus extends Model
     public function cards(): HasMany
     {
         return $this->hasMany(Card::class, 'status_id');
-    }
-
-    /**
-     * @return HasMany<StatusChecklistItem, $this>
-     */
-    public function checklistItems(): HasMany
-    {
-        return $this->hasMany(StatusChecklistItem::class, 'status_id');
     }
 }

@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $status
  * @property CarbonImmutable|null $joined_at
  * @property string|null $invited_by_id
- * @property-read User|null $invitedBy
  * @property-read User|null $user
  * @property-read Workspace $workspace
  *
@@ -64,13 +63,5 @@ class WorkspaceMember extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function invitedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'invited_by_id');
     }
 }

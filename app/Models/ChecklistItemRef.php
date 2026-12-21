@@ -6,7 +6,6 @@ use App\Models\Concerns\HasCuid;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Commit Gitea yang menautkan sebuah item checklist card (menandai selesai).
@@ -19,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $url
  * @property string|null $branch
  * @property CarbonImmutable|null $created_at
- * @property-read ChecklistItem $item
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ChecklistItemRef newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ChecklistItemRef newQuery()
@@ -59,13 +57,5 @@ class ChecklistItemRef extends Model
         return [
             'created_at' => 'datetime',
         ];
-    }
-
-    /**
-     * @return BelongsTo<ChecklistItem, $this>
-     */
-    public function item(): BelongsTo
-    {
-        return $this->belongsTo(ChecklistItem::class, 'checklist_item_id');
     }
 }

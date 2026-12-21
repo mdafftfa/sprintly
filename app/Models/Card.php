@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property string $id
@@ -28,8 +27,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $created_by_id
  * @property string $source
  * @property string|null $creator_role
- * @property-read Collection<int, ActivityLog> $activities
- * @property-read int|null $activities_count
  * @property-read Collection<int, CardAttachment> $attachments
  * @property-read int|null $attachments_count
  * @property-read Collection<int, CardAssignee> $assignees
@@ -46,8 +43,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read Collection<int, CardReviewVote> $reviewVotes
  * @property-read int|null $review_votes_count
  * @property-read BoardStatus $status
- * @property-read Collection<int, TimeEntry> $timeEntries
- * @property-read int|null $time_entries_count
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Card active()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Card newModelQuery()
@@ -135,14 +130,6 @@ class Card extends Model
     }
 
     /**
-     * @return HasOne<CardReviewState, $this>
-     */
-    public function reviewState(): HasOne
-    {
-        return $this->hasOne(CardReviewState::class);
-    }
-
-    /**
      * @return HasMany<CardAttachment, $this>
      */
     public function attachments(): HasMany
@@ -167,14 +154,6 @@ class Card extends Model
     }
 
     /**
-     * @return HasMany<ActivityLog, $this>
-     */
-    public function activities(): HasMany
-    {
-        return $this->hasMany(ActivityLog::class);
-    }
-
-    /**
      * @return HasMany<ChecklistItem, $this>
      */
     public function checklistItems(): HasMany
@@ -188,14 +167,6 @@ class Card extends Model
     public function reviewVotes(): HasMany
     {
         return $this->hasMany(CardReviewVote::class);
-    }
-
-    /**
-     * @return HasMany<TimeEntry, $this>
-     */
-    public function timeEntries(): HasMany
-    {
-        return $this->hasMany(TimeEntry::class);
     }
 
     /**

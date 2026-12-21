@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property string $card_id
  * @property string $user_id
- * @property-read Card $card
  * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CardAssignee newModelQuery()
@@ -28,14 +27,6 @@ class CardAssignee extends Model
     public $timestamps = false;
 
     protected $table = 'card_assignees';
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class);
-    }
 
     /**
      * @return BelongsTo<User, $this>

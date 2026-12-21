@@ -6,7 +6,6 @@ use App\Models\Concerns\HasCuid;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Persetujuan (vote) seorang assignee terhadap perubahan pada card yang sedang
@@ -19,8 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $note
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
- * @property-read Card $card
- * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CardReviewVote newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CardReviewVote newQuery()
@@ -47,21 +44,5 @@ class CardReviewVote extends Model
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
-    }
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class);
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
     }
 }

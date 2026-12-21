@@ -80,8 +80,7 @@ RUN chmod +x /usr/local/bin/app-entrypoint.sh \
         storage/framework/views \
         storage/logs \
         bootstrap/cache \
-        public/uploads/avatars \
-    && chown -R www-data:www-data storage bootstrap/cache public/uploads
+    && chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 8080
 

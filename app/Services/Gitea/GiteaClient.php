@@ -97,19 +97,6 @@ class GiteaClient
     }
 
     /**
-     * Repo yang bisa diakses PAT user ini (milik sendiri + share/org).
-     *
-     * @return array<int, array<string, mixed>>|null
-     */
-    public function listRepos(int $page = 1, int $limit = 50): ?array
-    {
-        return $this->listRequest('GET', '/user/repos', query: [
-            'page' => $page,
-            'limit' => $limit,
-        ]);
-    }
-
-    /**
      * @return array<int, array<string, mixed>>|null
      */
     public function listOrganizations(int $page = 1, int $limit = 50): ?array

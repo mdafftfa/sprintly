@@ -460,31 +460,6 @@ class GiteaService
     }
 
     /**
-     * @return array<int, array{fullName: string, owner: string|null, name: string, private: bool, description: string|null}>
-     */
-    public function listUserRepos(User $user): array
-    {
-        $client = $this->clientForUser($user);
-        $repos = $client->listRepos(limit: 50) ?? [];
-
-        return array_map(fn (array $repo): array => [
-            'fullName' => $repo['full_name'],
-            'owner' => $repo['owner']['login'] ?? null,
-            'name' => $repo['name'],
-            'private' => (bool) ($repo['private'] ?? false),
-            'description' => $repo['description'] ?? null,
-        ], $repos);
-    }
-
-    /**
-     * @return array<int, array{login: string, name: string}>
-     */
-    public function listUserOrganizations(User $user): array
-    {
-        return $this->listOrganizations($this->clientForUser($user));
-    }
-
-    /**
      * @return array<int, array{login: string, name: string}>
      */
     private function listOrganizations(GiteaClient $client): array
@@ -513,14 +488,6 @@ class GiteaService
         }
 
         return $organizations;
-    }
-
-    /**
-     * @return array<int, array{fullName: string, name: string, private: bool, description: string|null, url: string|null}>
-     */
-    public function listOrganizationRepos(User $user, string $organization): array
-    {
-        return $this->listOrganizationRepositories($this->clientForUser($user), $organization);
     }
 
     /**

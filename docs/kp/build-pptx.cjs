@@ -866,10 +866,6 @@ const headerCell = (text) => ({
   text,
   options: { bold: true, color: C.white, fill: { color: C.blue }, fontSize: 11.5, valign: "middle" },
 });
-const bodyCell = (text, fill) => ({
-  text,
-  options: { bold: text === "Ya" || text === "–" ? false : false, color: C.ink, fill: { color: fill }, fontSize: 11.5, valign: "middle" },
-});
 const matrix = [
   ["Kelola pengguna dan peran global", "Ya", "–", "–"],
   ["Board, label, arsip, sinkronisasi Gitea", "Ya", "Ya", "–"],

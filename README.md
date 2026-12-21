@@ -432,7 +432,6 @@ docker run --rm -p 8080:8080 \
   -e DB_USERNAME=postgres -e DB_PASSWORD=secret \
   -e RUN_MIGRATIONS=true -e OPTIMIZE=true \
   -v sprintly-storage:/app/storage \
-  -v sprintly-uploads:/app/public/uploads \
   sprintly:local
 ```
 
@@ -533,7 +532,6 @@ Catatan:
 
 1. Tab **Volumes** — tambahkan mount persisten:
    - `/app/storage`
-   - `/app/public/uploads`
 2. Tab **Domains** — tambahkan domain (mis. `sprintly.agsatu.net`), arahkan ke port container `8080`, aktifkan HTTPS (Let's Encrypt) dari Traefik Dokploy. CORS hanya mengizinkan `FRONTEND_URL`/`APP_URL` (`config/cors.php`).
 3. Klik **Deploy** (aktifkan Auto Deploy bila memakai Git repository).
 
@@ -567,7 +565,7 @@ Push ke branch `master` (GitHub atau Gitea):
 - Dokploy menarik kode dan **membangun image langsung dari `Dockerfile`** saat redeploy (Build Type: Dockerfile). Tidak ada image registry yang perlu di-push atau dipangkas, sehingga tidak ada beban build/push/prune tambahan.
 - Build berjalan di server Dokploy, bukan di runner Gitea.
 
-Checklist produksi tetap: backup database + volume `/app/storage` + `/app/public/uploads`, monitoring uptime `/api/health`, dan rotasi secret berkala.
+Checklist produksi tetap: backup database + volume `/app/storage`, monitoring uptime `/api/health`, dan rotasi secret berkala.
 
 ## Arsitektur
 
@@ -660,11 +658,11 @@ Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh aks
 - [ ] **Scheduler** via cron (`* * * * * php artisan schedule:run`) dan **queue worker** via supervisor (saat ini email dikirim sinkron; worker belum wajib). Untuk metrik server Pulse, jalankan juga daemon `php artisan pulse:check` (Supervisor/service terpisah).
 - [ ] **Gmail SMTP** (sudah tersedia & teruji) + rotasi App Password secara berkala.
 - [ ] **Deploy asset & migrasi**: `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `php artisan migrate --force`, `php artisan optimize`.
-- [ ] **Backup** database + `public/uploads` + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
+- [ ] **Backup** database + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
 - [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
 - [x] **Monitoring aplikasi** — Laravel Pulse di `/pulse` (Superadmin, Basic Auth) untuk request/latensi, slow query, exception, cache, queue, dan metrik server. Sisa: error tracker (Sentry/Flare) + uptime check eksternal ke `/api/health`.
 - [x] **Tes otomatis** — Pest 159/159, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
-- [ ] Perluas cakupan E2E (koneksi Gitea nyata, audit aksesibilitas) dan hardening opsional: blokir eksekusi PHP di `/uploads` pada reverse proxy, serta error tracker (Sentry/Flare).
+- [ ] Perluas cakupan E2E (koneksi Gitea nyata, audit aksesibilitas) dan hardening opsional: error tracker (Sentry/Flare).
 
 ---
 

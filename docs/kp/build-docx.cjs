@@ -118,12 +118,6 @@ const plain = (text, options = {}) =>
     ],
   });
 
-const empty = (count = 1) =>
-  Array.from(
-    { length: count },
-    () => new Paragraph({ spacing: { line: 240 }, children: [new TextRun({ text: "", font: FONT, size: SIZE })] })
-  );
-
 const headingRuns = (text) => {
   const run = new TextRun({ text, font: FONT });
   const anchor = TOC_BOOKMARK.get(text);

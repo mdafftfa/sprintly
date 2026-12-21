@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property string $card_id
  * @property string $label_id
- * @property-read Card $card
  * @property-read Label $label
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CardLabel newModelQuery()
@@ -26,14 +25,6 @@ class CardLabel extends Model
     public $incrementing = false;
 
     public $timestamps = false;
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class);
-    }
 
     /**
      * @return BelongsTo<Label, $this>

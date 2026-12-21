@@ -102,11 +102,6 @@ class AuthService
         return $user->refresh();
     }
 
-    public function decryptedPat(User $user): ?string
-    {
-        return PatCipher::decrypt($user->gitea_pat);
-    }
-
     /**
      * Selalu "sukses" tanpa membedakan email terdaftar atau tidak, supaya
      * orang lain tidak bisa menebak email mana yang punya akun.

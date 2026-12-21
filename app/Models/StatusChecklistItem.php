@@ -5,10 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\HasCuid;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property string $id
@@ -25,8 +23,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $auto_done_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
- * @property-read Collection<int, StatusChecklistRef> $pushRefs
- * @property-read int|null $push_refs_count
  * @property-read BoardStatus $status
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|StatusChecklistItem newModelQuery()
@@ -88,13 +84,5 @@ class StatusChecklistItem extends Model
     public function status(): BelongsTo
     {
         return $this->belongsTo(BoardStatus::class, 'status_id');
-    }
-
-    /**
-     * @return HasMany<StatusChecklistRef, $this>
-     */
-    public function pushRefs(): HasMany
-    {
-        return $this->hasMany(StatusChecklistRef::class, 'item_id');
     }
 }

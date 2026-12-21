@@ -7,7 +7,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -17,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_done
  * @property int $position
  * @property CarbonImmutable|null $created_at
- * @property-read Card $card
  * @property-read Collection<int, ChecklistItemRef> $refs
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|ChecklistItem newModelQuery()
@@ -48,14 +46,6 @@ class ChecklistItem extends Model
             'is_done' => 'boolean',
             'created_at' => 'datetime',
         ];
-    }
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class);
     }
 
     /**

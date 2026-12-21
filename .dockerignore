@@ -13,7 +13,6 @@ vendor
 public/build
 public/hot
 public/storage
-public/uploads
 bootstrap/cache/*.php
 resources/js/actions
 resources/js/routes

@@ -36,7 +36,6 @@ class DocResource extends JsonResource
                 'id' => $this->workspace->id,
                 'name' => $this->workspace->name,
             ]),
-            'children' => self::collection($this->whenLoaded('children')),
         ];
     }
 }

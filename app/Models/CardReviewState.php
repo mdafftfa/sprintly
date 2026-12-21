@@ -6,7 +6,6 @@ use App\Models\Concerns\HasCuid;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Hasil evaluasi gate review Gitea untuk satu card: gabungan status check/CI
@@ -23,7 +22,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $checked_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
- * @property-read Card $card
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CardReviewState newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|CardReviewState newQuery()
@@ -58,13 +56,5 @@ class CardReviewState extends Model
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
-    }
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class);
     }
 }

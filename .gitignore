@@ -6,7 +6,7 @@
 /bootstrap/ssr
 /node_modules
 /public/build
-/public/uploads
+/.vite
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage

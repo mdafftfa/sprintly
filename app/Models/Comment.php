@@ -15,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $user_id
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
- * @property-read Card $card
  * @property-read User $user
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Comment newModelQuery()
@@ -34,14 +33,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Comment extends Model
 {
     use HasCuid;
-
-    /**
-     * @return BelongsTo<Card, $this>
-     */
-    public function card(): BelongsTo
-    {
-        return $this->belongsTo(Card::class);
-    }
 
     /**
      * @return BelongsTo<User, $this>
