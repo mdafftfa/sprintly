@@ -96,3 +96,45 @@ it('still lets a plain member work on cards (move status) in an open workspace',
         ->patchJson("/api/cards/{$card->id}", ['statusId' => $progress->id])
         ->assertOk();
 });
+
+it('flags board label management only for owner and admin', function () {
+    $owner = User::factory()->create();
+    ['board' => $board] = provisionRoleFixture($owner);
+    $member = User::factory()->create();
+
+    $this->withToken(Jwt::sign($member))
+        ->getJson("/api/boards/{$board->id}")
+        ->assertOk()
+        ->assertJsonPath('canManageLabels', false);
+
+    $this->withToken(Jwt::sign($owner))
+        ->getJson("/api/boards/{$board->id}")
+        ->assertOk()
+        ->assertJsonPath('canManageLabels', true);
+
+    $this->withToken(Jwt::sign(makeGlobalAdmin()))
+        ->getJson("/api/boards/{$board->id}")
+        ->assertOk()
+        ->assertJsonPath('canManageLabels', true);
+});
+
+it('forbids a plain member from creating a label but allows owner and admin', function () {
+    $owner = User::factory()->create();
+    ['board' => $board] = provisionRoleFixture($owner);
+
+    $payload = ['boardId' => $board->id, 'name' => 'Bug', 'color' => '#ef4444'];
+
+    $this->withToken(Jwt::sign(User::factory()->create()))
+        ->postJson('/api/labels', $payload)
+        ->assertForbidden();
+
+    $this->withToken(Jwt::sign($owner))
+        ->postJson('/api/labels', $payload)
+        ->assertCreated()
+        ->assertJsonPath('label.name', 'Bug');
+
+    $this->withToken(Jwt::sign(makeGlobalAdmin()))
+        ->postJson('/api/labels', ['name' => 'Feature'] + $payload)
+        ->assertCreated()
+        ->assertJsonPath('label.name', 'Feature');
+});

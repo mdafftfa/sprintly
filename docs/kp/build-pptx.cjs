@@ -553,7 +553,7 @@ const agenda = [
   ["Latar Belakang & Tujuan", "Masalah tim, rumusan masalah, dan tujuan Kerja Praktik."],
   ["Rancangan Sistem", "Arsitektur, sinkronisasi Gitea, gate review, peran, basis data, dan API."],
   ["Hasil Implementasi", "Board Kanban, halaman detail card, dan tugas otomatis."],
-  ["Pengujian", "200 tes otomatis (157 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
+  ["Pengujian", "202 tes otomatis (159 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
   ["Kesimpulan & Saran", "Capaian, keterbatasan, dan langkah pengembangan berikutnya."],
 ];
 agenda.forEach(([title, desc], i) => {
@@ -745,7 +745,7 @@ const stack = [
   ["PostgreSQL", "Basis data", "Produksi; SQLite dalam memori untuk tes."],
   ["Gitea REST API", "Integrasi", "Repo, issue, commit, CI, wiki; OAuth 2.0."],
   ["Webhook HMAC", "Keamanan", "SHA-256 verifikasi webhook; SMTP Gmail untuk verifikasi surel."],
-  ["Pest + Vitest", "Pengujian", "157 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
+  ["Pest + Vitest", "Pengujian", "159 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
 ];
 stack.forEach(([name, label, desc], i) => {
   const col = i % 4;
@@ -918,7 +918,7 @@ bodyText(
 );
 notes(
   s11,
-  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService. Monitoring aplikasi melalui Laravel Pulse hanya dapat diakses Super Admin."
+  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService. Di halaman board, tombol dan modal Kelola label hanya muncul untuk owner atau Admin, dan endpoint label menolak member. Monitoring aplikasi melalui Laravel Pulse hanya dapat diakses Super Admin."
 );
 
 // 12 — Basis data & API
@@ -956,7 +956,7 @@ notes(
 pres.addSection({ title: "Hasil & Pengujian" });
 const s13 = pres.addSlide({ masterName: "SECTION", sectionTitle: "Hasil & Pengujian" });
 heading(s13, "03 · Hasil & Pengujian");
-s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 200 tes otomatis.", { placeholder: "body" });
+s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 202 tes otomatis.", { placeholder: "body" });
 notes(s13, "Bagian ketiga menampilkan hasil implementasi dan bukti pengujian.");
 
 // 14 — Implementasi antarmuka
@@ -1015,10 +1015,10 @@ notes(
 
 // 15 — Hasil pengujian
 const s15 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s15, "200 tes otomatis lulus tanpa kegagalan");
+heading(s15, "202 tes otomatis lulus tanpa kegagalan");
 const testStats = [
-  ["200", "Tes total"],
-  ["1034", "Assertion Pest"],
+  ["202", "Tes total"],
+  ["1045", "Assertion Pest"],
   ["43", "Berkas tes"],
   ["0", "Gagal"],
 ];
@@ -1034,7 +1034,7 @@ const testData = [
   {
     name: "Jumlah tes",
     labels: ["Pest (backend & API)", "Vitest (komponen frontend)", "Playwright (E2E)"],
-    values: [157, 22, 21],
+    values: [159, 22, 21],
   },
 ];
 s15.addChart(
@@ -1049,7 +1049,7 @@ s15.addChart(
     barGapWidthPct: 60,
     chartColors: [C.blue],
     showTitle: true,
-    title: "Distribusi 200 tes per lapisan",
+    title: "Distribusi 202 tes per lapisan",
     titleFontFace: BODY,
     titleFontSize: 12,
     titleColor: C.ink,
@@ -1086,7 +1086,7 @@ bodyText(s15, "Pest · Vitest · Playwright · PHPStan bersih · Pint terformat 
 });
 notes(
   s15,
-  "Sebanyak 200 tes otomatis dinyatakan lulus tanpa kegagalan: 157 tes Pest (1034 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
+  "Sebanyak 202 tes otomatis dinyatakan lulus tanpa kegagalan: 159 tes Pest (1045 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
 );
 
 // 16 — Penjadwalan & kualitas
@@ -1138,7 +1138,7 @@ const conclusions = [
   "Sprintly menghubungkan Kanban dengan Gitea: repositori menjadi workspace, issue menjadi card, dan CI/review menjadi syarat Done.",
   "Sinkronisasi idempoten dan tetap aman ketika API Gitea gagal; gate review berlapis: CI, reviewer, assignee, dan override beralasan.",
   "Tiga peran global dengan workspace terbuka; aksi merusak dibatasi oleh PermissionService.",
-  "200 tes (157 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
+  "202 tes (159 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
 ];
 conclusions.forEach((text, i) => {
   const y = 1.62 + i * 1.27;
@@ -1163,7 +1163,7 @@ conclusions.forEach((text, i) => {
 });
 notes(
   s17,
-  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 200 tes otomatis (157 Pest, 22 Vitest, 21 E2E) yang lulus."
+  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 202 tes otomatis (159 Pest, 22 Vitest, 21 E2E) yang lulus."
 );
 
 // 18 — Saran

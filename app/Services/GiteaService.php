@@ -15,7 +15,9 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Gitea\GiteaClient;
 use App\Support\PatCipher;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -62,6 +64,331 @@ class GiteaService
     public function hasSharedAccount(): bool
     {
         return $this->sharedAccountToken() !== null;
+    }
+
+    /**
+     * Ambil profil Gitea terkini untuk username tertentu.
+     *
+     * @return array{bio: ?string, location: ?string, website: ?string, followers: int, following: int, joinedAt: ?string, htmlUrl: ?string, email: ?string, name: ?string, avatarUrl: ?string}|null
+     */
+    public function fetchGiteaUserProfile(string $username, ?User $viewer = null, bool $fresh = false): ?array
+    {
+        if (blank($username)) {
+            return null;
+        }
+
+        $cacheKey = 'gitea:user-profile:'.mb_strtolower($username);
+
+        if (! $fresh) {
+            $cached = Cache::get($cacheKey);
+
+            if (is_array($cached) && array_key_exists('profile', $cached)) {
+                return $cached['profile'];
+            }
+        }
+
+        try {
+            $client = $viewer !== null ? $this->clientForUser($viewer) : $this->sharedClient();
+            $data = $client->getUser($username);
+        } catch (Throwable $exception) {
+            Log::warning("Gagal mengambil profil Gitea @{$username}: {$exception->getMessage()}");
+            Cache::put(
+                $cacheKey,
+                ['profile' => null],
+                now()->addSeconds((int) config('taskmanager.gitea.failure_cache_seconds', 30)),
+            );
+
+            return null;
+        }
+
+        if (! is_array($data)) {
+            Cache::put(
+                $cacheKey,
+                ['profile' => null],
+                now()->addSeconds((int) config('taskmanager.gitea.failure_cache_seconds', 30)),
+            );
+
+            return null;
+        }
+
+        $profile = $this->mapGiteaUserProfile($data);
+
+        Cache::put(
+            $cacheKey,
+            ['profile' => $profile],
+            now()->addSeconds((int) config('taskmanager.gitea.profile_cache_seconds', 120)),
+        );
+
+        return $profile;
+    }
+
+    /**
+     * Ambil data repo Gitea dengan cache singkat agar profil workspace tidak
+     * memanggil API Gitea berulang kali untuk repo yang sama.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getRepoSummary(string $owner, string $repo, ?User $viewer = null, bool $fresh = false): ?array
+    {
+        $cacheKey = 'gitea:repo:'.mb_strtolower($owner).'/'.mb_strtolower($repo);
+
+        if (! $fresh) {
+            $cached = Cache::get($cacheKey);
+
+            if (is_array($cached) && array_key_exists('repo', $cached)) {
+                return $cached['repo'];
+            }
+        }
+
+        try {
+            $client = $viewer !== null ? $this->clientForUser($viewer) : $this->sharedClient();
+            $data = $client->getRepo($owner, $repo);
+        } catch (Throwable $exception) {
+            Log::warning("Gagal mengambil repo Gitea {$owner}/{$repo}: {$exception->getMessage()}");
+            Cache::put(
+                $cacheKey,
+                ['repo' => null],
+                now()->addSeconds((int) config('taskmanager.gitea.failure_cache_seconds', 30)),
+            );
+
+            return null;
+        }
+
+        if (! is_array($data)) {
+            Cache::put(
+                $cacheKey,
+                ['repo' => null],
+                now()->addSeconds((int) config('taskmanager.gitea.failure_cache_seconds', 30)),
+            );
+
+            return null;
+        }
+
+        Cache::put(
+            $cacheKey,
+            ['repo' => $data],
+            now()->addSeconds((int) config('taskmanager.gitea.repo_cache_seconds', 120)),
+        );
+
+        return $data;
+    }
+
+    /**
+     * Simpan salinan profil Gitea ke users agar tetap tampil saat Gitea tidak tersedia.
+     *
+     * @param  array<string, mixed>  $profile
+     */
+    public function cacheGiteaProfile(User $user, array $profile): void
+    {
+        $patch = [
+            'bio' => $profile['bio'] ?? null,
+            'location' => $profile['location'] ?? null,
+            'website' => $profile['website'] ?? null,
+            'followers_count' => (int) ($profile['followers'] ?? 0),
+            'following_count' => (int) ($profile['following'] ?? 0),
+            'gitea_html_url' => $profile['htmlUrl'] ?? null,
+            'gitea_profile_synced_at' => now(),
+        ];
+
+        if (! empty($profile['joinedAt'])) {
+            try {
+                $patch['gitea_joined_at'] = Carbon::parse((string) $profile['joinedAt']);
+            } catch (Throwable) {
+                // abaikan tanggal yang tidak valid
+            }
+        }
+
+        if (filled($profile['name'] ?? null)) {
+            $patch['name'] = (string) $profile['name'];
+        }
+
+        if (filled($profile['avatarUrl'] ?? null)) {
+            $patch['avatar_url'] = (string) $profile['avatarUrl'];
+        }
+
+        $email = $profile['email'] ?? null;
+
+        if (
+            is_string($email)
+            && $email !== ''
+            && ! User::query()->where('email', $email)->whereKeyNot($user->id)->exists()
+        ) {
+            $patch['email'] = $email;
+        }
+
+        $user->forceFill($patch)->save();
+    }
+
+    /**
+     * Update profil milik Superadmin/Admin. Bila akun tersambung Gitea, perubahan
+     * dikirim ke Gitea agar profil Sprintly tetap sama persis.
+     *
+     * @param  array{name: string, email: string, bio?: ?string, location?: ?string, website?: ?string}  $data
+     */
+    public function updateOwnProfile(User $user, array $data): User
+    {
+        $client = $this->ownClientForUser($user);
+        $email = mb_strtolower($data['email']);
+        $bio = $data['bio'] ?? null;
+        $location = $data['location'] ?? null;
+        $website = $data['website'] ?? null;
+
+        if ($client === null) {
+            if (filled($user->gitea_username)) {
+                throw new ApiException(422, 'Akun Gitea terhubung tetapi token tidak tersedia. Hubungkan ulang akun Gitea di Pengaturan.');
+            }
+
+            $user->forceFill([
+                'name' => $data['name'],
+                'email' => $email,
+                'bio' => $bio,
+                'location' => $location,
+                'website' => $website,
+            ])->save();
+
+            return $user->refresh();
+        }
+
+        $username = (string) $user->gitea_username;
+
+        try {
+            $client->updateUserSettings([
+                'full_name' => $data['name'],
+                'description' => $bio ?? '',
+                'location' => $location ?? '',
+                'website' => $website ?? '',
+            ]);
+
+            if ($email !== mb_strtolower((string) $user->email)) {
+                $this->updateGiteaEmail($client, $username, $email);
+            }
+        } catch (ApiException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            throw new ApiException(502, 'Gagal menyimpan profil ke Gitea: '.$exception->getMessage());
+        }
+
+        $user->forceFill([
+            'name' => $data['name'],
+            'email' => $email,
+            'bio' => $bio,
+            'location' => $location,
+            'website' => $website,
+        ])->save();
+
+        $fresh = $this->fetchGiteaUserProfile($username, $user, true);
+
+        if ($fresh !== null) {
+            $this->cacheGiteaProfile($user, $fresh);
+        }
+
+        return $user->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{bio: ?string, location: ?string, website: ?string, followers: int, following: int, joinedAt: ?string, htmlUrl: ?string, email: ?string, name: ?string, avatarUrl: ?string}
+     */
+    private function mapGiteaUserProfile(array $data): array
+    {
+        $created = $data['created'] ?? null;
+        $joinedAt = null;
+
+        if (is_string($created) && $created !== '') {
+            try {
+                $joinedAt = Carbon::parse($created)->toJSON();
+            } catch (Throwable) {
+                $joinedAt = null;
+            }
+        }
+
+        return [
+            'bio' => $this->nullableString($data['description'] ?? null),
+            'location' => $this->nullableString($data['location'] ?? null),
+            'website' => $this->nullableString($data['website'] ?? null),
+            'followers' => (int) ($data['followers_count'] ?? 0),
+            'following' => (int) ($data['following_count'] ?? 0),
+            'joinedAt' => $joinedAt,
+            'htmlUrl' => $this->nullableString($data['html_url'] ?? null),
+            'email' => $this->nullableString($data['email'] ?? null),
+            'name' => $this->nullableString($data['full_name'] ?? null)
+                ?? $this->nullableString($data['login'] ?? null),
+            'avatarUrl' => $this->nullableString($data['avatar_url'] ?? null),
+        ];
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    /**
+     * Token milik pengguna sendiri; tidak memakai token bersama kecuali akun
+     * tersebut memang pemilik akun Gitea bersama (Superadmin).
+     */
+    private function ownClientForUser(User $user): ?GiteaClient
+    {
+        if (filled($user->gitea_pat)) {
+            return new GiteaClient((string) PatCipher::decrypt($user->gitea_pat));
+        }
+
+        $oauthToken = $user->gitea_oauth_access_token;
+
+        if (
+            filled($oauthToken)
+            && ($user->gitea_oauth_expires_at === null || $user->gitea_oauth_expires_at->isFuture())
+        ) {
+            return new GiteaClient($oauthToken);
+        }
+
+        $setting = GiteaSetting::query()->find(1);
+
+        if (
+            $setting !== null
+            && filled($setting->gitea_username)
+            && filled($user->gitea_username)
+            && strcasecmp((string) $setting->gitea_username, (string) $user->gitea_username) === 0
+        ) {
+            $token = $this->sharedAccountToken($setting);
+
+            if ($token !== null) {
+                return new GiteaClient($token);
+            }
+        }
+
+        return null;
+    }
+
+    private function updateGiteaEmail(GiteaClient $ownClient, string $username, string $email): void
+    {
+        $clients = [$ownClient];
+
+        try {
+            $clients[] = $this->sharedClient();
+        } catch (Throwable) {
+            // token bersama tidak tersedia
+        }
+
+        foreach ($clients as $client) {
+            try {
+                $client->adminUpdateUser($username, ['email' => $email]);
+
+                return;
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        throw new ApiException(
+            422,
+            'Email gagal diubah di Gitea. Pastikan token punya akses admin Gitea atau ubah email langsung di Gitea.',
+        );
     }
 
     /**

@@ -65,6 +65,9 @@ class CardService
                 'comments' => fn ($query) => $query
                     ->orderBy('created_at')
                     ->with('user:id,name,avatar_url'),
+                'attachments' => fn ($query) => $query
+                    ->orderByDesc('created_at')
+                    ->with('user:id,name,avatar_url'),
                 'giteaLinks',
                 'checklistItems' => fn ($query) => $query
                     ->orderBy('position')

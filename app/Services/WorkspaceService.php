@@ -68,6 +68,56 @@ class WorkspaceService
     }
 
     /**
+     * Organisasi Gitea dikelompokkan dari workspace: jumlah repo dan daftar
+     * anggota (owner + member accepted) yang unik per organisasi.
+     *
+     * @return array<int, array{name: string, repoCount: int, members: array<int, array{id: string, name: string, email: string, avatarUrl: string|null}>}>
+     */
+    public function organizationsForUser(User $user): array
+    {
+        $organizationWorkspaces = Workspace::query()
+            ->with([
+                'owner:id,name,email,avatar_url',
+                'members' => fn ($query) => $query
+                    ->where('status', 'accepted')
+                    ->with('user:id,name,email,avatar_url'),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        return $organizationWorkspaces
+            ->groupBy(fn (Workspace $workspace): string => filled($workspace->gitea_repo_owner)
+                ? $workspace->gitea_repo_owner
+                : 'Tanpa organisasi')
+            ->map(function ($group, string $name): array {
+                $members = $group->flatMap(fn (Workspace $workspace) => collect([$workspace->owner])
+                    ->merge($workspace->members->pluck('user'))
+                    ->filter())
+                    ->unique('id')
+                    ->sortBy('name')
+                    ->values();
+
+                return [
+                    'name' => $name,
+                    'repoCount' => $group
+                        ->filter(fn (Workspace $workspace): bool => filled($workspace->gitea_repo_name))
+                        ->count(),
+                    'members' => $members
+                        ->map(fn (User $member): array => [
+                            'id' => $member->id,
+                            'name' => $member->name,
+                            'email' => $member->email,
+                            'avatarUrl' => $member->avatar_url,
+                        ])
+                        ->values()
+                        ->all(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
      * Lengkapi jumlah card terarsip per workspace (card arsip di board yang
      * masih aktif) sebagai atribut `archived_cards_count`.
      *

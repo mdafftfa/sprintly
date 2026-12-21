@@ -15,7 +15,7 @@ RUN install-php-extensions \
     pgsql \
     zip
 
-RUN printf 'memory_limit=256M\nupload_max_filesize=10M\npost_max_size=10M\nexpose_php=Off\n' \
+RUN printf 'memory_limit=256M\nupload_max_filesize=10M\npost_max_size=10M\nexpose_php=Off\nopcache.enable=1\nopcache.validate_timestamps=0\nopcache.memory_consumption=128\nopcache.max_accelerated_files=20000\nrealpath_cache_size=4096K\nrealpath_cache_ttl=600\n' \
     > /usr/local/etc/php/conf.d/zz-app.ini
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

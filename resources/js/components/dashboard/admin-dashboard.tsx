@@ -4,8 +4,10 @@ import * as React from "react";
 import { Link } from "@inertiajs/react";
 import {
   ArrowUpRight,
+  Building2,
   FolderKanban,
   GitBranch,
+  History,
   Layers,
   LayoutGrid,
   Users,
@@ -17,8 +19,10 @@ import { useAuth } from "@/contexts/auth-context";
 import { PageContainer, PageHeader } from "@/components/layout/page-container";
 import { EmptyState } from "@/components/layout/empty-state";
 import { SectionCard } from "@/components/layout/section-card";
+import { ActivityFeed } from "@/components/activity/activity-feed";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Spinner } from "@/components/ui/spinner";
+import type { ActivityLog } from "@/types";
 
 type WorkspaceRow = {
   id: string;
@@ -45,10 +49,18 @@ type MemberRow = {
   avatarUrl: string | null;
 };
 
+type OrganizationRow = {
+  name: string;
+  repoCount: number;
+  members: MemberRow[];
+};
+
 type AdminDashboardData = {
   workspaces: WorkspaceRow[];
   boards: BoardRow[];
   members: MemberRow[];
+  organizations: OrganizationRow[];
+  activities: ActivityLog[];
 };
 
 function initialsOf(name = "") {
@@ -112,6 +124,8 @@ export function AdminDashboard() {
     workspaces: [],
     boards: [],
     members: [],
+    organizations: [],
+    activities: [],
   });
 
   const [today] = React.useState(() =>
@@ -175,6 +189,8 @@ export function AdminDashboard() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
+          <OrganizationSection organizations={data.organizations} />
+
           <WorkspaceSection workspaces={data.workspaces} />
 
           <SectionCard
@@ -227,7 +243,7 @@ export function AdminDashboard() {
           </SectionCard>
         </div>
 
-        <aside className="min-w-0">
+        <aside className="min-w-0 space-y-6">
           <SectionCard title="Tim" icon={Users} count={data.members.length}>
             {data.members.length === 0 ? (
               <EmptyState
@@ -242,15 +258,24 @@ export function AdminDashboard() {
                     key={member.id}
                     className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
                   >
-                    <UserAvatar
-                      name={member.name}
-                      src={member.avatarUrl}
-                      size="md"
-                    />
+                    <Link
+                      href={`/profile/${member.id}`}
+                      className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                      title={`Lihat profil ${member.name}`}
+                    >
+                      <UserAvatar
+                        name={member.name}
+                        src={member.avatarUrl}
+                        size="md"
+                      />
+                    </Link>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-800">
+                      <Link
+                        href={`/profile/${member.id}`}
+                        className="block truncate text-sm font-medium text-slate-800 hover:text-brand-700 hover:underline"
+                      >
                         {member.name}
-                      </p>
+                      </Link>
                       <p className="truncate text-xs text-slate-500">
                         {member.email || "-"}
                       </p>
@@ -260,9 +285,93 @@ export function AdminDashboard() {
               </ul>
             )}
           </SectionCard>
+
+          <SectionCard
+            title="Aktivitas terbaru"
+            icon={History}
+            count={data.activities.length}
+          >
+            {data.activities.length === 0 ? (
+              <EmptyState
+                icon={History}
+                title="Belum ada aktivitas"
+                description="Aktivitas terbaru tim akan tampil di sini."
+              />
+            ) : (
+              <div className="p-4">
+                <ActivityFeed logs={data.activities} />
+              </div>
+            )}
+          </SectionCard>
         </aside>
       </div>
     </PageContainer>
+  );
+}
+
+function OrganizationSection({
+  organizations,
+}: {
+  organizations: OrganizationRow[];
+}) {
+  return (
+    <SectionCard
+      title="Organisasi"
+      description="Organisasi Gitea beserta jumlah repo dan anggota di workspace kamu."
+      icon={Building2}
+      count={organizations.length}
+    >
+      {organizations.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="Belum ada organisasi"
+          description="Organisasi muncul dari workspace yang terhubung ke repo Gitea."
+        />
+      ) : (
+        <div className="divide-y divide-border/70">
+          {organizations.map((organization) => (
+            <div key={organization.name} className="px-5 py-4">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+                    <Building2 size={15} aria-hidden="true" />
+                  </span>
+                  <span className="truncate font-medium text-slate-800">
+                    {organization.name}
+                  </span>
+                </div>
+                <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 font-mono text-[11px] font-medium text-slate-600 tabular-nums">
+                  {organization.repoCount} repo
+                </span>
+              </div>
+              {organization.members.length === 0 ? (
+                <p className="text-xs text-slate-400">Belum ada anggota</p>
+              ) : (
+                <ul className="flex flex-wrap gap-1.5">
+                  {organization.members.map((member) => (
+                    <li key={member.id}>
+                      <Link
+                        href={`/profile/${member.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white py-0.5 pr-2.5 pl-0.5 text-xs text-slate-600 transition-colors hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-700"
+                        title={`Lihat profil ${member.name}`}
+                      >
+                        <UserAvatar
+                          name={member.name}
+                          src={member.avatarUrl}
+                          size="sm"
+                          className="size-5"
+                        />
+                        {member.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </SectionCard>
   );
 }
 
@@ -339,9 +448,13 @@ function WorkspaceSection({ workspaces }: { workspaces: WorkspaceRow[] }) {
                           {initialsOf(workspace.name)}
                         </span>
                       )}
-                      <span className="min-w-0 truncate font-medium text-slate-800">
+                      <Link
+                        href={`/workspace/${workspace.id}/profile`}
+                        className="min-w-0 truncate font-medium text-slate-800 hover:text-brand-700 hover:underline"
+                        title={`Lihat profile workspace ${workspace.name}`}
+                      >
                         {workspace.name}
-                      </span>
+                      </Link>
                     </div>
                   </td>
                   <td className="px-3 py-3">

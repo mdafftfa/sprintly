@@ -102,6 +102,13 @@ return [
     'gitea' => [
         'base_url' => env('GITEA_BASE_URL', 'https://gitea.agsatu.net'),
         'webhook_secret' => env('GITEA_WEBHOOK_SECRET'),
+        // Batasi waktu tunggu ke Gitea agar request PHP tidak menggantung.
+        'connect_timeout_seconds' => (int) env('GITEA_CONNECT_TIMEOUT', 2),
+        'timeout_seconds' => (int) env('GITEA_TIMEOUT', 5),
+        // Cache ringan untuk mengurangi request berulang ke Gitea.
+        'profile_cache_seconds' => (int) env('GITEA_PROFILE_CACHE_TTL', 120),
+        'repo_cache_seconds' => (int) env('GITEA_REPO_CACHE_TTL', 120),
+        'failure_cache_seconds' => (int) env('GITEA_FAILURE_CACHE_TTL', 30),
         'oauth' => [
             'client_id' => env('GITEA_OAUTH_CLIENT_ID'),
             'client_secret' => env('GITEA_OAUTH_CLIENT_SECRET'),

@@ -42,6 +42,16 @@ Route::get('/card/{cardId}', fn (string $cardId) => Inertia::render('card', [
     'cardId' => $cardId,
 ]))->name('card');
 
+Route::get('/profile/{userId}', fn (string $userId) => Inertia::render('profile', [
+    'userId' => $userId,
+]))->name('profile');
+
+Route::get('/organizations', fn () => Inertia::render('organizations'))->name('organizations');
+
+Route::get('/workspace/{workspaceId}/profile', fn (string $workspaceId) => Inertia::render('workspace-profile', [
+    'workspaceId' => $workspaceId,
+]))->name('workspace.profile');
+
 Route::get('/wiki/{workspaceId}', fn (string $workspaceId) => Inertia::render('wiki', [
     'workspaceId' => $workspaceId,
 ]))->name('wiki');

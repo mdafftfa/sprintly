@@ -9,7 +9,6 @@ import {
   LogOut,
   ShieldCheck,
   Unlink,
-  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -22,6 +21,7 @@ import {
   superAdminGiteaStatus,
 } from "@/actions/App/Http/Controllers/Api/DashboardController";
 import api, { apiErrorMessage, getApiRouteUrl } from "@/lib/api";
+import { ProfileSettingsSection } from "@/components/settings/profile-settings";
 import { SuperAdminGiteaOrganizations } from "@/components/settings/superadmin-gitea-organizations";
 import { SuperAdminMailSetting } from "@/components/settings/superadmin-mail-setting";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -30,7 +30,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { UserAvatar } from "@/components/ui/avatar";
 import {
   PageContainer,
   PageHeader,
@@ -184,57 +183,26 @@ export default function SettingsPage() {
           </>
         )}
 
-        <SectionCard
-          title="Profil"
-          description="Foto profil mengikuti akun Gitea."
-          icon={UserRound}
-        >
-          <div className="space-y-5 p-5">
-            <div className="flex items-center gap-4">
-              <UserAvatar name={user?.name} src={user?.avatarUrl} size="xl" />
-              <p className="text-sm leading-5 text-slate-500">
-                Foto profil dikelola dari akun Gitea dan tidak dapat diubah di
-                Sprintly.
+        <ProfileSettingsSection />
+
+        <SectionCard title="Sesi" icon={LogOut}>
+          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-800">
+                Keluar dari akun
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Akhiri sesi Sprintly di perangkat ini.
               </p>
             </div>
-
-            <dl className="divide-y divide-border/70 border-y border-border/70">
-              <div className="flex items-baseline justify-between gap-4 py-3">
-                <dt className="text-xs text-slate-500">Nama</dt>
-                <dd className="truncate text-sm font-medium text-slate-800">
-                  {user?.name || "—"}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-3">
-                <dt className="text-xs text-slate-500">Email</dt>
-                <dd className="truncate text-sm font-medium text-slate-800">
-                  {user?.email || "—"}
-                </dd>
-              </div>
-            </dl>
-
-            <p className="text-xs leading-5 text-slate-400">
-              Nama dan email dikelola lewat akun Gitea, bukan dari halaman ini.
-            </p>
-
-            <div className="flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-800">
-                  Keluar dari akun
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Akhiri sesi Sprintly di perangkat ini.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleLogout}
-                className="shrink-0"
-              >
-                <LogOut size={15} /> Keluar
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleLogout}
+              className="shrink-0"
+            >
+              <LogOut size={15} /> Keluar
+            </Button>
           </div>
         </SectionCard>
       </div>

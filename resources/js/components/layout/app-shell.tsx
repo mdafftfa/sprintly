@@ -4,6 +4,7 @@ import * as React from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
   BellRing,
+  Building2,
   FolderKanban,
   LayoutDashboard,
   Menu,
@@ -80,6 +81,11 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             icon: <FolderKanban size={18} strokeWidth={1.9} />,
           },
           {
+            label: "Organisasi",
+            href: "/organizations",
+            icon: <Building2 size={18} strokeWidth={1.9} />,
+          },
+          {
             label: "Pengguna",
             href: "/superadmin/users",
             icon: <Users size={18} strokeWidth={1.9} />,
@@ -102,6 +108,11 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               href: "/member/workspace",
               icon: <FolderKanban size={18} strokeWidth={1.9} />,
             },
+            {
+              label: "Organisasi",
+              href: "/organizations",
+              icon: <Building2 size={18} strokeWidth={1.9} />,
+            },
           ]
         : [
             {
@@ -113,6 +124,11 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               label: "Workspace",
               href: getWorkspacePath(user?.role?.name),
               icon: <FolderKanban size={18} strokeWidth={1.9} />,
+            },
+            {
+              label: "Organisasi",
+              href: "/organizations",
+              icon: <Building2 size={18} strokeWidth={1.9} />,
             },
             {
               label: "Audit",

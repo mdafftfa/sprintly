@@ -42,6 +42,7 @@ class CardResource extends JsonResource
             'labels' => CardLabelResource::collection($this->whenLoaded('labels')),
             'assignees' => CardAssigneeResource::collection($this->whenLoaded('assignees')),
             'comments' => CommentResource::collection($this->whenLoaded('comments')),
+            'attachments' => CardAttachmentResource::collection($this->whenLoaded('attachments')),
             'giteaLinks' => GiteaLinkResource::collection($this->whenLoaded('giteaLinks')),
             'checklistItems' => ChecklistItemResource::collection($this->whenLoaded('checklistItems')),
             '_count' => $this->when(

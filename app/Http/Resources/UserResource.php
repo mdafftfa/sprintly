@@ -25,6 +25,12 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'avatarUrl' => $this->avatar_url,
             'giteaUsername' => $this->gitea_username,
+            'bio' => $this->bio,
+            'location' => $this->location,
+            'website' => $this->website,
+            'followers' => (int) $this->followers_count,
+            'following' => (int) $this->following_count,
+            'joinedAt' => $this->gitea_joined_at?->toJSON() ?? $this->created_at?->toJSON(),
             'role' => $this->whenLoaded('role', fn (): ?array => $this->role === null ? null : [
                 'name' => $this->role->name,
                 'label' => $this->role->label,

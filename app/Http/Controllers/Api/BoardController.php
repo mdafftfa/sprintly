@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Board\CreateBoardRequest;
 use App\Http\Requests\Board\UpdateBoardRequest;
 use App\Http\Resources\BoardResource;
+use App\Models\User;
 use App\Services\BoardService;
 use App\Services\ImpactService;
+use App\Services\PermissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,6 +19,7 @@ class BoardController extends Controller
     public function __construct(
         private readonly BoardService $boards,
         private readonly ImpactService $impact,
+        private readonly PermissionService $permissions,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -42,8 +45,13 @@ class BoardController extends Controller
 
     public function show(Request $request, string $id): JsonResponse
     {
+        $user = $request->user();
+        $board = $this->boards->getById($user, $id);
+
         return response()->json([
-            'board' => new BoardResource($this->boards->getById($request->user(), $id)),
+            'board' => new BoardResource($board),
+            'canManageLabels' => $user instanceof User
+                && $this->permissions->isAdmin($user, $board->workspace_id),
         ]);
     }
 

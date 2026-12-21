@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ActivityLogResource;
+use App\Models\ActivityLog;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\GiteaSetting;
@@ -13,6 +15,7 @@ use App\Models\WorkspaceMember;
 use App\Services\GiteaService;
 use App\Services\WorkspaceService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -218,6 +221,8 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
+        $workspaceIds = Workspace::query()->pluck('id')->all();
+
         return response()->json([
             'stats' => [
                 'total' => (clone $myCards)->count(),
@@ -247,6 +252,9 @@ class DashboardController extends Controller
                     'name' => $card->status->board->workspace->name,
                 ],
             ])->values(),
+            'activities' => ActivityLogResource::collection(
+                $this->recentActivities($workspaceIds, 10),
+            ),
         ]);
     }
 
@@ -262,6 +270,8 @@ class DashboardController extends Controller
 
         $workspaces = $this->workspaces->listForUser($user);
         $workspaceIds = $workspaces->pluck('id')->all();
+
+        $organizations = $this->workspaces->organizationsForUser($user);
 
         return response()->json([
             'workspaces' => $workspaces
@@ -307,7 +317,34 @@ class DashboardController extends Controller
                     'email' => $member->email,
                     'avatarUrl' => $member->avatar_url,
                 ]),
+            'organizations' => $organizations,
+            'activities' => ActivityLogResource::collection(
+                $this->recentActivities($workspaceIds, 20),
+            ),
         ]);
+    }
+
+    /**
+     * @param  array<int, string>  $workspaceIds
+     * @return Collection<int, ActivityLog>
+     */
+    private function recentActivities(array $workspaceIds, int $limit): Collection
+    {
+        return ActivityLog::query()
+            ->whereNotNull('card_id')
+            ->whereHas('card.status.board', fn (Builder $query): Builder => $query
+                ->whereIn('workspace_id', $workspaceIds))
+            ->with([
+                'user:id,name,avatar_url',
+                'card:id,title,status_id',
+                'card.status:id,title,board_id',
+                'card.status.board:id,title,workspace_id',
+                'card.status.board.workspace:id,name',
+            ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
     }
 
     private function authorizeSuperAdmin(Request $request): User

@@ -7,11 +7,13 @@ import {
   CircleCheck,
   ClipboardList,
   FolderKanban,
+  History,
   ListTodo,
   TriangleAlert,
 } from "lucide-react";
 import { Link } from "@inertiajs/react";
 
+import { ActivityFeed } from "@/components/activity/activity-feed";
 import { PageContainer, PageHeader } from "@/components/layout/page-container";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Metric, MetricGrid } from "@/components/layout/metric";
@@ -21,7 +23,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { apiErrorMessage, getApiRouteUrl } from "@/lib/api";
 import api from "@/lib/api";
 import { member as memberDashboardRoute } from "@/routes/dashboard";
-import type { Priority } from "@/types";
+import type { ActivityLog, Priority } from "@/types";
 
 type MemberDashboardResponse = {
   stats: {
@@ -39,6 +41,7 @@ type MemberDashboardResponse = {
     board: { id: string; title: string };
     workspace: { id: string; name: string };
   }>;
+  activities: ActivityLog[];
 };
 
 type MemberWorkspace = {
@@ -215,7 +218,7 @@ export function MemberDashboard() {
                   return (
                     <Link
                       key={workspace.id}
-                      href="/member/workspace"
+                      href={`/workspace/${workspace.id}/profile`}
                       className="group flex items-center gap-3 rounded-xl border border-border bg-white px-4 py-3.5 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
                     >
                       {workspace.giteaRepoAvatarUrl ? (
@@ -314,6 +317,26 @@ export function MemberDashboard() {
                 icon={CircleCheck}
                 title="Semua tugas sudah tertangani"
                 description="Tugas baru yang ditugaskan kepadamu atau kamu buat sendiri akan muncul di sini."
+              />
+            )}
+          </SectionCard>
+
+          <SectionCard
+            title="Aktivitas terbaru"
+            description="Aktivitas terbaru di workspace dan card."
+            icon={History}
+            count={dashboard.activities.length}
+            className="mt-6"
+          >
+            {dashboard.activities.length > 0 ? (
+              <div className="p-4 sm:p-5">
+                <ActivityFeed logs={dashboard.activities} />
+              </div>
+            ) : (
+              <EmptyState
+                icon={History}
+                title="Belum ada aktivitas"
+                description="Aktivitas terbaru akan tampil di sini."
               />
             )}
           </SectionCard>

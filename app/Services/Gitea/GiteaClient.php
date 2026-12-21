@@ -28,6 +28,38 @@ class GiteaClient
     }
 
     /**
+     * Profil publik pengguna Gitea.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getUser(string $username): ?array
+    {
+        return $this->request('GET', '/users/'.rawurlencode($username));
+    }
+
+    /**
+     * Update profil akun Gitea milik token yang dipakai.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    public function updateUserSettings(array $data): ?array
+    {
+        return $this->request('PATCH', '/user/settings', $data);
+    }
+
+    /**
+     * Update data pengguna lewat API admin Gitea (mis. email).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null
+     */
+    public function adminUpdateUser(string $username, array $data): ?array
+    {
+        return $this->request('PATCH', '/admin/users/'.rawurlencode($username), $data);
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function getRepo(string $owner, string $repo): ?array
@@ -251,6 +283,8 @@ class GiteaClient
     private function request(string $method, string $path, array $payload = [], array $query = []): ?array
     {
         $pending = Http::withToken($this->token)
+            ->connectTimeout((int) config('taskmanager.gitea.connect_timeout_seconds', 2))
+            ->timeout((int) config('taskmanager.gitea.timeout_seconds', 5))
             ->acceptJson()
             ->withHeaders(['Content-Type' => 'application/json']);
 

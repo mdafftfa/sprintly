@@ -55,6 +55,7 @@ export function BoardScreen({ boardId }: { boardId: string }) {
   const [dueFilter, setDueFilter] = React.useState<DueFilter>("");
 
   // --- Tools ---
+  const [canManageLabels, setCanManageLabels] = React.useState(false);
   const [showLabelManager, setShowLabelManager] = React.useState(false);
   const [showCommitHistory, setShowCommitHistory] = React.useState(false);
   const [showAddCard, setShowAddCard] = React.useState(false);
@@ -68,8 +69,12 @@ export function BoardScreen({ boardId }: { boardId: string }) {
 
   const fetchBoard = React.useCallback(async () => {
     try {
-      const { data } = await api.get<{ board: Board }>(`/boards/${boardId}`);
+      const { data } = await api.get<{
+        board: Board;
+        canManageLabels?: boolean;
+      }>(`/boards/${boardId}`);
       setBoard(data.board);
+      setCanManageLabels(Boolean(data.canManageLabels));
       // Label yang sedang difilter bisa saja sudah dihapus lewat modal Kelola
       // label — reset supaya board tidak tampil kosong.
       setLabelFilter((prev) =>
@@ -393,17 +398,19 @@ export function BoardScreen({ boardId }: { boardId: string }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 xl:ml-auto xl:flex-wrap">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowLabelManager(true)}
-              title="Kelola label board"
-              aria-label="Kelola label board"
-              className="size-9 text-slate-500 hover:text-slate-900"
-            >
-              <Tag size={16} />
-            </Button>
+            {canManageLabels && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowLabelManager(true)}
+                title="Kelola label board"
+                aria-label="Kelola label board"
+                className="size-9 text-slate-500 hover:text-slate-900"
+              >
+                <Tag size={16} />
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -478,13 +485,15 @@ export function BoardScreen({ boardId }: { boardId: string }) {
         onCardAdded={handleCardAdded}
       />
 
-      <LabelManagerModal
-        open={showLabelManager}
-        onClose={() => setShowLabelManager(false)}
-        boardId={board.id}
-        labels={board.labels || []}
-        onChanged={fetchBoard}
-      />
+      {canManageLabels && (
+        <LabelManagerModal
+          open={showLabelManager}
+          onClose={() => setShowLabelManager(false)}
+          boardId={board.id}
+          labels={board.labels || []}
+          onChanged={fetchBoard}
+        />
+      )}
     </div>
   );
 }

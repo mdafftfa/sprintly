@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $creator_role
  * @property-read Collection<int, ActivityLog> $activities
  * @property-read int|null $activities_count
+ * @property-read Collection<int, CardAttachment> $attachments
+ * @property-read int|null $attachments_count
  * @property-read Collection<int, CardAssignee> $assignees
  * @property-read int|null $assignees_count
  * @property-read Collection<int, ChecklistItem> $checklistItems
@@ -138,6 +140,14 @@ class Card extends Model
     public function reviewState(): HasOne
     {
         return $this->hasOne(CardReviewState::class);
+    }
+
+    /**
+     * @return HasMany<CardAttachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(CardAttachment::class);
     }
 
     /**

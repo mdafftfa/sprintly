@@ -29,6 +29,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ActivityTimeline } from "@/components/card/activity-timeline";
+import { CardAttachments } from "@/components/card/card-attachments";
 import { ChecklistPanel } from "@/components/card/checklist-panel";
 import { CommentList } from "@/components/card/comment-list";
 import { ApprovalPanel } from "@/components/card/approval-panel";
@@ -492,8 +493,15 @@ export function CardModal({
             </TabsList>
 
             <TabsContent value="comments">
+              <CardAttachments
+                cardId={card.id}
+                attachments={detail.attachments ?? []}
+                canManage={canManage}
+                onReload={reloadDetail}
+              />
               <CommentList
                 cardId={card.id}
+                boardId={board?.id ?? detail.status?.boardId}
                 comments={detail.comments}
                 assignees={(detail.assignees ?? [])
                   .map((assignee) => assignee.user)

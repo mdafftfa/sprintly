@@ -66,6 +66,20 @@ test.describe("Akses halaman per peran", () => {
       }),
     ).toHaveCount(0);
 
+    await page
+      .getByRole("link", { name: "Sprint 1 - Task Manager App" })
+      .click();
+    await expect(page).toHaveURL(/\/board\//);
+    await expect(
+      page.getByRole("heading", {
+        name: "Sprint 1 - Task Manager App",
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Kelola label board" }),
+    ).toHaveCount(0);
+
     await page.goto("/admin/workspace");
     await expect(page).toHaveURL(/\/member\/dashboard$/);
   });
@@ -88,6 +102,20 @@ test.describe("Akses halaman per peran", () => {
       page.getByRole("button", {
         name: "Arsipkan board Sprint 1 - Task Manager App",
       }),
+    ).toHaveCount(1);
+
+    await page
+      .getByRole("link", { name: "Sprint 1 - Task Manager App" })
+      .click();
+    await expect(page).toHaveURL(/\/board\//);
+    await expect(
+      page.getByRole("heading", {
+        name: "Sprint 1 - Task Manager App",
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Kelola label board" }),
     ).toHaveCount(1);
   });
 });

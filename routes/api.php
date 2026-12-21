@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BoardController;
 use App\Http\Controllers\Api\CardApprovalController;
+use App\Http\Controllers\Api\CardAttachmentController;
 use App\Http\Controllers\Api\CardController;
 use App\Http\Controllers\Api\CardReviewController;
 use App\Http\Controllers\Api\CommentController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\DocController;
 use App\Http\Controllers\Api\GiteaController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LabelController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SuperAdminMailController;
 use App\Http\Controllers\Api\SuperAdminUserController;
 use App\Http\Controllers\Api\TimeTrackingController;
@@ -23,6 +25,12 @@ Route::get('/health', [HealthController::class, 'show']);
 Route::get('/gitea/callback', [AuthController::class, 'giteaCallback'])->name('gitea.callback');
 
 Route::get('/audit-log', [AuditLogController::class, 'index'])->middleware('jwt');
+
+Route::middleware('jwt')->group(function (): void {
+    Route::get('/users/{id}/profile', [ProfileController::class, 'show']);
+    Route::patch('/profile', [ProfileController::class, 'update']);
+    Route::get('/organizations', [WorkspaceController::class, 'organizations']);
+});
 
 Route::prefix('auth')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register'])
@@ -86,6 +94,7 @@ Route::prefix('workspaces')->middleware('jwt')->group(function (): void {
     Route::post('/notifications/{notificationId}/read', [WorkspaceController::class, 'readNotification']);
 
     Route::get('/{id}', [WorkspaceController::class, 'show']);
+    Route::get('/{id}/profile', [WorkspaceController::class, 'profile']);
 
     Route::get('/{id}/members', [WorkspaceController::class, 'members']);
 
@@ -128,6 +137,11 @@ Route::prefix('cards')->middleware('jwt')->group(function (): void {
     Route::delete('/{id}/checklist/{itemId}', [CardController::class, 'removeChecklistItem']);
     Route::post('/{id}/checklist/{itemId}/refs', [CardController::class, 'linkChecklistRef']);
     Route::delete('/{id}/checklist/{itemId}/refs/{refId}', [CardController::class, 'unlinkChecklistRef']);
+
+    Route::get('/{id}/attachments', [CardAttachmentController::class, 'index']);
+    Route::post('/{id}/attachments', [CardAttachmentController::class, 'store']);
+    Route::get('/{id}/attachments/{attachmentId}/download', [CardAttachmentController::class, 'download']);
+    Route::delete('/{id}/attachments/{attachmentId}', [CardAttachmentController::class, 'destroy']);
 });
 
 Route::prefix('labels')->middleware('jwt')->group(function (): void {

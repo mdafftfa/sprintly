@@ -67,6 +67,11 @@ class PermissionService
         return $role;
     }
 
+    public function isAdmin(User $user, string $workspaceId): bool
+    {
+        return in_array($this->role($user, $workspaceId), ['owner', 'admin'], true);
+    }
+
     public function workspaceIdFromBoard(string $boardId): string
     {
         $board = Board::query()->select('id', 'workspace_id')->find($boardId);

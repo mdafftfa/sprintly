@@ -9,6 +9,12 @@ export interface User {
     email: string;
     avatarUrl?: string | null;
     giteaUsername?: string | null;
+    bio?: string | null;
+    location?: string | null;
+    website?: string | null;
+    followers?: number;
+    following?: number;
+    joinedAt?: string | null;
     role?: {
         name: string;
         label: string;
@@ -104,6 +110,17 @@ export interface Comment {
     user?: User;
 }
 
+export interface CardAttachment {
+    id: string;
+    cardId: string;
+    userId: string;
+    fileName: string;
+    mimeType?: string | null;
+    fileSize: number;
+    createdAt: string;
+    user?: User;
+}
+
 export interface GiteaLink {
     id: string;
     cardId: string;
@@ -123,12 +140,22 @@ export interface ActivityMetadata {
     [key: string]: unknown;
 }
 
+export interface ActivityCard {
+    id: string;
+    title: string;
+    boardId: string;
+    boardTitle: string;
+    workspaceId: string;
+    workspaceName: string;
+}
+
 export interface ActivityLog {
     id: string;
     action: string;
     metadata?: ActivityMetadata | null;
     createdAt: string;
     user?: User | null;
+    card?: ActivityCard | null;
 }
 
 export interface Card {
@@ -149,6 +176,7 @@ export interface Card {
     labels?: CardLabel[];
     assignees?: CardAssignee[];
     comments?: Comment[];
+    attachments?: CardAttachment[];
     checklistItems?: ChecklistItem[];
     giteaLinks?: GiteaLink[];
     _count?: {

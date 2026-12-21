@@ -89,6 +89,14 @@ use Illuminate\Support\Carbon;
     'gitea_oauth_access_token',
     'gitea_oauth_refresh_token',
     'gitea_oauth_expires_at',
+    'bio',
+    'location',
+    'website',
+    'followers_count',
+    'following_count',
+    'gitea_joined_at',
+    'gitea_html_url',
+    'gitea_profile_synced_at',
     'password_reset_token',
     'password_reset_expires',
 ])]
@@ -117,6 +125,10 @@ class User extends Authenticatable
             'gitea_oauth_access_token' => 'encrypted',
             'gitea_oauth_refresh_token' => 'encrypted',
             'gitea_oauth_expires_at' => 'datetime',
+            'gitea_joined_at' => 'datetime',
+            'gitea_profile_synced_at' => 'datetime',
+            'followers_count' => 'integer',
+            'following_count' => 'integer',
             'is_active' => 'boolean',
         ];
     }

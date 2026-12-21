@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Link } from "@inertiajs/react";
 import { ShieldCheck, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 
@@ -152,14 +153,20 @@ export function ApprovalPanel({
                     key={voter.userId}
                     className="flex items-center gap-2 rounded-lg border border-border bg-white px-2.5 py-1.5"
                   >
-                    <UserAvatar
-                      name={voter.name}
-                      src={voter.avatarUrl}
-                      size="sm"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-xs text-slate-700">
-                      {voter.name ?? "Tanpa nama"}
-                    </span>
+                    <Link
+                      href={`/profile/${voter.userId}`}
+                      className="flex min-w-0 flex-1 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                      title={`Lihat profil ${voter.name ?? "pengguna"}`}
+                    >
+                      <UserAvatar
+                        name={voter.name}
+                        src={voter.avatarUrl}
+                        size="sm"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-700 hover:text-brand-700 hover:underline">
+                        {voter.name ?? "Tanpa nama"}
+                      </span>
+                    </Link>
                     {voter.note ? (
                       <span
                         className="hidden max-w-40 truncate text-[11px] text-slate-400 sm:inline"
