@@ -553,7 +553,7 @@ const agenda = [
   ["Latar Belakang & Tujuan", "Masalah tim, rumusan masalah, dan tujuan Kerja Praktik."],
   ["Rancangan Sistem", "Arsitektur, sinkronisasi Gitea, gate review, peran, basis data, dan API."],
   ["Hasil Implementasi", "Board Kanban, halaman detail card, dan tugas otomatis."],
-  ["Pengujian", "202 tes otomatis (159 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
+  ["Pengujian", "217 tes otomatis (174 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
   ["Kesimpulan & Saran", "Capaian, keterbatasan, dan langkah pengembangan berikutnya."],
 ];
 agenda.forEach(([title, desc], i) => {
@@ -711,7 +711,7 @@ caption(s7, "Gambar 3.1 Arsitektur Sistem Sprintly", { x: 0.42, y: 6.72, w: 4.1 
 const layers = [
   ["Peramban", "React 19 · TypeScript · Inertia v3", "Tailwind CSS v4 · Radix UI · Vite. Halaman portal per peran, board Kanban, detail card, dan wiki."],
   ["Aplikasi Sprintly", "Laravel 13.46 · PHP 8.5", "Middleware JWT, rate limit, dan role. Controller → Service → Resource; tulis multi-tabel lewat transaksi."],
-  ["Layanan data & surel", "PostgreSQL 24 tabel · SMTP Gmail", "Workspace, board, card, review, dokumentasi, audit. SMTP TLS 587 untuk verifikasi, reset, dan pengingat."],
+  ["Layanan data & surel", "PostgreSQL 25 tabel · SMTP Gmail", "Workspace, board, card, review, dokumentasi, audit. SMTP TLS 587 untuk verifikasi, reset, dan pengingat."],
   ["Integrasi Gitea & otomatis", "REST API · OAuth 2.0 · Webhook HMAC", "Gate review on-demand saat card dibuka; pengingat & prune terjadwal; monitoring Pulse; tetap aman saat Gitea gagal."],
 ];
 layers.forEach(([title, tech, desc], i) => {
@@ -731,7 +731,7 @@ layers.forEach(([title, tech, desc], i) => {
 });
 notes(
   s7,
-  "Sistem terdiri atas peramban React/Inertia, aplikasi Laravel dengan middleware JWT, rate limit, dan role, serta lapisan service domain yang melakukan operasi tulis multi-tabel secara transaksional. Data tersimpan di PostgreSQL (24 tabel domain) dan surel memakai SMTP Gmail TLS 587. Gitea terhubung lewat REST API, OAuth 2.0, dan webhook HMAC SHA-256. Gate review ditarik saat detail card Review / Testing dibuka (cooldown 60 detik), sementara scheduler hanya menjalankan pengingat tenggat pukul 01.00 dan prune arsip pada hari terakhir bulan. Laravel Pulse memantau request, slow query, exception, cache, queue, dan metrik server. Aplikasi tetap dapat dipakai ketika Gitea tidak tersedia dan kegagalan sinkronisasi tidak menghapus data."
+  "Sistem terdiri atas peramban React/Inertia, aplikasi Laravel dengan middleware JWT, rate limit, dan role, serta lapisan service domain yang melakukan operasi tulis multi-tabel secara transaksional. Data tersimpan di PostgreSQL (25 tabel domain) dan surel memakai SMTP Gmail TLS 587. Gitea terhubung lewat REST API, OAuth 2.0, dan webhook HMAC SHA-256. Gate review ditarik saat detail card Review / Testing dibuka (cooldown 60 detik), sementara scheduler hanya menjalankan pengingat tenggat pukul 01.00 dan prune arsip pada hari terakhir bulan. Laravel Pulse memantau request, slow query, exception, cache, queue, dan metrik server. Aplikasi tetap dapat dipakai ketika Gitea tidak tersedia dan kegagalan sinkronisasi tidak menghapus data."
 );
 
 // 8 — Tumpukan teknologi
@@ -745,7 +745,7 @@ const stack = [
   ["PostgreSQL", "Basis data", "Produksi; SQLite dalam memori untuk tes."],
   ["Gitea REST API", "Integrasi", "Repo, issue, commit, CI, wiki; OAuth 2.0."],
   ["Webhook HMAC", "Keamanan", "SHA-256 verifikasi webhook; SMTP Gmail untuk verifikasi surel."],
-  ["Pest + Vitest", "Pengujian", "159 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
+  ["Pest + Vitest", "Pengujian", "174 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
 ];
 stack.forEach(([name, label, desc], i) => {
   const col = i % 4;
@@ -919,7 +919,7 @@ notes(
 
 // 12 — Basis data & API
 const s12 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Rancangan Sistem" });
-heading(s12, "24 tabel domain dan 100 endpoint API");
+heading(s12, "25 tabel domain dan 108 endpoint API");
 s12.addImage({
   path: path.join(FIG, "03-relasi-data.png"),
   x: 0.55,
@@ -932,9 +932,9 @@ s12.addImage({
 });
 caption(s12, "Gambar 3.5 Relasi Data Utama Sistem Sprintly", { x: 0.42, y: 6.72, w: 4.1 });
 const stats = [
-  ["24", "tabel domain", "users → workspaces → boards → statuses → cards → review."],
-  ["100", "endpoint /api", "Auth, workspace, board, card, review, Gitea, dan audit."],
-  ["16", "halaman aplikasi", "Auth, portal per peran, board, card, wiki, arsip, audit, dan pengaturan."],
+  ["25", "tabel domain", "users → workspaces → boards → statuses → cards → review."],
+  ["108", "endpoint /api", "Auth, workspace, board, card, review, Gitea, dan audit."],
+  ["20", "halaman aplikasi", "Auth, portal per peran, board, card, profil, organisasi, wiki, arsip, audit, dan pengaturan."],
 ];
 stats.forEach(([num, label, desc], i) => {
   const y = 1.6 + i * 1.65;
@@ -945,14 +945,14 @@ stats.forEach(([num, label, desc], i) => {
 });
 notes(
   s12,
-  "Data disimpan pada 24 tabel domain dengan relasi utama dari peran pengguna sampai aktivitas card; relasi card, checklist, time entry, dan activity_log serta review dan integrasi Gitea dirinci pada diagram ERD lanjutan di laporan. Aplikasi menyediakan 100 rute API yang dikelompokkan menurut modul, serta 16 halaman antarmuka (auth, portal per peran, board, card, wiki, arsip, audit, dan pengaturan)."
+  "Data disimpan pada 25 tabel domain dengan relasi utama dari peran pengguna sampai aktivitas card; relasi card, checklist, time entry, dan activity_log serta review dan integrasi Gitea dirinci pada diagram ERD lanjutan di laporan. Aplikasi menyediakan 108 rute API yang dikelompokkan menurut modul, serta 20 halaman antarmuka (auth, portal per peran, board, card, profil, organisasi, wiki, arsip, audit, dan pengaturan)."
 );
 
 // 13 — Section 03
 pres.addSection({ title: "Hasil & Pengujian" });
 const s13 = pres.addSlide({ masterName: "SECTION", sectionTitle: "Hasil & Pengujian" });
 heading(s13, "03 · Hasil & Pengujian");
-s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 202 tes otomatis.", { placeholder: "body" });
+s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 217 tes otomatis.", { placeholder: "body" });
 notes(s13, "Bagian ketiga menampilkan hasil implementasi dan bukti pengujian.");
 
 // 14 — Implementasi antarmuka
@@ -1011,11 +1011,11 @@ notes(
 
 // 15 — Hasil pengujian
 const s15 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s15, "202 tes otomatis lulus tanpa kegagalan");
+heading(s15, "217 tes otomatis lulus tanpa kegagalan");
 const testStats = [
-  ["202", "Tes total"],
-  ["1045", "Assertion Pest"],
-  ["43", "Berkas tes"],
+  ["217", "Tes total"],
+  ["1166", "Assertion Pest"],
+  ["47", "Berkas tes"],
   ["0", "Gagal"],
 ];
 testStats.forEach(([num, label], i) => {
@@ -1030,7 +1030,7 @@ const testData = [
   {
     name: "Jumlah tes",
     labels: ["Pest (backend & API)", "Vitest (komponen frontend)", "Playwright (E2E)"],
-    values: [159, 22, 21],
+    values: [174, 22, 21],
   },
 ];
 s15.addChart(
@@ -1045,7 +1045,7 @@ s15.addChart(
     barGapWidthPct: 60,
     chartColors: [C.blue],
     showTitle: true,
-    title: "Distribusi 202 tes per lapisan",
+    title: "Distribusi 217 tes per lapisan",
     titleFontFace: BODY,
     titleFontSize: 12,
     titleColor: C.ink,
@@ -1082,7 +1082,7 @@ bodyText(s15, "Pest · Vitest · Playwright · PHPStan bersih · Pint terformat 
 });
 notes(
   s15,
-  "Sebanyak 202 tes otomatis dinyatakan lulus tanpa kegagalan: 159 tes Pest (1045 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
+  "Sebanyak 217 tes otomatis dinyatakan lulus tanpa kegagalan: 174 tes Pest (1166 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
 );
 
 // 16 — Penjadwalan & kualitas
@@ -1134,7 +1134,7 @@ const conclusions = [
   "Sprintly menghubungkan Kanban dengan Gitea: repositori menjadi workspace, issue menjadi card, dan CI/review menjadi syarat Done.",
   "Sinkronisasi idempoten dan tetap aman ketika API Gitea gagal; gate review berlapis: CI, reviewer, assignee, dan override beralasan.",
   "Tiga peran global dengan workspace terbuka; aksi merusak dibatasi oleh PermissionService.",
-  "202 tes (159 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
+  "217 tes (174 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
 ];
 conclusions.forEach((text, i) => {
   const y = 1.62 + i * 1.27;
@@ -1159,7 +1159,7 @@ conclusions.forEach((text, i) => {
 });
 notes(
   s17,
-  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 202 tes otomatis (159 Pest, 22 Vitest, 21 E2E) yang lulus."
+  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 217 tes otomatis (174 Pest, 22 Vitest, 21 E2E) yang lulus."
 );
 
 // 18 — Saran

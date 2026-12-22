@@ -149,6 +149,40 @@ it('syncs profile fields live from Gitea for a linked account', function () {
     ));
 });
 
+it('keeps the local login email when syncing the Gitea profile', function () {
+    config(['taskmanager.gitea.base_url' => 'https://gitea.test']);
+
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://gitea.test/api/v1/users/daffa' => Http::response([
+            'login' => 'daffa',
+            'full_name' => 'Daffa Gitea',
+            'email' => '94184+daffa@noreply.gitea.com',
+        ]),
+    ]);
+
+    $setting = new GiteaSetting;
+    $setting->id = 1;
+    $setting->gitea_oauth_id = 'superadmin-gitea-id';
+    $setting->gitea_username = 'superadmin';
+    $setting->gitea_oauth_access_token = 'superadmin-token';
+    $setting->gitea_oauth_expires_at = now()->addHour();
+    $setting->save();
+
+    $member = User::factory()->create([
+        'email' => 'member@agsatu.net',
+        'gitea_username' => 'daffa',
+    ]);
+    $viewer = User::factory()->create();
+
+    $this->withToken(Jwt::sign($viewer))
+        ->getJson("/api/users/{$member->id}/profile")
+        ->assertOk()
+        ->assertJsonPath('profile.email', '94184+daffa@noreply.gitea.com');
+
+    expect($member->refresh()->email)->toBe('member@agsatu.net');
+});
+
 it('caches gitea profile responses for repeated views', function () {
     config(['taskmanager.gitea.base_url' => 'https://gitea.test']);
 

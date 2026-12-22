@@ -206,16 +206,8 @@ class GiteaService
             $patch['avatar_url'] = (string) $profile['avatarUrl'];
         }
 
-        $email = $profile['email'] ?? null;
-
-        if (
-            is_string($email)
-            && $email !== ''
-            && ! User::query()->where('email', $email)->whereKeyNot($user->id)->exists()
-        ) {
-            $patch['email'] = $email;
-        }
-
+        // Email lokal adalah identitas login dan hanya diubah lewat form profil,
+        // bukan dari profil Gitea (yang bisa berisi alamat noreply).
         $user->forceFill($patch)->save();
     }
 
