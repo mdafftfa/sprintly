@@ -121,6 +121,17 @@ class GiteaClient
     /**
      * @return array<int, array<string, mixed>>|null
      */
+    public function listOrganizationMembers(string $organization, int $page = 1, int $limit = 50): ?array
+    {
+        return $this->listRequest('GET', "/orgs/{$organization}/members", query: [
+            'page' => $page,
+            'limit' => $limit,
+        ]);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>|null
+     */
     public function listBranches(string $owner, string $repo): ?array
     {
         return $this->listRequest('GET', "/repos/{$owner}/{$repo}/branches");

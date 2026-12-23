@@ -37,7 +37,7 @@ class CardAttachmentController extends Controller
 
     public function store(Request $request, string $cardId): JsonResponse
     {
-        $this->requireCardMembership($request->user(), $cardId);
+        $this->requireCardMembership($request->user(), $cardId, true);
 
         if (CardAttachment::query()->where('card_id', $cardId)->count() >= 10) {
             throw new ApiException(422, 'Maksimal 10 dokumen per card');
@@ -107,7 +107,7 @@ class CardAttachmentController extends Controller
     public function destroy(Request $request, string $cardId, string $attachmentId): Response
     {
         $user = $request->user();
-        $workspaceId = $this->requireCardMembership($user, $cardId);
+        $workspaceId = $this->requireCardMembership($user, $cardId, true);
         $attachment = $this->findAttachment($cardId, $attachmentId);
 
         if ($attachment->user_id !== $user->id) {
@@ -135,10 +135,15 @@ class CardAttachmentController extends Controller
         return response()->noContent();
     }
 
-    private function requireCardMembership(User $user, string $cardId): string
+    private function requireCardMembership(User $user, string $cardId, bool $contributor = false): string
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+
+        if ($contributor) {
+            $this->permissions->requireContributor($user, $workspaceId);
+        } else {
+            $this->permissions->requireMembership($user, $workspaceId);
+        }
 
         return $workspaceId;
     }

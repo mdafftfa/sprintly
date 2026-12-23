@@ -108,7 +108,7 @@ class CardApprovalService
     public function castVote(User $user, string $cardId, string $vote, ?string $note = null): array
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         if (! in_array($vote, [self::VOTE_APPROVE, self::VOTE_REJECT], true)) {
             throw new ApiException(400, 'Pilihan persetujuan tidak valid.');

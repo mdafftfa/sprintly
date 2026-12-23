@@ -28,7 +28,7 @@ class TimeTrackingService
     public function startTimer(User $user, string $cardId, array $data): TimeEntry
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         if ($this->runningEntry($user) !== null) {
             throw new ApiException(409, 'Kamu masih punya timer berjalan. Hentikan dulu sebelum memulai yang baru.');
@@ -88,7 +88,7 @@ class TimeTrackingService
     public function addManualEntry(User $user, string $cardId, array $data): TimeEntry
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $start = Carbon::parse($data['startedAt']);
         $end = Carbon::parse($data['endedAt']);

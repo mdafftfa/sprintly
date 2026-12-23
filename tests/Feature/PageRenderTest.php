@@ -17,6 +17,7 @@ it('renders the inertia pages', function (string $uri, string $component) {
     ['/settings', 'settings'],
     ['/notifications', 'notifications'],
     ['/audit-log', 'audit-log'],
+    ['/organizations', 'organizations'],
     ['/superadmin/users', 'super-admin-users'],
 ]);
 
@@ -59,6 +60,16 @@ it('redirects short role paths to their dashboard routes', function () {
     ] as $path => $dashboardPath) {
         $this->get($path)->assertRedirect($dashboardPath);
     }
+});
+
+it('passes the organization parameter to the organization profile page', function () {
+    $this->withoutVite();
+
+    $this->get('/organizations/agsatu')->assertInertia(
+        fn (Assert $page) => $page
+            ->component('organization-profile')
+            ->where('organization', 'agsatu')
+    );
 });
 
 it('passes the route parameter to the board page', function () {

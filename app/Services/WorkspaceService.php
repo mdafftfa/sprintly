@@ -24,7 +24,10 @@ use Throwable;
 
 class WorkspaceService
 {
-    public function __construct(private readonly PermissionService $permissions) {}
+    public function __construct(
+        private readonly PermissionService $permissions,
+        private readonly GiteaService $gitea,
+    ) {}
 
     /**
      * Semua workspace (terbuka untuk semua pengguna). Role per workspace mengikuti
@@ -69,50 +72,207 @@ class WorkspaceService
 
     /**
      * Organisasi Gitea dikelompokkan dari workspace: jumlah repo dan daftar
-     * anggota (owner + member accepted) yang unik per organisasi.
+     * anggota. Anggota yang ditampilkan hanya akun Admin/Member yang memenuhi
+     * dua syarat: terdaftar di Sprintly dan menjadi anggota organisasi di Gitea.
+     * Akun Superadmin tidak ditampilkan. Bila anggota organisasi Gitea tidak
+     * dapat dibaca (akun bersama belum terhubung/API gagal), daftar jatuh ke
+     * anggota workspace di database (tanpa Superadmin).
      *
-     * @return array<int, array{name: string, repoCount: int, members: array<int, array{id: string, name: string, email: string, avatarUrl: string|null}>}>
+     * @return array<int, array{name: string, repoCount: int, members: array<int, array{id: string, name: string, email: string|null, avatarUrl: string|null}>}>
      */
     public function organizationsForUser(User $user): array
     {
         $organizationWorkspaces = Workspace::query()
             ->with([
-                'owner:id,name,email,avatar_url',
+                'owner:id,name,email,avatar_url,gitea_username,role_id',
+                'owner.role:id,name',
                 'members' => fn ($query) => $query
                     ->where('status', 'accepted')
-                    ->with('user:id,name,email,avatar_url'),
+                    ->with('user:id,name,email,avatar_url,gitea_username,role_id', 'user.role:id,name'),
             ])
             ->orderBy('name')
             ->get();
+
+        $lookup = $this->localUserLookup();
 
         return $organizationWorkspaces
             ->groupBy(fn (Workspace $workspace): string => filled($workspace->gitea_repo_owner)
                 ? $workspace->gitea_repo_owner
                 : 'Tanpa organisasi')
-            ->map(function ($group, string $name): array {
-                $members = $group->flatMap(fn (Workspace $workspace) => collect([$workspace->owner])
-                    ->merge($workspace->members->pluck('user'))
-                    ->filter())
-                    ->unique('id')
-                    ->sortBy('name')
-                    ->values();
+            ->map(fn ($group, string $name): array => [
+                'name' => $name,
+                'repoCount' => $group
+                    ->filter(fn (Workspace $workspace): bool => filled($workspace->gitea_repo_name))
+                    ->count(),
+                'members' => $this->organizationMembers($name, $group, $lookup),
+            ])
+            ->values()
+            ->all();
+    }
 
-                return [
-                    'name' => $name,
-                    'repoCount' => $group
-                        ->filter(fn (Workspace $workspace): bool => filled($workspace->gitea_repo_name))
-                        ->count(),
-                    'members' => $members
-                        ->map(fn (User $member): array => [
-                            'id' => $member->id,
-                            'name' => $member->name,
-                            'email' => $member->email,
-                            'avatarUrl' => $member->avatar_url,
-                        ])
-                        ->values()
-                        ->all(),
-                ];
-            })
+    /**
+     * Profil organisasi: hanya workspace yang sudah tersinkron dari repo
+     * Gitea organisasi tersebut (bukan seluruh repo di Gitea).
+     *
+     * @return array{organization: array{name: string, repoCount: int, boardsCount: int, cardsCount: int, docsCount: int, membersCount: int, giteaUrl: string|null}, repos: array<int, array<string, mixed>>, members: array<int, array{id: string, name: string, email: string|null, avatarUrl: string|null}>}
+     */
+    public function organizationProfile(string $organization): array
+    {
+        $name = trim($organization);
+
+        if ($name === '') {
+            throw new ApiException(404, 'Organization not found');
+        }
+
+        $workspaces = Workspace::query()
+            ->whereRaw('lower(gitea_repo_owner) = ?', [mb_strtolower($name)])
+            ->with([
+                'owner:id,name,email,avatar_url,gitea_username,role_id',
+                'owner.role:id,name',
+                'members' => fn ($query) => $query
+                    ->where('status', 'accepted')
+                    ->with('user:id,name,email,avatar_url,gitea_username,role_id', 'user.role:id,name'),
+            ])
+            ->withCount([
+                'boards',
+                'docs',
+                'members' => fn ($query) => $query->where('status', 'accepted'),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        if ($workspaces->isEmpty()) {
+            throw new ApiException(404, 'Organization not found');
+        }
+
+        $cardCounts = Card::query()
+            ->whereNull('cards.archived_at')
+            ->join('statuses', 'cards.status_id', '=', 'statuses.id')
+            ->join('boards', 'statuses.board_id', '=', 'boards.id')
+            ->whereIn('boards.workspace_id', $workspaces->pluck('id')->all())
+            ->selectRaw('boards.workspace_id as workspace_id, count(*) as aggregate')
+            ->groupBy('boards.workspace_id')
+            ->pluck('aggregate', 'workspace_id');
+
+        $organizationName = (string) $workspaces->first()->gitea_repo_owner;
+
+        $repos = $workspaces
+            ->map(fn (Workspace $workspace): array => [
+                'id' => $workspace->id,
+                'name' => $workspace->name,
+                'repoName' => $workspace->gitea_repo_name,
+                'repoFullName' => filled($workspace->gitea_repo_owner) && filled($workspace->gitea_repo_name)
+                    ? $workspace->gitea_repo_owner.'/'.$workspace->gitea_repo_name
+                    : null,
+                'repoUrl' => $workspace->gitea_repo_url,
+                'repoAvatarUrl' => $workspace->gitea_repo_avatar_url,
+                'defaultBranch' => $workspace->gitea_default_branch,
+                'repoCreatedAt' => $workspace->gitea_repo_created_at?->toJSON(),
+                'boardsCount' => (int) $workspace->getAttribute('boards_count'),
+                'membersCount' => (int) $workspace->getAttribute('members_count'),
+                'docsCount' => (int) $workspace->getAttribute('docs_count'),
+                'cardsCount' => (int) ($cardCounts[$workspace->id] ?? 0),
+            ])
+            ->values()
+            ->all();
+
+        $members = $this->organizationMembers($organizationName, $workspaces, $this->localUserLookup());
+
+        $boardsCount = array_sum(array_column($repos, 'boardsCount'));
+        $cardsCount = array_sum(array_column($repos, 'cardsCount'));
+        $docsCount = array_sum(array_column($repos, 'docsCount'));
+
+        $baseUrl = config('taskmanager.gitea.base_url');
+
+        return [
+            'organization' => [
+                'name' => $organizationName,
+                'repoCount' => count($repos),
+                'boardsCount' => $boardsCount,
+                'cardsCount' => $cardsCount,
+                'docsCount' => $docsCount,
+                'membersCount' => count($members),
+                'giteaUrl' => filled($baseUrl)
+                    ? rtrim((string) $baseUrl, '/').'/'.$organizationName
+                    : null,
+            ],
+            'repos' => $repos,
+            'members' => $members,
+        ];
+    }
+
+    /**
+     * @return array{usersByGiteaLogin: Collection<string, User>, usersByEmail: Collection<string, User>}
+     */
+    private function localUserLookup(): array
+    {
+        $localUsers = User::query()
+            ->with('role:id,name')
+            ->get(['id', 'name', 'email', 'avatar_url', 'gitea_username', 'role_id'])
+            ->filter(fn (User $member): bool => $member->role?->name !== 'super_admin');
+
+        return [
+            'usersByGiteaLogin' => $localUsers
+                ->filter(fn (User $member): bool => filled($member->gitea_username))
+                ->keyBy(fn (User $member): string => mb_strtolower((string) $member->gitea_username)),
+            'usersByEmail' => $localUsers
+                ->filter(fn (User $member): bool => filled($member->email))
+                ->keyBy(fn (User $member): string => mb_strtolower((string) $member->email)),
+        ];
+    }
+
+    /**
+     * Anggota organisasi: hanya Admin/Member yang punya akun Sprintly. Bila
+     * anggota organisasi Gitea tidak dapat dibaca, fallback ke anggota
+     * workspace (tetap tanpa Superadmin).
+     *
+     * @param  Collection<int, Workspace>  $workspaces
+     * @param  array{usersByGiteaLogin: Collection<string, User>, usersByEmail: Collection<string, User>}  $lookup
+     * @return array<int, array{id: string, name: string, email: string|null, avatarUrl: string|null}>
+     */
+    private function organizationMembers(string $organization, Collection $workspaces, array $lookup): array
+    {
+        $memberPayload = fn (User $member): array => [
+            'id' => $member->id,
+            'name' => $member->name,
+            'email' => $member->email,
+            'avatarUrl' => $member->avatar_url,
+        ];
+
+        $giteaMembers = $organization === 'Tanpa organisasi'
+            ? null
+            : $this->gitea->listOrganizationMembers($organization);
+
+        if ($giteaMembers === null) {
+            return $workspaces->flatMap(fn (Workspace $workspace) => collect([$workspace->owner])
+                ->merge($workspace->members->pluck('user'))
+                ->filter())
+                ->unique('id')
+                ->reject(fn (User $member): bool => $member->role?->name === 'super_admin')
+                ->map($memberPayload)
+                ->sortBy(fn (array $member): string => mb_strtolower($member['name']))
+                ->values()
+                ->all();
+        }
+
+        $members = [];
+
+        foreach ($giteaMembers as $giteaMember) {
+            $email = $giteaMember['email'];
+
+            /** @var User|null $localUser */
+            $localUser = $lookup['usersByGiteaLogin']->get(mb_strtolower($giteaMember['login']))
+                ?? ($email !== null ? $lookup['usersByEmail']->get(mb_strtolower($email)) : null);
+
+            if (! $localUser instanceof User) {
+                continue;
+            }
+
+            $members[$localUser->id] ??= $memberPayload($localUser);
+        }
+
+        return collect($members)
+            ->sortBy(fn (array $member): string => mb_strtolower($member['name']))
             ->values()
             ->all();
     }

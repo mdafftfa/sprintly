@@ -30,6 +30,7 @@ Route::middleware('jwt')->group(function (): void {
     Route::get('/users/{id}/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
     Route::get('/organizations', [WorkspaceController::class, 'organizations']);
+    Route::get('/organizations/{organization}', [WorkspaceController::class, 'organizationProfile']);
 });
 
 Route::prefix('auth')->group(function (): void {

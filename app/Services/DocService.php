@@ -77,7 +77,7 @@ class DocService
      */
     public function create(User $user, string $workspaceId, array $data): Doc
     {
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $parentId = $data['parentId'] ?? null;
 
@@ -114,7 +114,7 @@ class DocService
             throw new ApiException(404, 'Doc not found');
         }
 
-        $this->permissions->requireMembership($user, $doc->workspace_id);
+        $this->permissions->requireContributor($user, $doc->workspace_id);
 
         $patch = [];
         if (array_key_exists('title', $data)) {
@@ -161,7 +161,7 @@ class DocService
             throw new ApiException(404, 'Doc not found');
         }
 
-        $this->permissions->requireMembership($user, $doc->workspace_id);
+        $this->permissions->requireContributor($user, $doc->workspace_id);
 
         $ids = [$docId, ...$this->collectDescendantIds($docId)];
         Doc::query()->whereIn('id', $ids)->update(['deleted_at' => Carbon::now()]);
@@ -175,7 +175,7 @@ class DocService
             throw new ApiException(404, 'Doc tidak ditemukan atau tidak terhapus');
         }
 
-        $this->permissions->requireMembership($user, $doc->workspace_id);
+        $this->permissions->requireContributor($user, $doc->workspace_id);
 
         $ids = [$docId, ...$this->collectDescendantIds($docId, true)];
         Doc::query()->whereIn('id', $ids)->update(['deleted_at' => null]);

@@ -12,9 +12,9 @@ CARA PAKAI NASKAH INI
   jangan dihafal kaku. Bagian dalam tanda kurung siku [ ... ] adalah catatan
   untukmu (bukan untuk dibaca).
 - Angka yang dipakai di deck (sinkron dengan repo):
-    217 tes otomatis = 174 Pest + 22 Vitest + 21 Playwright E2E
-    1166 assertion Pest, 47 berkas tes, 0 gagal
-    25 tabel domain, 108 endpoint API, 20 halaman aplikasi
+    228 tes otomatis = 185 Pest + 22 Vitest + 21 Playwright E2E
+    1237 assertion Pest, 49 berkas tes, 0 gagal
+    25 tabel domain, 109 endpoint API, 21 halaman aplikasi
 - Kalau waktu mepet: percepat slide 8 dan 16. Jangan lewati slide 4, 9, 10, 15.
 - Sebelum tampil, cek: mode presentasi, layar proyektor, file sudah versi
   terbaru, dan nomor slide tampil normal.
@@ -34,7 +34,7 @@ RINGKASAN DURASI (perkiraan)
   Slide 12 Basis data & API                      ±45 detik
   Slide 13 03 Hasil & Pengujian                  ±10 detik
   Slide 14 Board Kanban & detail card            ±1 menit 15 detik
-  Slide 15 Hasil pengujian (217 tes)             ±1 menit
+  Slide 15 Hasil pengujian (228 tes)             ±1 menit
   Slide 16 Sinkronisasi reaktif & terjadwal      ±45 detik
   Slide 17 Kesimpulan                            ±1 menit
   Slide 18 Saran pengembangan                    ±45 detik
@@ -73,7 +73,7 @@ Pertama, latar belakang dan tujuan Kerja Praktik.
 Kedua, rancangan sistem — arsitektur, sinkronisasi Gitea, gate review, peran,
 basis data, dan API.
 Ketiga, hasil implementasi antarmuka.
-Keempat, pengujian — 217 tes otomatis yang terdiri dari 174 tes Pest, 22 tes
+Keempat, pengujian — 228 tes otomatis yang terdiri dari 185 tes Pest, 22 tes
 Vitest, dan 21 tes Playwright E2E.
 Terakhir, kesimpulan dan saran pengembangan."
 
@@ -203,7 +203,7 @@ Basis data: PostgreSQL untuk produksi, SQLite dalam memori untuk pengujian.
 Integrasi: Gitea REST API dan OAuth 2.0.
 Keamanan: verifikasi webhook dengan HMAC SHA-256 dan SMTP Gmail untuk verifikasi
 email.
-Pengujian: Pest, Vitest, dan Playwright — 174 Pest, 22 Vitest, 21 Playwright E2E,
+Pengujian: Pest, Vitest, dan Playwright — 185 Pest, 22 Vitest, 21 Playwright E2E,
 ditambah PHPStan dan Pint."
 
 TRANSISI:
@@ -304,7 +304,7 @@ TRANSISI:
 "Sekarang saya tunjukkan sekilas rancangan basis data dan API."
 
 -------------------------------------------------------------------------------
-SLIDE 12 — 25 TABEL DOMAIN DAN 108 ENDPOINT API                         ±45 dtk
+SLIDE 12 — 25 TABEL DOMAIN DAN 109 ENDPOINT API                         ±45 dtk
 -------------------------------------------------------------------------------
 UCAPKAN:
 "Data disimpan pada 25 tabel domain. Relasi utamanya mengalir dari pengguna ke
@@ -312,14 +312,14 @@ workspace, board, status, card, lalu review. Relasi detail seperti checklist,
 time entry, activity log, review, dan integrasi Gitea dirinci pada diagram ERD
 lanjutan di laporan.
 
-Aplikasi menyediakan 108 rute API yang dikelompokkan menurut modul: autentikasi,
+Aplikasi menyediakan 109 rute API yang dikelompokkan menurut modul: autentikasi,
 workspace, board, card, review, Gitea, time tracking, dokumentasi, dan audit.
-Di sisi antarmuka ada 20 halaman: halaman autentikasi, portal per peran, board,
+Di sisi antarmuka ada 21 halaman: halaman autentikasi, portal per peran, board,
 card, profil, organisasi, wiki, arsip, audit, dan pengaturan."
 
 POIN KUNCI [jika ditanya]:
 - 25 tabel domain; relasi inti users → workspaces → boards → statuses → cards.
-- 108 endpoint API; 20 halaman aplikasi.
+- 109 endpoint API; 21 halaman aplikasi.
 - Operasi tulis multi-tabel dibungkus transaksi database.
 
 TRANSISI:
@@ -334,7 +334,7 @@ SLIDE 13 — 03 · HASIL & PENGUJIAN                                       ±10 
 -------------------------------------------------------------------------------
 UCAPKAN:
 "Bagian ketiga menampilkan hasil implementasi antarmuka dan bukti pengujian —
-217 tes otomatis."
+228 tes otomatis."
 
 TRANSISI:
 "Berikut tampilan utama aplikasi."
@@ -371,11 +371,11 @@ TRANSISI:
 "Semua fitur ini dibuktikan dengan pengujian otomatis."
 
 -------------------------------------------------------------------------------
-SLIDE 15 — 217 TES OTOMATIS LULUS TANPA KEGAGALAN                        ±1 mnt
+SLIDE 15 — 228 TES OTOMATIS LULUS TANPA KEGAGALAN                        ±1 mnt
 -------------------------------------------------------------------------------
 UCAPKAN:
-"Ada 217 tes otomatis yang lulus tanpa kegagalan, tersebar di 47 berkas tes.
-Rinciannya: 174 tes Pest dengan 1.166 assertion untuk backend dan API, 22 tes
+"Ada 228 tes otomatis yang lulus tanpa kegagalan, tersebar di 49 berkas tes.
+Rinciannya: 185 tes Pest dengan 1.237 assertion untuk backend dan API, 22 tes
 Vitest untuk komponen frontend, dan 21 tes Playwright E2E untuk alur portal.
 
 Cakupan tes Pest meliputi autentikasi dan OAuth, surel SMTP, halaman antarmuka,
@@ -387,7 +387,7 @@ Selain tes, analisis statis PHPStan bersih tanpa error, Pint memastikan format
 kode, pemeriksaan tipe TypeScript bersih, dan build Vite berhasil."
 
 POIN KUNCI [jika ditanya]:
-- 217 = 174 Pest + 22 Vitest + 21 Playwright; 1166 assertion; 47 berkas; 0 gagal.
+- 228 = 185 Pest + 22 Vitest + 21 Playwright; 1237 assertion; 49 berkas; 0 gagal.
 - Bukan hanya tes fitur: ada OAuth, webhook, gate review, audit, Pulse,
   scheduler, dll.
 - Kualitas statis: PHPStan, Pint, TS check, build Vite.
@@ -435,7 +435,7 @@ Gate review berlapis: CI, reviewer, assignee, dan override yang beralasan.
 Ketiga, ada tiga peran global dengan workspace terbuka, dan aksi merusak dibatasi
 oleh PermissionService.
 
-Keempat, seluruh fungsi utama dibuktikan dengan 217 tes otomatis — 174 Pest, 22
+Keempat, seluruh fungsi utama dibuktikan dengan 228 tes otomatis — 185 Pest, 22
 Vitest, 21 E2E — yang lulus, serta PHPStan, pemeriksaan tipe TypeScript, dan
 build aset yang bersih."
 
@@ -522,7 +522,7 @@ cakupan Kerja Praktik ini; rencananya dapat dikembangkan dengan ..."
    dan aksi merusak ditolak. Desain ini menjaga kesederhanaan sekaligus keamanan.
 
 9) "Bagaimana kualitas kode dijaga?"
-   → 217 tes otomatis (174 Pest, 22 Vitest, 21 E2E), PHPStan/Larastan tanpa
+   → 228 tes otomatis (185 Pest, 22 Vitest, 21 E2E), PHPStan/Larastan tanpa
    error, Pint untuk format, TypeScript strict, oxlint, dan CI GitHub Actions
    yang menjalankan build, tsc, Pest, Vitest, dan Playwright.
 
@@ -560,8 +560,8 @@ CHECKLIST SEBELUM TAMPIL
 [ ] Buka FILE PRESENTASI.pptx dalam mode Presenter View (lihat speaker notes).
 [ ] Slide 1 tampil benar; nomor slide muncul normal di kanan bawah.
 [ ] Siapkan air minum dan naskah ini (boleh dicetak) untuk jaga-jaga.
-[ ] Hafal urutan angka: 217 tes (174 Pest · 22 Vitest · 21 E2E), 1166 assertion,
-    47 berkas, 25 tabel, 108 endpoint, 20 halaman.
+[ ] Hafal urutan angka: 228 tes (185 Pest · 22 Vitest · 21 E2E), 1237 assertion,
+    49 berkas, 25 tabel, 109 endpoint, 21 halaman.
 [ ] Siapkan jawaban untuk pertanyaan yang ditandai [Sesuaikan ...].
 [ ] Datang lebih awal; cek proyektor, kabel, dan zoom teks.
 

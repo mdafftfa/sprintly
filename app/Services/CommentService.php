@@ -30,7 +30,7 @@ class CommentService
     public function create(User $user, string $cardId, string $content): Comment
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $comment = Comment::create([
             'content' => $content,
@@ -62,7 +62,7 @@ class CommentService
         }
 
         $workspaceId = $this->permissions->workspaceIdFromCard($comment->card_id);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         // Hanya penulis komentar atau admin/owner workspace yang boleh menghapus.
         if ($comment->user_id !== $user->id) {

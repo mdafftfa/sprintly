@@ -25,7 +25,7 @@ class CardService
     public function create(User $user, string $statusId, array $data): Card
     {
         $workspaceId = $this->permissions->workspaceIdFromList($statusId);
-        $role = $this->permissions->requireMembership($user, $workspaceId);
+        $role = $this->permissions->requireContributor($user, $workspaceId);
 
         $maxPosition = Card::query()->where('status_id', $statusId)->max('position');
 
@@ -88,7 +88,7 @@ class CardService
     public function update(User $user, string $cardId, array $data): Card
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $card = Card::query()->findOrFail($cardId);
         $payload = Arr::only($data, ['title', 'description', 'priority', 'position', 'statusId']);
@@ -178,7 +178,7 @@ class CardService
     public function restore(User $user, string $cardId): Card
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $card = Card::findOrFail($cardId);
         $card->update(['archived_at' => null]);
@@ -205,7 +205,7 @@ class CardService
     public function addLabel(User $user, string $cardId, string $labelId): CardLabel
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         return CardLabel::create([
             'card_id' => $cardId,
@@ -216,7 +216,7 @@ class CardService
     public function removeLabel(User $user, string $cardId, string $labelId): void
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $deleted = CardLabel::query()
             ->where('card_id', $cardId)
@@ -231,7 +231,7 @@ class CardService
     public function addAssignee(User $user, string $cardId, string $assigneeUserId): CardAssignee
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $assignment = CardAssignee::create([
             'card_id' => $cardId,
@@ -250,7 +250,7 @@ class CardService
     public function removeAssignee(User $user, string $cardId, string $assigneeUserId): void
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $deleted = CardAssignee::query()
             ->where('card_id', $cardId)
@@ -281,7 +281,7 @@ class CardService
     public function addChecklistItem(User $user, string $cardId, string $content): ChecklistItem
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $maxPosition = ChecklistItem::query()->where('card_id', $cardId)->max('position');
 
@@ -298,7 +298,7 @@ class CardService
     public function updateChecklistItem(User $user, string $cardId, string $itemId, array $data): ChecklistItem
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $item = ChecklistItem::query()
             ->where('id', $itemId)
@@ -327,7 +327,7 @@ class CardService
     public function removeChecklistItem(User $user, string $cardId, string $itemId): void
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $item = ChecklistItem::query()
             ->where('id', $itemId)
@@ -349,7 +349,7 @@ class CardService
     public function linkChecklistCommit(User $user, string $cardId, string $itemId, array $data): ChecklistItemRef
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $item = ChecklistItem::query()
             ->where('id', $itemId)
@@ -392,7 +392,7 @@ class CardService
     public function unlinkChecklistCommit(User $user, string $cardId, string $itemId, string $refId): void
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $ref = ChecklistItemRef::query()
             ->where('id', $refId)

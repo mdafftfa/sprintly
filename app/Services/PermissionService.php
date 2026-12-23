@@ -7,6 +7,8 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceMember;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 class PermissionService
@@ -54,6 +56,46 @@ class PermissionService
     public function requireMembership(User $user, string $workspaceId): string
     {
         return $this->role($user, $workspaceId);
+    }
+
+    /**
+     * Wajib anggota workspace sekaligus mencatat pengguna sebagai anggota
+     * workspace saat ia berkontribusi (aksi tulis), kecuali sudah owner
+     * atau sudah tercatat sebagai anggota.
+     */
+    public function requireContributor(User $user, string $workspaceId): string
+    {
+        $role = $this->requireMembership($user, $workspaceId);
+
+        if ($role !== 'owner') {
+            $this->recordMembership($user, $workspaceId, $role);
+        }
+
+        return $role;
+    }
+
+    private function recordMembership(User $user, string $workspaceId, string $role): void
+    {
+        $exists = WorkspaceMember::query()
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $user->id)
+            ->exists();
+
+        if ($exists) {
+            return;
+        }
+
+        try {
+            WorkspaceMember::create([
+                'workspace_id' => $workspaceId,
+                'user_id' => $user->id,
+                'role' => $role === 'admin' ? 'admin' : 'member',
+                'status' => 'accepted',
+                'joined_at' => now(),
+            ]);
+        } catch (QueryException) {
+            // Sudah dibuat oleh request lain (unique workspace_id + user_id).
+        }
     }
 
     public function requireAdmin(User $user, string $workspaceId): string

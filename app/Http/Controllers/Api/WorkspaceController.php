@@ -60,6 +60,11 @@ class WorkspaceController extends Controller
         ]);
     }
 
+    public function organizationProfile(Request $request, string $organization): JsonResponse
+    {
+        return response()->json($this->workspaces->organizationProfile($organization));
+    }
+
     public function profile(Request $request, string $id): JsonResponse
     {
         $this->permissions->requireMembership($request->user(), $id);

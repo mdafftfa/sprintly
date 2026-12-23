@@ -534,7 +534,7 @@ const abstrak = [
     { after: 100 }
   ),
   body(
-    "Hasil pengujian menunjukkan seluruh fungsi utama berjalan sesuai rancangan. Sinkronisasi repositori bersifat idempoten dan tidak menghapus data ketika API gagal, webhook menolak permintaan tanpa tanda tangan yang sah, dan gate review mengembalikan card ke In Progress ketika pemeriksaan CI gagal atau reviewer meminta perubahan. Sebanyak 157 tes otomatis dengan 1034 assertion dinyatakan lulus, analisis statis tidak menemukan kesalahan, dan pemeriksaan tipe TypeScript bersih. Akun pengguna diverifikasi melalui surel dengan pengiriman SMTP Gmail dan sesi login dapat diingat hingga 30 hari. Pemantauan aplikasi tersedia melalui Laravel Pulse untuk request, slow query, exception, cache, queue, dan metrik server.",
+    "Hasil pengujian menunjukkan seluruh fungsi utama berjalan sesuai rancangan. Sinkronisasi repositori bersifat idempoten dan tidak menghapus data ketika API gagal, webhook menolak permintaan tanpa tanda tangan yang sah, dan gate review mengembalikan card ke In Progress ketika pemeriksaan CI gagal atau reviewer meminta perubahan. Sebanyak 185 tes otomatis dengan 1237 assertion dinyatakan lulus, analisis statis tidak menemukan kesalahan, dan pemeriksaan tipe TypeScript bersih. Akun pengguna diverifikasi melalui surel dengan pengiriman SMTP Gmail dan sesi login dapat diingat hingga 30 hari. Pemantauan aplikasi tersedia melalui Laravel Pulse untuk request, slow query, exception, cache, queue, dan metrik server.",
     { after: 160 }
   ),
   plain("Kata kunci: Kanban, Gitea, manajemen proyek, Laravel, webhook.", { italics: true }),
@@ -1120,7 +1120,7 @@ const babTiga = [
   body("", { after: 0 }),
   subsub("3.2.10 Rancangan API"),
   body(
-    "Aplikasi menyediakan seratus rute API yang dikelompokkan menurut modul. Seluruh rute memerlukan token JWT kecuali endpoint kesehatan, webhook Gitea, dan alur otorisasi OAuth. Bentuk kesalahan mengikuti pola yang sama, yaitu objek error beserta daftar rincian kesalahan per field. Kelompok endpoint disajikan pada Tabel 3.9.",
+    "Aplikasi menyediakan 109 rute API yang dikelompokkan menurut modul. Seluruh rute memerlukan token JWT kecuali endpoint kesehatan, webhook Gitea, dan alur otorisasi OAuth. Bentuk kesalahan mengikuti pola yang sama, yaitu objek error beserta daftar rincian kesalahan per field. Kelompok endpoint disajikan pada Tabel 3.9.",
     { after: 0 }
   ),
   tableCaption("Tabel 3.9 Kelompok Endpoint API"),
@@ -1181,36 +1181,42 @@ const tabelUjiFungsi = [
 ];
 
 const tabelUjiOtomatis = [
+  ["PageRenderTest", "Render seluruh halaman portal dan halaman publik", "18", "192"],
   ["AuthenticationTest", "Registrasi, verifikasi surel, login, Ingat saya, token, OAuth, dan reset kata sandi", "16", "61"],
-  ["GiteaOAuthTest", "Alur otorisasi, callback, tautkan, dan putus akun Gitea", "11", "69"],
-  ["PageRenderTest", "Render seluruh halaman portal dan halaman publik", "16", "176"],
-  ["DashboardTest", "Dashboard Super Admin, Admin, dan Member", "10", "150"],
   ["GiteaReviewGateTest", "Verdict gate review, bypass, override, dan sinkronisasi on-demand", "15", "42"],
+  ["GiteaOAuthTest", "Alur otorisasi, callback, tautkan, dan putus akun Gitea", "11", "69"],
+  ["DashboardTest", "Dashboard Super Admin, Admin, dan Member", "10", "150"],
   ["SuperAdminUserTest", "Manajemen pengguna, kirim ulang verifikasi, dan penjagaan Super Admin aktif", "10", "36"],
-  ["AuditLogTest", "Filter, paginasi, dan pembatasan akses audit", "6", "28"],
-  ["CardApprovalTest", "Vote assignee dan pengembalian card", "6", "53"],
+  ["ProfileTest", "Profil pengguna, statistik, dan sinkronisasi Gitea", "8", "50"],
+  ["WorkspacePermissionTest", "Matriks hak akses owner, admin, dan member", "7", "20"],
   ["TaskManagerApiTest", "CRUD board, card, label, komentar, checklist", "6", "87"],
-  ["WorkspaceSyncTest", "Sinkronisasi, pembaruan, dan prune workspace", "6", "36"],
   ["NewFeaturesTest", "Fitur arsip, waktu, notifikasi, dan dokumen", "6", "85"],
-  ["WorkspacePermissionTest", "Matriks hak akses owner, admin, dan member", "5", "9"],
-  ["RoleTest", "Resolusi peran global dan peran workspace", "4", "14"],
+  ["CardApprovalTest", "Vote assignee dan pengembalian card", "6", "53"],
+  ["WorkspaceSyncTest", "Sinkronisasi, pembaruan, dan prune workspace", "6", "36"],
+  ["AuditLogTest", "Filter, paginasi, dan pembatasan akses audit", "6", "28"],
+  ["CreateSuperAdminTest", "Pembuatan Super Admin pertama melalui command", "5", "24"],
+  ["CardAttachmentTest", "Unggah, unduh, dan hapus lampiran card", "4", "42"],
+  ["WorkspaceProfileTest", "Profil workspace, anggota, dan daftar organisasi", "4", "35"],
   ["ChecklistCommitLinkTest", "Tautan butir checklist ke commit Gitea", "4", "33"],
   ["RemoveCardsWithoutCreatorTest", "Perintah pembersihan card tanpa pembuat", "4", "16"],
-  ["CreateSuperAdminTest", "Pembuatan Super Admin pertama melalui command", "5", "24"],
+  ["RoleTest", "Resolusi peran global dan peran workspace", "4", "14"],
+  ["WorkspaceAutoJoinTest", "Anggota workspace tercatat otomatis saat kontribusi", "4", "14"],
   ["SuperAdminMailTest", "Status dan uji pengiriman surel SMTP Gmail", "4", "10"],
   ["PruneArchivesTest", "Retensi arsip dan opsi dry-run", "3", "12"],
   ["SendDueRemindersTest", "Pengingat tenggat harian", "3", "9"],
-  ["ScheduledJobsTest", "Jadwal scheduler hemat CPU dan sinkronisasi on-demand", "3", "5"],
   ["PulseAccessTest", "Akses dashboard monitoring Laravel Pulse", "3", "8"],
+  ["ScheduledJobsTest", "Jadwal scheduler hemat CPU dan sinkronisasi on-demand", "3", "5"],
+  ["OrganizationProfileTest", "Profil organisasi berisi workspace tersinkron", "2", "21"],
+  ["HealthTest", "Endpoint kesehatan", "2", "17"],
+  ["DashboardOrganizationTest", "Filter organisasi dan aktivitas terbaru dashboard", "2", "14"],
   ["AdminDashboardTest", "Tabel workspace, board, dan anggota", "2", "13"],
   ["GiteaAutoImportTest", "Impor otomatis issue dan anti-duplikasi", "2", "11"],
-  ["BoardDefaultStatusesTest", "Empat status tetap pada board baru", "1", "9"],
-  ["HealthTest", "Endpoint kesehatan", "2", "17"],
-  ["WorkspaceArchiveCountTest", "Jumlah arsip per workspace", "1", "3"],
   ["DatabaseSeederTest", "Akun demo dan data contoh hasil seeder", "1", "16"],
+  ["BoardDefaultStatusesTest", "Empat status tetap pada board baru", "1", "9"],
+  ["WorkspaceArchiveCountTest", "Jumlah arsip per workspace", "1", "3"],
   ["ExampleTest (Feature)", "Render halaman dasar", "1", "1"],
   ["ExampleTest (Unit)", "Pemeriksaan dasar", "1", "1"],
-  ["Total", "Seluruh tes otomatis", "157", "1034"],
+  ["Total", "Seluruh tes otomatis", "185", "1237"],
 ];
 
 const babEmpat = [
@@ -1249,12 +1255,12 @@ const babEmpat = [
   body("", { after: 0 }),
   subsub("4.1.5 Hasil Tes Otomatis"),
   body(
-    "Seluruh tes otomatis dijalankan dengan perintah php artisan test. Hasilnya, 157 tes dengan 1034 assertion dinyatakan lulus tanpa kegagalan. Rincian jumlah tes dan assertion per berkas disajikan pada Tabel 4.3.",
+    "Seluruh tes otomatis dijalankan dengan perintah php artisan test. Hasilnya, 185 tes dengan 1237 assertion dinyatakan lulus tanpa kegagalan. Rincian jumlah tes dan assertion per berkas disajikan pada Tabel 4.3.",
     { after: 0 }
   ),
   tableCaption("Tabel 4.3 Rincian Tes Otomatis"),
   table(["Berkas Tes", "Cakupan", "Tes", "Assert."], tabelUjiOtomatis, [2700, 2000, 650, 773], {
-    size: 18,
+    size: 15,
     align: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.CENTER],
     boldRows: [tabelUjiOtomatis.length - 1],
   }),
@@ -1288,7 +1294,7 @@ const babLima = [
   bullet("Sistem manajemen proyek berbasis Kanban dengan integrasi Gitea berhasil dirancang dan dibangun pada CV AGSATU menggunakan Laravel 13, React 19, Inertia, dan PostgreSQL."),
   bullet("Sinkronisasi repositori dan impor issue Gitea berjalan otomatis serta idempoten sehingga workspace dan card selalu sejalan dengan repositori, dan kegagalan API tidak menghapus data."),
   bullet("Gate review berhasil menahan card pada tahap Review / Testing sampai pemeriksaan CI dan persetujuan reviewer atau assignee terpenuhi, lalu mengembalikan card ke In Progress ketika pemeriksaan gagal atau assignee menolak."),
-  bullet("Seluruh 157 tes otomatis dengan 1034 assertion lulus, analisis statis bersih, dan pemeriksaan tipe TypeScript tidak menemukan kesalahan."),
+  bullet("Seluruh 185 tes otomatis dengan 1237 assertion lulus, analisis statis bersih, dan pemeriksaan tipe TypeScript tidak menemukan kesalahan."),
   sub("5.2 Saran"),
   bullet("Aktivasi integrasi berkelanjutan dan reviewer pada seluruh repositori Gitea agar gate review bekerja penuh."),
   bullet("Penambahan pengujian antarmuka otomatis untuk alur login, board, dan card."),

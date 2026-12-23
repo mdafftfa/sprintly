@@ -413,6 +413,97 @@ class GiteaService
     }
 
     /**
+     * Anggota organisasi Gitea (dipakai halaman Organisasi). Null bila akun
+     * bersama belum terhubung atau API gagal, agar pemanggil bisa fallback
+     * ke anggota workspace yang tersimpan di database.
+     *
+     * @return array<int, array{login: string, name: string, email: string|null, avatarUrl: string|null, htmlUrl: string|null}>|null
+     */
+    public function listOrganizationMembers(string $organization): ?array
+    {
+        $organization = trim($organization);
+
+        if ($organization === '') {
+            return null;
+        }
+
+        $cacheKey = 'gitea:org-members:'.mb_strtolower($organization);
+        $cached = Cache::get($cacheKey);
+
+        if (is_array($cached) && array_key_exists('members', $cached)) {
+            return $cached['members'];
+        }
+
+        try {
+            if (! $this->hasSharedAccount()) {
+                return null;
+            }
+
+            $client = $this->sharedClient();
+            $members = [];
+
+            for ($page = 1; ; $page++) {
+                $pageMembers = $client->listOrganizationMembers($organization, $page, self::GITEA_PAGE_SIZE) ?? [];
+
+                foreach ($pageMembers as $member) {
+                    $mapped = $this->mapOrganizationMember($member);
+
+                    if ($mapped !== null) {
+                        $members[mb_strtolower($mapped['login'])] = $mapped;
+                    }
+                }
+
+                if (count($pageMembers) < self::GITEA_PAGE_SIZE) {
+                    break;
+                }
+            }
+
+            $members = array_values($members);
+
+            Cache::put(
+                $cacheKey,
+                ['members' => $members],
+                now()->addSeconds((int) config('taskmanager.gitea.repo_cache_seconds', 120)),
+            );
+
+            return $members;
+        } catch (Throwable $exception) {
+            Log::warning("Gagal mengambil anggota organisasi Gitea {$organization}: {$exception->getMessage()}");
+
+            Cache::put(
+                $cacheKey,
+                ['members' => null],
+                now()->addSeconds((int) config('taskmanager.gitea.failure_cache_seconds', 30)),
+            );
+
+            return null;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $member
+     * @return array{login: string, name: string, email: string|null, avatarUrl: string|null, htmlUrl: string|null}|null
+     */
+    private function mapOrganizationMember(array $member): ?array
+    {
+        $login = $member['login'] ?? $member['username'] ?? null;
+
+        if (! is_string($login) || trim($login) === '') {
+            return null;
+        }
+
+        $login = trim($login);
+
+        return [
+            'login' => $login,
+            'name' => $this->nullableString($member['full_name'] ?? null) ?? $login,
+            'email' => $this->nullableString($member['email'] ?? null),
+            'avatarUrl' => $this->nullableString($member['avatar_url'] ?? null),
+            'htmlUrl' => $this->nullableString($member['html_url'] ?? null),
+        ];
+    }
+
+    /**
      * Pastikan repo sudah punya webhook ke endpoint /api/gitea/webhook.
      * Non-fatal: kalau PAT tidak punya izin admin, cukup dicatat sebagai error.
      *
@@ -640,7 +731,7 @@ class GiteaService
     public function linkCardToIssue(User $user, string $cardId, array $data): array
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $owner = $data['owner'];
         $repo = $data['repo'];
@@ -700,7 +791,7 @@ class GiteaService
     public function syncCardGitea(User $user, string $cardId): array
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $client = $this->clientForUser($user);
         $links = GiteaLink::query()->where('card_id', $cardId)->get();
@@ -732,7 +823,7 @@ class GiteaService
     public function unlinkCard(User $user, string $cardId, string $linkId): void
     {
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         $link = GiteaLink::query()
             ->where('id', $linkId)
@@ -1168,7 +1259,7 @@ class GiteaService
      */
     public function pushDocToGiteaWiki(Doc $doc, User $user): ?array
     {
-        $this->permissions->requireMembership($user, $doc->workspace_id);
+        $this->permissions->requireContributor($user, $doc->workspace_id);
 
         $workspace = Workspace::find($doc->workspace_id);
 

@@ -16,6 +16,7 @@ const appPages = new Set([
     'card',
     'profile',
     'organizations',
+    'organization-profile',
     'workspace-profile',
     'settings',
     'wiki',

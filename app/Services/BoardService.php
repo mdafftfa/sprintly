@@ -149,7 +149,7 @@ class BoardService
      */
     public function create(User $user, string $workspaceId, array $data): Board
     {
-        $this->permissions->requireMembership($user, $workspaceId);
+        $this->permissions->requireContributor($user, $workspaceId);
 
         return DB::transaction(function () use ($workspaceId, $data): Board {
             $board = Board::create([

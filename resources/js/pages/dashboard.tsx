@@ -575,7 +575,13 @@ function WorkspaceDashboard() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <h2 className="truncate font-display text-[17px] leading-tight font-semibold text-slate-900">
-                          {ws.name}
+                          <Link
+                            href={`/workspace/${ws.id}/profile`}
+                            className="transition-colors hover:text-brand-700 hover:underline"
+                            title={`Lihat profile workspace ${ws.name}`}
+                          >
+                            {ws.name}
+                          </Link>
                         </h2>
                         {ws.giteaDefaultBranch ? (
                           <span

@@ -48,6 +48,10 @@ Route::get('/profile/{userId}', fn (string $userId) => Inertia::render('profile'
 
 Route::get('/organizations', fn () => Inertia::render('organizations'))->name('organizations');
 
+Route::get('/organizations/{organization}', fn (string $organization) => Inertia::render('organization-profile', [
+    'organization' => $organization,
+]))->name('organization.profile');
+
 Route::get('/workspace/{workspaceId}/profile', fn (string $workspaceId) => Inertia::render('workspace-profile', [
     'workspaceId' => $workspaceId,
 ]))->name('workspace.profile');

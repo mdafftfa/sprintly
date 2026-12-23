@@ -86,7 +86,19 @@ export default function OrganizationsPage() {
           {organizations.map((organization) => (
             <SectionCard
               key={organization.name}
-              title={organization.name}
+              title={
+                organization.name !== "Tanpa organisasi" ? (
+                  <Link
+                    href={`/organizations/${encodeURIComponent(organization.name)}`}
+                    className="transition-colors hover:text-brand-700 hover:underline"
+                    title={`Lihat profil organisasi ${organization.name}`}
+                  >
+                    {organization.name}
+                  </Link>
+                ) : (
+                  organization.name
+                )
+              }
               icon={Building2}
               count={organization.members.length}
               action={

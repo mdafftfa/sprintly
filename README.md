@@ -610,7 +610,7 @@ npx playwright install chromium   # sekali, jika browser belum tersedia
 npm run test:e2e         # Playwright E2E (21 tes)
 ```
 
-Status saat ini: **Pint bersih, PHPStan 0 error, Pest 159 lulus (1045 assertion), Vitest 22 lulus, Playwright E2E 21 lulus**, `tsc` bersih, `build` sukses.
+Status saat ini: **Pint bersih, PHPStan 0 error, Pest 185 lulus (1237 assertion), Vitest 22 lulus, Playwright E2E 21 lulus**, `tsc` bersih, `build` sukses.
 
 E2E mencakup landing page, autentikasi, lupa & reset password, alur status member (To Do → In Progress → Review / Testing, reject assignee → kembali In Progress), persetujuan assignee sampai Done (member + admin), notifikasi, arsip/pemulihan board, manajemen pengguna Superadmin (buat & nonaktifkan), wiki (buat/edit/cari/hapus dokumen), pengaturan (panel platform & email uji SMTP superadmin, logout member), timer via UI (Mulai Timer di halaman card → widget sidebar → hentikan, tambah/hapus entry manual), filter board (judul/prioritas/label/assignee/tenggat), avatar & nama pembuat/pengerja card, filter workspace (Organisasi/Tahun/Bulan), tampilan mobile (menu navigasi), serta akses per peran (member vs admin).
 
@@ -661,7 +661,7 @@ Untuk **produksi penuh**, item berikut masih perlu disiapkan (sebagian butuh aks
 - [ ] **Backup** database + `storage/app` terjadwal & uji restore. Rotasi secret bila pernah bocor.
 - [ ] **Gitea**: `GITEA_*` env, callback OAuth, webhook (`BACKEND_URL/api/gitea/webhook` + secret sama), dan repo dengan **CI + reviewer aktif** untuk gate review.
 - [x] **Monitoring aplikasi** — Laravel Pulse di `/pulse` (Superadmin, Basic Auth) untuk request/latensi, slow query, exception, cache, queue, dan metrik server. Sisa: error tracker (Sentry/Flare) + uptime check eksternal ke `/api/health`.
-- [x] **Tes otomatis** — Pest 159/159, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
+- [x] **Tes otomatis** — Pest 185/185, Vitest 22/22, Playwright E2E 21/21 (landing, auth, lupa/reset password, alur status card termasuk reject, persetujuan assignee, notifikasi, arsip/pulihkan, manajemen pengguna superadmin, wiki, pengaturan/logout, pelacakan waktu via UI, filter board, avatar pembuat/pengerja, filter workspace, tampilan mobile, akses per peran) berjalan di CI.
 - [ ] Perluas cakupan E2E (koneksi Gitea nyata, audit aksesibilitas) dan hardening opsional: error tracker (Sentry/Flare).
 
 ---
