@@ -21,7 +21,7 @@ class PasswordResetMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Reset Password — AGSATU Task Manager',
+            subject: 'Reset Password — Sprintly',
         );
     }
 

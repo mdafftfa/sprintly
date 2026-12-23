@@ -1272,7 +1272,7 @@ class GiteaService
         return $client->createWikiPage($workspace->gitea_repo_owner, $workspace->gitea_repo_name, [
             'title' => $doc->title,
             'content_base64' => base64_encode($doc->content),
-            'message' => "Sync dari AGSATU Task Manager: {$doc->title}",
+            'message' => "Sync dari Sprintly: {$doc->title}",
         ]);
     }
 

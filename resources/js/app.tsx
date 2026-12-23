@@ -29,7 +29,7 @@ type LayoutComponent = ComponentType & {
     layout?: (page: ReactNode) => ReactNode;
 };
 
-const appName = import.meta.env.VITE_APP_NAME || 'AGSATU Task Manager';
+const appName = import.meta.env.VITE_APP_NAME || 'Sprintly';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

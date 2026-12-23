@@ -38,6 +38,9 @@ RUN composer install \
 # --- Build aset frontend (butuh PHP + vendor untuk plugin Wayfinder) ---
 FROM base AS assets
 
+# Nama aplikasi dibaca Vite saat build aset (bukan saat runtime).
+ARG VITE_APP_NAME=Sprintly
+
 COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
 COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
 
@@ -51,7 +54,8 @@ ENV APP_ENV=production \
     DB_CONNECTION=sqlite \
     SESSION_DRIVER=array \
     CACHE_STORE=array \
-    QUEUE_CONNECTION=sync
+    QUEUE_CONNECTION=sync \
+    VITE_APP_NAME=${VITE_APP_NAME}
 
 COPY --from=vendor /app/vendor ./vendor
 COPY . .

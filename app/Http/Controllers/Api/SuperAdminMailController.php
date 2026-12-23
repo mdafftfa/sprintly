@@ -50,7 +50,7 @@ class SuperAdminMailController extends Controller
 
         try {
             Mail::raw(
-                'Ini adalah email uji dari Sprintly (AGSATU Task Manager). Jika Anda menerima email ini, konfigurasi SMTP sudah benar.',
+                'Ini adalah email uji dari Sprintly. Jika Anda menerima email ini, konfigurasi SMTP sudah benar.',
                 function (Message $message) use ($to): void {
                     $message->to($to)->subject('Email Uji — Sprintly');
                 },

@@ -467,6 +467,7 @@ Buka tab **Environment** aplikasi lalu isi (sesuaikan domain, database, dan secr
 
 ```dotenv
 APP_NAME=Sprintly
+VITE_APP_NAME=Sprintly
 APP_ENV=production
 APP_DEBUG=false
 APP_KEY=base64:...
@@ -519,6 +520,7 @@ OPTIMIZE=true
 ```
 
 Catatan:
+- `VITE_APP_NAME` dibaca Vite saat membangun aset (judul tab peramban), bukan saat runtime. Dockerfile memakai default `Sprintly` dan bisa dioverride lewat build arg `VITE_APP_NAME`; `APP_NAME` tetap dipakai server untuk nama aplikasi di email dan konfigurasi.
 - `TRUSTED_PROXIES=*` diperlukan karena aplikasi di belakang Traefik Dokploy agar deteksi HTTPS, URL, dan cookie aman bekerja benar. Jangan buka port `8080` langsung ke publik; akses hanya lewat Domain Dokploy.
 - `RUN_MIGRATIONS=true` membuat entrypoint menjalankan `php artisan migrate --force` saat start (aman untuk 1 replika; nonaktifkan bila memakai banyak replika). `OPTIMIZE=true` menjalankan `php artisan optimize`.
 - Generate nilai rahasia:

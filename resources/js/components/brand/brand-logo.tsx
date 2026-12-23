@@ -49,7 +49,7 @@ export function BrandLogo({
   className,
   priority = false,
   eager = false,
-  alt = "AGSATU Task Manager",
+  alt = "Sprintly",
 }: BrandLogoProps) {
   const asset = logoAssets[variant];
 

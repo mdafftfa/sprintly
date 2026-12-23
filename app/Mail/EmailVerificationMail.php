@@ -23,7 +23,7 @@ class EmailVerificationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Verifikasi Email — AGSATU Task Manager',
+            subject: 'Verifikasi Email — Sprintly',
         );
     }
 
