@@ -6,6 +6,8 @@ import {
   Archive,
   ArrowRight,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   GitBranch,
   LayoutGrid,
   Loader2,
@@ -75,9 +77,24 @@ function WorkspaceDashboard() {
 
   const [workspaces, setWorkspaces] = React.useState<Workspace[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [fetching, setFetching] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const [meta, setMeta] = React.useState({
+    currentPage: 1,
+    lastPage: 1,
+    perPage: 10,
+    total: 0,
+    totalAll: 0,
+  });
+  const [filterOptions, setFilterOptions] = React.useState<{
+    organizations: string[];
+    years: string[];
+  }>({ organizations: [], years: [] });
+  const [syncDone, setSyncDone] = React.useState(false);
 
   // --- Pencarian & filter ---
   const [query, setQuery] = React.useState("");
+  const [searchTerm, setSearchTerm] = React.useState("");
   const [orgFilter, setOrgFilter] = React.useState("all");
   const [yearFilter, setYearFilter] = React.useState("all");
   const [monthFilter, setMonthFilter] = React.useState("all");
@@ -107,26 +124,56 @@ function WorkspaceDashboard() {
     React.useState<Workspace | null>(null);
 
   const fetchWorkspaces = React.useCallback(async () => {
+    setFetching(true);
     try {
-      const { data } = await api.get<{ workspaces: Workspace[] }>(
-        "/workspaces",
-      );
-      const workspacesWithBoards = await Promise.all(
-        data.workspaces.map(async (workspace) => {
-          const { data: boardData } = await api.get<{ boards: Board[] }>(
-            "/boards",
-            { params: { workspaceId: workspace.id } },
-          );
-          return { ...workspace, boards: boardData.boards };
-        }),
-      );
-      setWorkspaces(workspacesWithBoards);
+      const params: Record<string, string> = { page: String(page) };
+
+      if (searchTerm) {
+        params.search = searchTerm;
+      }
+
+      if (orgFilter !== "all") {
+        params.organization = orgFilter;
+      }
+
+      if (yearFilter !== "all") {
+        params.year = yearFilter;
+      }
+
+      if (monthFilter !== "all") {
+        params.month = monthFilter;
+      }
+
+      const { data } = await api.get<{
+        workspaces: Workspace[];
+        meta: {
+          currentPage: number;
+          lastPage: number;
+          perPage: number;
+          total: number;
+          totalAll: number;
+        };
+        filters: { organizations: string[]; years: string[] };
+      }>("/workspaces", { params });
+
+      setWorkspaces(data.workspaces);
+      setMeta(data.meta);
+      setFilterOptions(data.filters);
+
+      if (
+        data.workspaces.length === 0 &&
+        data.meta.currentPage > 1 &&
+        data.meta.lastPage >= 1
+      ) {
+        setPage(data.meta.lastPage);
+      }
     } catch {
       toast.error("Gagal memuat workspaces");
     } finally {
+      setFetching(false);
       setLoading(false);
     }
-  }, []);
+  }, [page, searchTerm, orgFilter, yearFilter, monthFilter]);
 
   React.useEffect(() => {
     // Repo Gitea disinkronkan otomatis menjadi workspace (idempoten). Kalau
@@ -134,10 +181,22 @@ function WorkspaceDashboard() {
     api
       .post("/workspaces/sync-gitea")
       .catch(() => undefined)
-      .finally(() => {
-        void fetchWorkspaces();
-      });
-  }, [fetchWorkspaces]);
+      .finally(() => setSyncDone(true));
+  }, []);
+
+  React.useEffect(() => {
+    if (!syncDone) return;
+    void fetchWorkspaces();
+  }, [syncDone, fetchWorkspaces]);
+
+  React.useEffect(() => {
+    const timeout = setTimeout(() => {
+      setSearchTerm(query.trim());
+      setPage(1);
+    }, 300);
+
+    return () => clearTimeout(timeout);
+  }, [query]);
 
   const createBoard = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,25 +295,8 @@ function WorkspaceDashboard() {
     }
   };
 
-  type FilteredWorkspace = Workspace & { matchedBoardsOnly?: boolean };
-
-  const orgOptions = React.useMemo<string[]>(() => {
-    const owners = new Set<string>();
-    for (const ws of workspaces) {
-      if (ws.giteaRepoOwner) owners.add(ws.giteaRepoOwner);
-    }
-    return [...owners].sort((a, b) => a.localeCompare(b));
-  }, [workspaces]);
-
-  const yearOptions = React.useMemo<string[]>(() => {
-    const years = new Set<string>();
-    for (const ws of workspaces) {
-      if (!ws.giteaRepoCreatedAt) continue;
-      const date = new Date(ws.giteaRepoCreatedAt);
-      if (!Number.isNaN(date.getTime())) years.add(String(date.getFullYear()));
-    }
-    return [...years].sort((a, b) => Number(b) - Number(a));
-  }, [workspaces]);
+  const orgOptions = filterOptions.organizations;
+  const yearOptions = filterOptions.years;
 
   const hasSearch = query.trim().length > 0;
   const isFilterActive =
@@ -268,71 +310,9 @@ function WorkspaceDashboard() {
     setYearFilter("all");
     setMonthFilter("all");
     setQuery("");
+    setSearchTerm("");
+    setPage(1);
   };
-
-  const filteredWorkspaces = React.useMemo<FilteredWorkspace[]>(() => {
-    const term = query.trim().toLowerCase();
-    const results: FilteredWorkspace[] = [];
-
-    for (const ws of workspaces) {
-      if (orgFilter !== "all" && (ws.giteaRepoOwner ?? "") !== orgFilter) {
-        continue;
-      }
-
-      if (yearFilter !== "all" || monthFilter !== "all") {
-        const created = ws.giteaRepoCreatedAt
-          ? new Date(ws.giteaRepoCreatedAt)
-          : null;
-
-        if (!created || Number.isNaN(created.getTime())) {
-          continue;
-        }
-
-        if (
-          yearFilter !== "all" &&
-          String(created.getFullYear()) !== yearFilter
-        ) {
-          continue;
-        }
-
-        if (
-          monthFilter !== "all" &&
-          String(created.getMonth() + 1) !== monthFilter
-        ) {
-          continue;
-        }
-      }
-
-      const boards = ws.boards ?? [];
-
-      if (!term) {
-        results.push({ ...ws, matchedBoardsOnly: false });
-        continue;
-      }
-
-      const workspaceMatch = [
-        ws.name,
-        ws.description,
-        ws.giteaRepoOwner,
-        ws.giteaRepoName,
-      ].some((value) => (value ?? "").toLowerCase().includes(term));
-
-      if (workspaceMatch) {
-        results.push({ ...ws, matchedBoardsOnly: false });
-        continue;
-      }
-
-      const matchedBoards = boards.filter((board) =>
-        board.title.toLowerCase().includes(term),
-      );
-
-      if (matchedBoards.length > 0) {
-        results.push({ ...ws, boards: matchedBoards, matchedBoardsOnly: true });
-      }
-    }
-
-    return results;
-  }, [workspaces, query, orgFilter, yearFilter, monthFilter]);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || "kamu";
   const activeOrgLabel = orgFilter !== "all" ? orgFilter : null;
@@ -366,7 +346,7 @@ function WorkspaceDashboard() {
         }
       />
 
-      {workspaces.length > 0 && (
+      {meta.totalAll > 0 && (
         <div className="mb-5 rounded-2xl border border-border bg-card p-3 shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)] sm:p-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_10rem_8rem_8rem_auto] xl:items-end">
             <div>
@@ -411,7 +391,10 @@ function WorkspaceDashboard() {
               <NativeSelect
                 id="workspace-org-filter"
                 value={orgFilter}
-                onChange={(e) => setOrgFilter(e.target.value)}
+                onChange={(e) => {
+                  setOrgFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full text-sm"
               >
                 <option value="all">Semua organisasi</option>
@@ -433,7 +416,10 @@ function WorkspaceDashboard() {
               <NativeSelect
                 id="workspace-year-filter"
                 value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value)}
+                onChange={(e) => {
+                  setYearFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full text-sm"
               >
                 <option value="all">Semua tahun</option>
@@ -455,7 +441,10 @@ function WorkspaceDashboard() {
               <NativeSelect
                 id="workspace-month-filter"
                 value={monthFilter}
-                onChange={(e) => setMonthFilter(e.target.value)}
+                onChange={(e) => {
+                  setMonthFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full text-sm"
               >
                 <option value="all">Semua bulan</option>
@@ -483,8 +472,11 @@ function WorkspaceDashboard() {
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/70 pt-2.5 text-xs text-slate-500">
             <span>
-              Menampilkan <strong>{filteredWorkspaces.length}</strong> dari{" "}
-              {workspaces.length} workspace
+              Menampilkan <strong>{workspaces.length}</strong> dari{" "}
+              {meta.totalAll} workspace
+              {isFilterActive ? (
+                <span className="text-slate-400"> ({meta.total} cocok)</span>
+              ) : null}
             </span>
             {activeOrgLabel ? (
               <span className="rounded-full bg-secondary px-2 py-0.5">
@@ -510,7 +502,7 @@ function WorkspaceDashboard() {
         </div>
       )}
 
-      {workspaces.length === 0 ? (
+      {meta.totalAll === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-card/60 px-6 py-16 text-center">
           <span className="grid h-12 w-16 place-items-center rounded-xl border border-border bg-paper">
             <BrandLogo variant="mark" alt="" className="h-7 w-auto" />
@@ -523,7 +515,7 @@ function WorkspaceDashboard() {
             Superadmin jika repo belum muncul di sini.
           </p>
         </div>
-      ) : filteredWorkspaces.length === 0 ? (
+      ) : workspaces.length === 0 ? (
         <EmptyState
           icon={Search}
           title="Tidak ada workspace yang cocok"
@@ -544,8 +536,8 @@ function WorkspaceDashboard() {
           className="rounded-2xl border border-dashed border-slate-300 bg-card/60"
         />
       ) : (
-        <div className="space-y-5">
-          {filteredWorkspaces.map((ws) => {
+        <div className="space-y-5" aria-busy={fetching}>
+          {workspaces.map((ws) => {
             const canManage = ws.role === "owner" || ws.role === "admin";
             const totalBoards = ws._count?.boards ?? ws.boards?.length ?? 0;
             const shownBoards = ws.boards?.length ?? 0;
@@ -772,6 +764,37 @@ function WorkspaceDashboard() {
               </Card>
             );
           })}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)]">
+            <p className="text-xs text-slate-500">
+              Total {meta.total} workspace
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={meta.currentPage <= 1 || fetching}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                className="gap-1"
+              >
+                <ChevronLeft size={13} /> Sebelumnya
+              </Button>
+              <span className="text-xs font-medium text-slate-600 tabular-nums">
+                Halaman {meta.currentPage} / {meta.lastPage}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={meta.currentPage >= meta.lastPage || fetching}
+                onClick={() => setPage((current) => current + 1)}
+                className="gap-1"
+              >
+                Berikutnya <ChevronRight size={13} />
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 

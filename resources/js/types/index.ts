@@ -46,6 +46,7 @@ export interface Workspace {
     ownerId: string;
     owner?: User | null;
     role?: Role;
+    matchedBoardsOnly?: boolean;
     giteaRepoOwner?: string | null;
     giteaRepoName?: string | null;
     giteaDefaultBranch?: string | null;

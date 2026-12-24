@@ -30,10 +30,30 @@ class WorkspaceController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'organization' => ['nullable', 'string', 'max:100'],
+            'year' => ['nullable', 'integer', 'min:1970', 'max:2100'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $workspaces = $this->workspaces->paginateForUser($request->user(), [
+            'search' => $validated['search'] ?? null,
+            'organization' => $validated['organization'] ?? null,
+            'year' => isset($validated['year']) ? (int) $validated['year'] : null,
+            'month' => isset($validated['month']) ? (int) $validated['month'] : null,
+        ]);
+
         return response()->json([
-            'workspaces' => WorkspaceResource::collection(
-                $this->workspaces->listForUser($request->user()),
-            ),
+            'workspaces' => WorkspaceResource::collection($workspaces->items()),
+            'meta' => [
+                'currentPage' => $workspaces->currentPage(),
+                'lastPage' => $workspaces->lastPage(),
+                'perPage' => $workspaces->perPage(),
+                'total' => $workspaces->total(),
+                'totalAll' => $this->workspaces->countAll(),
+            ],
+            'filters' => $this->workspaces->filterOptions(),
         ]);
     }
 

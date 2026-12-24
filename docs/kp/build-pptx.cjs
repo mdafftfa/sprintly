@@ -553,7 +553,7 @@ const agenda = [
   ["Latar Belakang & Tujuan", "Masalah tim, rumusan masalah, dan tujuan Kerja Praktik."],
   ["Rancangan Sistem", "Arsitektur, sinkronisasi Gitea, gate review, peran, basis data, dan API."],
   ["Hasil Implementasi", "Board Kanban, halaman detail card, dan tugas otomatis."],
-  ["Pengujian", "228 tes otomatis (185 Pest · 22 Vitest · 21 E2E) dan pengujian fungsional."],
+  ["Pengujian", "252 tes otomatis (208 Pest · 22 Vitest · 22 E2E) dan pengujian fungsional."],
   ["Kesimpulan & Saran", "Capaian, keterbatasan, dan langkah pengembangan berikutnya."],
 ];
 agenda.forEach(([title, desc], i) => {
@@ -745,7 +745,7 @@ const stack = [
   ["PostgreSQL", "Basis data", "Produksi; SQLite dalam memori untuk tes."],
   ["Gitea REST API", "Integrasi", "Repo, issue, commit, CI, wiki; OAuth 2.0."],
   ["Webhook HMAC", "Keamanan", "SHA-256 verifikasi webhook; SMTP Gmail untuk verifikasi surel."],
-  ["Pest + Vitest", "Pengujian", "185 Pest · 22 Vitest · 21 Playwright E2E; PHPStan, Pint, Vite 8."],
+  ["Pest + Vitest", "Pengujian", "208 Pest · 22 Vitest · 22 Playwright E2E; PHPStan, Pint, Vite 8."],
 ];
 stack.forEach(([name, label, desc], i) => {
   const col = i % 4;
@@ -844,7 +844,7 @@ gate.forEach(([title, dot, desc], i) => {
 });
 notes(
   s10,
-  "Gate review menentukan apakah card boleh masuk Done. Bila seluruh check berstatus success atau warning dan reviewer sudah menyetujui, card otomatis masuk Done. Bila ada kegagalan atau reviewer meminta perubahan, card dikembalikan ke In Progress dan notifikasi dikirim. Bila data Gitea belum ada, pemindahan manual diizinkan dan dicatat sebagai bypass; Owner atau Admin juga dapat melakukan override dengan alasan yang tercatat pada audit."
+  "Gate review menentukan apakah card boleh masuk Done. Bila seluruh check berstatus success atau warning dan reviewer sudah menyetujui, card otomatis masuk Done. Bila ada kegagalan atau reviewer meminta perubahan, card dikembalikan ke In Progress dan notifikasi dikirim. Bila data Gitea belum ada, pemindahan manual diizinkan dan dicatat sebagai bypass; Owner atau Admin juga dapat melakukan override dengan alasan yang tercatat pada audit. Sebelum tahap ini, alur status juga berjenjang: card baru hanya dibuat di To Do, mulai kerja mewajibkan minimal satu checklist, dan pengajuan ke Review / Testing mewajibkan tautan commit Gitea atau PR/issue."
 );
 
 // 11 — Peran & hak akses
@@ -914,7 +914,7 @@ bodyText(
 );
 notes(
   s11,
-  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService. Di halaman board, tombol dan modal Kelola label hanya muncul untuk owner atau Admin, dan endpoint label menolak member. Monitoring aplikasi melalui Laravel Pulse hanya dapat diakses Super Admin."
+  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService. Di halaman board, tombol dan modal Kelola label hanya muncul untuk owner atau Admin, dan endpoint label menolak member. Monitoring aplikasi melalui Laravel Pulse hanya dapat diakses Super Admin. Hapus/arsip card mengikuti pembuat dan peran: pembuat selalu boleh; card buatan Member boleh dihapus Admin/Super Admin; card buatan Admin hanya oleh Admin pembuat atau Super Admin; card buatan Super Admin hanya oleh Super Admin pembuat; card tanpa pembuat (impor Gitea) oleh Admin/Super Admin."
 );
 
 // 12 — Basis data & API
@@ -952,7 +952,7 @@ notes(
 pres.addSection({ title: "Hasil & Pengujian" });
 const s13 = pres.addSlide({ masterName: "SECTION", sectionTitle: "Hasil & Pengujian" });
 heading(s13, "03 · Hasil & Pengujian");
-s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 228 tes otomatis.", { placeholder: "body" });
+s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 252 tes otomatis.", { placeholder: "body" });
 notes(s13, "Bagian ketiga menampilkan hasil implementasi dan bukti pengujian.");
 
 // 14 — Implementasi antarmuka
@@ -980,7 +980,7 @@ s14.addImage({
   objectName: "Gambar card",
 });
 caption(s14, "Gambar 4.2 Tampilan Halaman Detail Card", { x: 7.0, y: 5.12, w: 5.6 });
-bodyText(s14, "Perpindahan status melalui halaman card agar setiap perubahan tercatat dan diperiksa gate review.", {
+bodyText(s14, "Alur status berjenjang: card baru di To Do, mulai kerja wajib checklist, ajukan Review wajib tautan commit/PR.", {
   x: 0.65,
   y: 5.55,
   w: 12.0,
@@ -1006,16 +1006,16 @@ bodyText(s14, "Filter board, avatar pembuat/pengerja, dan panel pelacakan waktu 
 });
 notes(
   s14,
-  "Board menampilkan empat kolom tetap beserta jumlah card pada tiap kolom, dengan filter pencarian, prioritas, label, pengerja, dan tenggat. Halaman detail card memuat deskripsi, checklist, komentar, aktivitas, panel gate review dan persetujuan assignee saat card berada di tahap Review / Testing, serta panel pelacakan waktu dengan tombol Mulai/Hentikan timer dan catatan waktu manual. Card juga menampilkan avatar dan nama pembuat beserta perannya, avatar pengerja, dan badge Gitea."
+  "Board menampilkan empat kolom tetap beserta jumlah card pada tiap kolom, dengan filter pencarian, prioritas, label, pengerja, dan tenggat. Halaman detail card memuat deskripsi, checklist, komentar, aktivitas, panel gate review dan persetujuan assignee saat card berada di tahap Review / Testing, serta panel pelacakan waktu dengan tombol Mulai/Hentikan timer dan catatan waktu manual. Card juga menampilkan avatar dan nama pembuat beserta perannya, avatar pengerja, dan badge Gitea. Checklist hanya bisa ditautkan atau dilepas ke commit Gitea saat card berstatus In Progress; checkbox checklist tercentang otomatis saat item ditautkan dan kembali kosong setelah tautan terakhir dilepas. Card baru hanya dibuat di To Do, mulai kerja mewajibkan minimal satu checklist, dan pengajuan ke Review / Testing mewajibkan tautan commit atau PR/issue."
 );
 
 // 15 — Hasil pengujian
 const s15 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s15, "228 tes otomatis lulus tanpa kegagalan");
+heading(s15, "252 tes otomatis lulus tanpa kegagalan");
 const testStats = [
-  ["228", "Tes total"],
-  ["1237", "Assertion Pest"],
-  ["49", "Berkas tes"],
+  ["252", "Tes total"],
+  ["1387", "Assertion Pest"],
+  ["53", "Berkas tes"],
   ["0", "Gagal"],
 ];
 testStats.forEach(([num, label], i) => {
@@ -1030,7 +1030,7 @@ const testData = [
   {
     name: "Jumlah tes",
     labels: ["Pest (backend & API)", "Vitest (komponen frontend)", "Playwright (E2E)"],
-    values: [185, 22, 21],
+    values: [208, 22, 22],
   },
 ];
 s15.addChart(
@@ -1045,7 +1045,7 @@ s15.addChart(
     barGapWidthPct: 60,
     chartColors: [C.blue],
     showTitle: true,
-    title: "Distribusi 228 tes per lapisan",
+    title: "Distribusi 252 tes per lapisan",
     titleFontFace: BODY,
     titleFontSize: 12,
     titleColor: C.ink,
@@ -1082,7 +1082,7 @@ bodyText(s15, "Pest · Vitest · Playwright · PHPStan bersih · Pint terformat 
 });
 notes(
   s15,
-  "Sebanyak 228 tes otomatis dinyatakan lulus tanpa kegagalan: 185 tes Pest (1237 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 21 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
+  "Sebanyak 252 tes otomatis dinyatakan lulus tanpa kegagalan: 208 tes Pest (1387 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 22 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, aturan workflow card, checklist dan tautan commit, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
 );
 
 // 16 — Penjadwalan & kualitas
@@ -1134,7 +1134,7 @@ const conclusions = [
   "Sprintly menghubungkan Kanban dengan Gitea: repositori menjadi workspace, issue menjadi card, dan CI/review menjadi syarat Done.",
   "Sinkronisasi idempoten dan tetap aman ketika API Gitea gagal; gate review berlapis: CI, reviewer, assignee, dan override beralasan.",
   "Tiga peran global dengan workspace terbuka; aksi merusak dibatasi oleh PermissionService.",
-  "228 tes (185 Pest · 22 Vitest · 21 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
+  "252 tes (208 Pest · 22 Vitest · 22 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
 ];
 conclusions.forEach((text, i) => {
   const y = 1.62 + i * 1.27;
@@ -1159,7 +1159,7 @@ conclusions.forEach((text, i) => {
 });
 notes(
   s17,
-  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 228 tes otomatis (185 Pest, 22 Vitest, 21 E2E) yang lulus."
+  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 252 tes otomatis (208 Pest, 22 Vitest, 22 E2E) yang lulus."
 );
 
 // 18 — Saran

@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @mixin Workspace
  *
  * @property string|null $role
+ * @property bool|null $matched_boards_only
  * @property int|null $archived_boards_count
  * @property int|null $archived_cards_count
  */
@@ -34,6 +35,7 @@ class WorkspaceResource extends JsonResource
             'createdAt' => $this->created_at?->toJSON(),
             'updatedAt' => $this->updated_at?->toJSON(),
             'role' => $this->when($this->role !== null, fn (): mixed => $this->role),
+            'matchedBoardsOnly' => (bool) ($this->matched_boards_only ?? false),
             'owner' => UserResource::make($this->whenLoaded('owner')),
             'boards' => BoardResource::collection($this->whenLoaded('boards')),
             'members' => WorkspaceMemberResource::collection($this->whenLoaded('members')),

@@ -16,6 +16,7 @@ use App\Models\Label;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,8 @@ use Throwable;
 
 class WorkspaceService
 {
+    private const PER_PAGE = 10;
+
     public function __construct(
         private readonly PermissionService $permissions,
         private readonly GiteaService $gitea,
@@ -68,6 +71,149 @@ class WorkspaceService
         $this->withArchivedCardCounts($workspaces);
 
         return $workspaces;
+    }
+
+    /**
+     * Daftar workspace untuk halaman workspace dengan pagination dan filter
+     * server-side agar tetap ringan ketika data banyak.
+     *
+     * @param  array{search?: string|null, organization?: string|null, year?: int|null, month?: int|null}  $filters
+     * @return LengthAwarePaginator<int, Workspace>
+     */
+    public function paginateForUser(User $user, array $filters = []): LengthAwarePaginator
+    {
+        $roleByWorkspace = WorkspaceMember::query()
+            ->where('user_id', $user->id)
+            ->pluck('role', 'workspace_id');
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $organization = $filters['organization'] ?? null;
+        $year = $filters['year'] ?? null;
+        $month = $filters['month'] ?? null;
+
+        $workspaces = Workspace::query()
+            ->withCount([
+                'boards' => fn ($boards) => $boards->whereNull('archived_at'),
+                'members',
+                'boards as archived_boards_count' => fn ($boards) => $boards->whereNotNull('archived_at'),
+            ])
+            ->with([
+                'boards' => fn ($boards) => $boards
+                    ->whereNull('archived_at')
+                    ->withCount('statuses')
+                    ->orderBy('created_at'),
+                'owner:id,name',
+            ])
+            ->when(
+                $organization !== null && $organization !== '',
+                fn ($query) => $query->where('gitea_repo_owner', $organization),
+            )
+            ->when(
+                $year !== null,
+                fn ($query) => $query->whereYear('gitea_repo_created_at', $year),
+            )
+            ->when(
+                $month !== null,
+                fn ($query) => $query->whereMonth('gitea_repo_created_at', $month),
+            )
+            ->when($search !== '', function ($query) use ($search): void {
+                $like = '%'.mb_strtolower($search).'%';
+
+                $query->where(function ($query) use ($like): void {
+                    $query->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw("LOWER(COALESCE(description, '')) LIKE ?", [$like])
+                        ->orWhereRaw("LOWER(COALESCE(gitea_repo_owner, '')) LIKE ?", [$like])
+                        ->orWhereRaw("LOWER(COALESCE(gitea_repo_name, '')) LIKE ?", [$like])
+                        ->orWhereHas('boards', function ($boards) use ($like): void {
+                            $boards->whereNull('archived_at')
+                                ->whereRaw('LOWER(title) LIKE ?', [$like]);
+                        });
+                });
+            })
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE);
+
+        $canManageAll = $user->hasPermission('workspaces.manage');
+
+        $workspaces->getCollection()->each(function (Workspace $workspace) use ($user, $roleByWorkspace, $canManageAll, $search): void {
+            $workspace->role = match (true) {
+                $workspace->owner_id === $user->id => 'owner',
+                $canManageAll => 'admin',
+                default => $roleByWorkspace[$workspace->id] ?? 'member',
+            };
+
+            if ($search === '' || $this->workspaceMatchesSearch($workspace, $search)) {
+                $workspace->setAttribute('matched_boards_only', false);
+
+                return;
+            }
+
+            $workspace->setRelation(
+                'boards',
+                $workspace->boards
+                    ->filter(fn (Board $board): bool => mb_stripos($board->title, $search) !== false)
+                    ->values(),
+            );
+            $workspace->setAttribute('matched_boards_only', true);
+        });
+
+        $this->withArchivedCardCounts($workspaces->getCollection());
+
+        return $workspaces;
+    }
+
+    /**
+     * Opsi filter organisasi dan tahun untuk halaman workspace.
+     *
+     * @return array{organizations: array<int, string>, years: array<int, string>}
+     */
+    public function filterOptions(): array
+    {
+        $organizations = Workspace::query()
+            ->whereNotNull('gitea_repo_owner')
+            ->where('gitea_repo_owner', '<>', '')
+            ->distinct()
+            ->orderBy('gitea_repo_owner')
+            ->pluck('gitea_repo_owner')
+            ->map(fn ($value): string => (string) $value)
+            ->values()
+            ->all();
+
+        $years = Workspace::query()
+            ->whereNotNull('gitea_repo_created_at')
+            ->pluck('gitea_repo_created_at')
+            ->map(fn ($value): string => Carbon::parse((string) $value)->format('Y'))
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+
+        return [
+            'organizations' => $organizations,
+            'years' => $years,
+        ];
+    }
+
+    public function countAll(): int
+    {
+        return Workspace::query()->count();
+    }
+
+    private function workspaceMatchesSearch(Workspace $workspace, string $search): bool
+    {
+        foreach ([
+            $workspace->name,
+            $workspace->description,
+            $workspace->gitea_repo_owner,
+            $workspace->gitea_repo_name,
+        ] as $value) {
+            if ($value !== null && mb_stripos($value, $search) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
