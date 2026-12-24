@@ -9,6 +9,7 @@ use App\Models\Card;
 use App\Models\CardAssignee;
 use App\Models\CardLabel;
 use App\Models\ChecklistItem;
+use App\Models\ChecklistItemRef;
 use App\Models\Comment;
 use App\Models\Doc;
 use App\Models\Label;
@@ -210,6 +211,24 @@ class DemoWorkspaceSeeder extends Seeder
         ChecklistItem::create(['card_id' => $card5->id, 'content' => 'Tautkan card ke issue Gitea', 'position' => 1, 'is_done' => false]);
         ChecklistItem::create(['card_id' => $card6->id, 'content' => 'Panel persetujuan assignee', 'position' => 0, 'is_done' => true]);
         ChecklistItem::create(['card_id' => $card6->id, 'content' => 'Reset vote saat keluar Review', 'position' => 1, 'is_done' => true]);
+
+        // Card demo To Do punya checklist yang sudah tertaut commit agar alur
+        // To Do → In Progress → Review / Testing bisa didemokan.
+        $card4Checklist = ChecklistItem::query()
+            ->where('card_id', $card4->id)
+            ->orderBy('position')
+            ->first();
+
+        if ($card4Checklist !== null) {
+            ChecklistItemRef::create([
+                'checklist_item_id' => $card4Checklist->id,
+                'ref_key' => 'demo-commit-card4',
+                'message' => 'feat: simpan urutan card dan audit status',
+                'author' => 'member',
+                'url' => 'https://gitea.agsatu.net/agsatu/task-manager/commit/demo-commit-card4',
+                'branch' => 'main',
+            ]);
+        }
 
         Doc::create([
             'workspace_id' => $workspace->id,

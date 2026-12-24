@@ -3,6 +3,7 @@
 use App\Models\Board;
 use App\Models\BoardStatus;
 use App\Models\Card;
+use App\Models\ChecklistItem;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Workspace;
@@ -23,6 +24,13 @@ function provisionRoleFixture(User $owner): array
     $card = Card::create([
         'title' => 'Card',
         'status_id' => $status->id,
+        'position' => 0,
+        'created_by_id' => $owner->id,
+    ]);
+
+    ChecklistItem::create([
+        'card_id' => $card->id,
+        'content' => 'Checklist awal',
         'position' => 0,
     ]);
 

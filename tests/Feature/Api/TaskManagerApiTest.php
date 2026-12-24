@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ActivityLog;
+use App\Models\ChecklistItem;
 use App\Models\GiteaLink;
 use App\Models\User;
 use App\Models\Workspace;
@@ -86,6 +87,12 @@ it('moves cards between statuses and records activity', function () {
         ->assertOk()
         ->assertJsonPath('board.statuses.1.title', 'In Progress')
         ->json('board.statuses.1.id');
+
+    ChecklistItem::create([
+        'card_id' => $cardId,
+        'content' => 'Checklist sebelum mulai',
+        'position' => 0,
+    ]);
 
     $this->patchJson("/api/cards/{$cardId}", [
         'statusId' => $secondListId,

@@ -32,6 +32,20 @@ export function CardStatusActions({
 }) {
   const [busy, setBusy] = React.useState(false);
   const stage = taskStage(card.status?.title);
+  const checklistItems = card.checklistItems ?? [];
+  const hasChecklist = checklistItems.length > 0;
+  const hasCommitLink = checklistItems.some(
+    (item) => (item.refs?.length ?? 0) > 0,
+  );
+  const hasPrLink = (card.giteaLinks?.length ?? 0) > 0;
+  const canStartWork = hasChecklist;
+  const canSubmitReview = hasCommitLink || hasPrLink;
+  const blockedHint =
+    stage === "todo" && !canStartWork
+      ? "Tambahkan minimal 1 checklist sebelum mulai mengerjakan."
+      : stage === "progress" && !canSubmitReview
+        ? "Tautkan minimal 1 checklist ke commit Gitea atau tautkan card ke PR/issue Gitea sebelum mengajukan Review / Testing."
+        : null;
 
   const moveTo = async (targetStage: TaskStage, label: string) => {
     const status = findStatusByStage(board?.statuses, targetStage);
@@ -77,7 +91,8 @@ export function CardStatusActions({
         type="button"
         size="lg"
         variant="success"
-        disabled={busy}
+        disabled={busy || !canStartWork}
+        title={!canStartWork ? "Tambahkan minimal 1 checklist terlebih dahulu" : undefined}
         onClick={() => void moveTo("progress", progress.title)}
         className="min-w-36 gap-2"
       >
@@ -109,7 +124,12 @@ export function CardStatusActions({
           type="button"
           size="lg"
           variant="success"
-          disabled={busy}
+          disabled={busy || !canSubmitReview}
+          title={
+            !canSubmitReview
+              ? "Tautkan minimal 1 checklist ke commit Gitea atau tautkan card ke PR/issue Gitea"
+              : undefined
+          }
           onClick={() => void moveTo("review", review.title)}
           className="min-w-36 gap-2"
         >
@@ -170,6 +190,9 @@ export function CardStatusActions({
 
   return (
     <div className={cn("mt-4 flex flex-col items-end gap-2", className)}>
+      {blockedHint ? (
+        <p className="text-right text-[11px] text-slate-500">{blockedHint}</p>
+      ) : null}
       {actions.length > 0 ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {actions}

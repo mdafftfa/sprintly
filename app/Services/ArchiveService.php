@@ -37,13 +37,14 @@ class ArchiveService
             ->whereHas('status.board', fn ($query) => $query
                 ->where('workspace_id', $workspaceId)
                 ->whereNull('archived_at'))
-            ->with(['status:id,title,board_id', 'status.board:id,title'])
+            ->with(['status:id,title,board_id', 'status.board:id,title', 'creator.role'])
             ->orderByDesc('archived_at')
             ->get()
             ->map(fn (Card $card): array => [
                 'id' => $card->id,
                 'title' => $card->title,
                 'archivedAt' => $card->archived_at?->toJSON(),
+                'canDelete' => $this->permissions->canDeleteCard($user, $card),
                 'status' => [
                     'title' => $card->status->title,
                     'board' => [

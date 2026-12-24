@@ -63,6 +63,7 @@ class CardController extends Controller
         return response()->json([
             'card' => new CardResource($card),
             'canManage' => in_array($role, ['owner', 'admin'], true),
+            'canDelete' => $user instanceof User && $this->permissions->canDeleteCard($user, $card),
         ]);
     }
 

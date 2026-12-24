@@ -274,7 +274,7 @@ export function ArchiveModal({
                         >
                           <ArchiveRestore size={16} />
                         </Button>
-                        {canManage && (
+                        {card.canDelete && (
                           <Button
                             type="button"
                             variant="ghost"
@@ -293,9 +293,9 @@ export function ArchiveModal({
                   );
                 })}
               </ul>
-              {!canManage && (
+              {archive.cards.some((card) => !card.canDelete) && (
                 <p className="mt-1 px-1 text-[11px] text-slate-400">
-                  Hanya admin/owner workspace yang bisa menghapus card permanen.
+                  Hanya pembuat card atau Admin/Superadmin yang bisa menghapus card permanen.
                 </p>
               )}
             </section>

@@ -16,10 +16,14 @@ test.describe("Pelacakan waktu", () => {
     await expect(page).toHaveURL(/\/board\//);
 
     await page
-      .getByText("Drag-and-drop card antar status", { exact: true })
+      .getByText("CRUD Board dan Status", { exact: true })
       .first()
       .click();
     await expect(page).toHaveURL(/\/card\//);
+
+    await expect(
+      page.getByRole("button", { name: "Mulai Timer", exact: true }),
+    ).toBeVisible();
 
     await page
       .getByRole("button", { name: "Mulai Timer", exact: true })

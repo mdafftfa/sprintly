@@ -1192,11 +1192,68 @@ notes(
   "Untuk pengembangan berikutnya: aktivasi CI dan reviewer di semua repositori agar gate review berjalan penuh, penyempurnaan monitoring produksi (Laravel Pulse sudah aktif; tinggal error tracker dan uptime check) beserta backup terjadwal, laporan produktivitas dan ekspor data, serta pengaturan status board agar tim lain dapat menyesuaikan alur kerja."
 );
 
-// 19 — Closing
-const s19 = pres.addSlide({ masterName: "CLOSING", sectionTitle: "Penutup" });
-heading(s19, "Terima kasih");
-s19.addText("Diskusi dan pertanyaan", { placeholder: "body" });
-s19.addText(
+// 19 — Demo gate review
+const s19 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Penutup" });
+heading(s19, "Demo gate review: empat skenario");
+const demoScenarios = [
+  [
+    "1 · CI sukses + semua assignee setuju",
+    "Otomatis Done (jika reviewer PR APPROVED)",
+    "Check CI success + reviewer PR APPROVED → card otomatis pindah ke Done saat detail card dibuka. Bila reviewer belum approve, klik Selesaikan (Done).",
+    C.green,
+  ],
+  [
+    "2 · CI sukses + ada assignee menolak",
+    "Kembali ke In Progress",
+    "Vote Tidak setuju langsung mengembalikan card ke In Progress; penolakan assignee mengalahkan CI. Vote assignee di-reset.",
+    C.red,
+  ],
+  [
+    "3 · Tanpa CI + semua assignee setuju",
+    "Done manual",
+    "Tanpa check CI, verdict bukan passed sehingga card tetap di Review / Testing. Semua assignee Setuju → klik Selesaikan (Done).",
+    C.accent,
+  ],
+  [
+    "4 · Tanpa CI + ada assignee menolak",
+    "Kembali ke In Progress",
+    "Vote Tidak setuju tetap mengembalikan card ke In Progress; tombol Done manual ditolak dengan pesan 422.",
+    C.red,
+  ],
+];
+demoScenarios.forEach(([title, result, desc, color], i) => {
+  const x = 0.65 + (i % 2) * 6.165;
+  const y = 1.55 + Math.floor(i / 2) * 2.3;
+  card(s19, { x, y, w: 5.865, h: 2.05, fill: C.tint, line: C.hairline, objectName: `Skenario demo ${i + 1}` });
+  s19.addShape(S.ellipse, {
+    x: x + 0.22,
+    y: y + 0.24,
+    w: 0.16,
+    h: 0.16,
+    fill: { color },
+    line: { color, size: 0 },
+    objectName: `Penanda skenario ${i + 1}`,
+  });
+  bodyText(s19, title, { x: x + 0.5, y: y + 0.16, w: 5.15, h: 0.34, fontSize: 13.5, bold: true, color: C.ink });
+  bodyText(s19, result, { x: x + 0.5, y: y + 0.52, w: 5.15, h: 0.36, fontSize: 15, bold: true, color });
+  bodyText(s19, desc, { x: x + 0.5, y: y + 0.95, w: 5.15, h: 1.0, fontSize: 11.5, color: "3D4C60" });
+});
+card(s19, { x: 0.65, y: 6.12, w: 12.03, h: 0.62, fill: C.soft, line: C.hairline, objectName: "Catatan demo" });
+bodyText(
+  s19,
+  "Auto Done = check CI sukses + reviewer PR APPROVED. Persetujuan assignee membuka Done manual; Owner/Admin dapat Paksa ke Done (override) dengan alasan ≥5 karakter.",
+  { x: 0.9, y: 6.18, w: 11.53, h: 0.5, fontSize: 10.5, color: C.slate, valign: "middle" }
+);
+notes(
+  s19,
+  "Demo gate review di akhir video. Siapkan satu card di Review / Testing dengan dua assignee dan tertaut PR Gitea. Skenario 1: check CI success dan reviewer PR APPROVED, kedua assignee klik Setuju, lalu buka detail card atau klik Cek ulang Gitea → card otomatis pindah ke Done. Skenario 2: kembalikan card ke Review / Testing, CI success, satu assignee klik Tidak setuju → card langsung kembali ke In Progress dan vote di-reset. Skenario 3: card tanpa CI (tanpa link Gitea atau PR tanpa check), kedua assignee Setuju → card tetap di Review / Testing, lalu klik Selesaikan (Done) → Done manual. Skenario 4: tanpa CI, satu assignee klik Tidak setuju → card kembali ke In Progress dan tombol Done manual ditolak. Catatan: auto Done mensyaratkan check CI sukses dan reviewer PR APPROVED; persetujuan assignee saja hanya membuka Done manual. Owner/Admin dapat memakai Paksa ke Done dengan alasan minimal 5 karakter. Urutan demo: 1 → 2 → 3 → 4."
+);
+
+// 20 — Closing
+const s20 = pres.addSlide({ masterName: "CLOSING", sectionTitle: "Penutup" });
+heading(s20, "Terima kasih");
+s20.addText("Diskusi dan pertanyaan", { placeholder: "body" });
+s20.addText(
   [
     { text: "Muhammad Daffa Teuku Filan Alfarizhi · NRP 3124510006", options: { fontSize: 13.5, bold: true, color: C.white, breakLine: true } },
     { text: "D3 Teknik Informatika (PJJ) — Politeknik Elektronika Negeri Surabaya", options: { fontSize: 11.5, color: C.mist } },
@@ -1204,7 +1261,7 @@ s19.addText(
   { x: 0.75, y: 5.15, w: 9.5, h: 0.9, fontFace: BODY, margin: 0, valign: "top", isTextBox: true }
 );
 notes(
-  s19,
+  s20,
   "Terima kasih atas perhatiannya. Saya membuka sesi diskusi dan pertanyaan."
 );
 

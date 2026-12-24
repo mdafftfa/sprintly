@@ -277,6 +277,7 @@ export interface ArchivedCard {
     id: string;
     title: string;
     archivedAt?: string | null;
+    canDelete?: boolean;
     status?: {
         title?: string | null;
         board?: { id?: string | null; title?: string | null } | null;

@@ -109,6 +109,52 @@ class PermissionService
         return $role;
     }
 
+    /**
+     * Hapus/arsip card hanya oleh pembuat card atau Admin/Superadmin dengan
+     * aturan kepemilikan peran pembuat:
+     * - Pembuat card selalu boleh menghapus card miliknya.
+     * - Card buatan Member: Admin/Superadmin boleh menghapus.
+     * - Card buatan Admin: hanya Superadmin dan Admin pembuatnya.
+     * - Card buatan Superadmin: hanya Superadmin pembuatnya.
+     * - Card tanpa pembuat (mis. impor Gitea): Admin/Superadmin boleh.
+     */
+    public function canDeleteCard(User $user, Card $card): bool
+    {
+        if ($card->created_by_id !== null && $card->created_by_id === $user->id) {
+            return true;
+        }
+
+        $actorRole = $user->role?->name;
+
+        if (! in_array($actorRole, ['admin', 'super_admin'], true)) {
+            return false;
+        }
+
+        $creator = $card->creator()->with('role')->first();
+
+        if ($creator === null) {
+            return true;
+        }
+
+        $creatorRole = $creator->role?->name;
+
+        if ($actorRole === 'super_admin') {
+            return $creatorRole !== 'super_admin';
+        }
+
+        return $creatorRole === null || $creatorRole === 'member';
+    }
+
+    public function requireCanDeleteCard(User $user, Card $card): void
+    {
+        if (! $this->canDeleteCard($user, $card)) {
+            throw new ApiException(
+                403,
+                'Hanya pembuat card atau Admin/Superadmin yang berhak menghapus card ini.',
+            );
+        }
+    }
+
     public function isAdmin(User $user, string $workspaceId): bool
     {
         return in_array($this->role($user, $workspaceId), ['owner', 'admin'], true);

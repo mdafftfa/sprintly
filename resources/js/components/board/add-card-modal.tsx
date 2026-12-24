@@ -15,25 +15,31 @@ export function AddCardModal({
   open,
   onClose,
   statuses,
-  defaultStatusId,
   onCardAdded,
 }: {
   open: boolean;
   onClose: () => void;
   statuses: BoardStatus[];
-  defaultStatusId?: string;
   onCardAdded: (card: Card) => void;
 }) {
   const [statusId, setStatusId] = React.useState("");
   const [title, setTitle] = React.useState("");
   const [adding, setAdding] = React.useState(false);
 
-  // Reset form setiap kali modal dibuka; status default mengikuti kolom terpilih.
+  const todoStatus = React.useMemo(
+    () =>
+      statuses.find((status) =>
+        ["to do", "todo"].includes(status.title.trim().toLowerCase()),
+      ) ?? statuses[0],
+    [statuses],
+  );
+
+  // Reset form setiap kali modal dibuka; card baru selalu masuk To Do.
   React.useEffect(() => {
     if (!open) return;
     setTitle("");
-    setStatusId(defaultStatusId ?? statuses[0]?.id ?? "");
-  }, [open, defaultStatusId, statuses]);
+    setStatusId(todoStatus?.id ?? "");
+  }, [open, todoStatus]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -65,20 +71,18 @@ export function AddCardModal({
           <NativeSelect
             id="new-card-status"
             value={statusId}
-            onChange={(event) => setStatusId(event.target.value)}
             className="w-full text-sm"
-            disabled={statuses.length === 0}
+            disabled
           >
-            {statuses.length === 0 ? (
-              <option value="">Belum ada status</option>
+            {todoStatus ? (
+              <option value={todoStatus.id}>{todoStatus.title}</option>
             ) : (
-              statuses.map((status) => (
-                <option key={status.id} value={status.id}>
-                  {status.title}
-                </option>
-              ))
+              <option value="">Belum ada status</option>
             )}
           </NativeSelect>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Card baru selalu masuk kolom To Do.
+          </p>
         </div>
         <div>
           <Label htmlFor="new-card-title">Judul card</Label>

@@ -27,6 +27,12 @@ class CardService
         $workspaceId = $this->permissions->workspaceIdFromList($statusId);
         $role = $this->permissions->requireContributor($user, $workspaceId);
 
+        $status = BoardStatus::query()->find($statusId);
+
+        if ($status === null || ! in_array(mb_strtolower(trim($status->title)), ['to do', 'todo'], true)) {
+            throw new ApiException(422, 'Card baru harus dibuat di status To Do.');
+        }
+
         $maxPosition = Card::query()->where('status_id', $statusId)->max('position');
 
         $card = Card::create([
@@ -125,6 +131,27 @@ class CardService
                 app(GiteaReviewService::class)->assertCanEnterDone($card, $user);
             }
 
+            if (in_array($currentTitle, ['to do', 'todo'], true) && $newTitle === 'in progress') {
+                if (! $card->checklistItems()->exists()) {
+                    throw new ApiException(422, 'Tambahkan minimal 1 checklist sebelum mulai mengerjakan card.');
+                }
+            }
+
+            $enteringReview = ! in_array($currentTitle, GiteaReviewService::REVIEW_STATUS_TITLES, true)
+                && in_array($newTitle, GiteaReviewService::REVIEW_STATUS_TITLES, true);
+
+            if ($enteringReview) {
+                $hasCommitLink = $card->checklistItems()->whereHas('refs')->exists();
+                $hasPrLink = $card->giteaLinks()->exists();
+
+                if (! $hasCommitLink && ! $hasPrLink) {
+                    throw new ApiException(
+                        422,
+                        'Tautkan minimal 1 checklist ke commit Gitea atau tautkan card ke PR/issue Gitea sebelum mengajukan Review / Testing.',
+                    );
+                }
+            }
+
             // Jaga konsistensi: status Done ⇔ is_done/completed_at. Kecuali
             // klien mengirim isDone eksplisit (toggle manual).
             if (! array_key_exists('isDone', $data)) {
@@ -158,11 +185,9 @@ class CardService
 
     public function archive(User $user, string $cardId): Card
     {
-        $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        // Hapus/arsip card hanya owner/admin workspace (assignee biasa tidak).
-        $this->permissions->requireAdmin($user, $workspaceId);
+        $card = Card::query()->with('creator.role')->findOrFail($cardId);
+        $this->permissions->requireCanDeleteCard($user, $card);
 
-        $card = Card::findOrFail($cardId);
         $card->update(['archived_at' => now()]);
 
         ActivityLog::create([
@@ -195,11 +220,10 @@ class CardService
 
     public function remove(User $user, string $cardId): void
     {
-        $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
-        // Hapus permanen hanya untuk owner/admin workspace (OQ-03).
-        $this->permissions->requireAdmin($user, $workspaceId);
+        $card = Card::query()->with('creator.role')->findOrFail($cardId);
+        $this->permissions->requireCanDeleteCard($user, $card);
 
-        Card::findOrFail($cardId)->delete();
+        $card->delete();
     }
 
     public function addLabel(User $user, string $cardId, string $labelId): CardLabel

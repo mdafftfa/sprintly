@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import api, { apiErrorMessage } from "@/lib/api";
+import { taskStage } from "@/lib/task-stage";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useWorkspaceMembers } from "@/hooks/use-workspace-members";
 import { Modal } from "@/components/ui/modal";
@@ -58,6 +59,7 @@ export function CardModal({
   onUpdated,
   variant = "modal",
   canManage = true,
+  canDelete = false,
 }: {
   card: Card | null;
   board: Board | null;
@@ -65,6 +67,7 @@ export function CardModal({
   onUpdated?: () => void;
   variant?: "modal" | "page";
   canManage?: boolean;
+  canDelete?: boolean;
 }) {
   const [detail, setDetail] = React.useState<Card | null>(card);
   const [editingTitle, setEditingTitle] = React.useState(false);
@@ -318,7 +321,7 @@ export function CardModal({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          {canManage ? (
+          {canDelete ? (
             <Button
               onClick={deleteCard}
               loading={deleting}
@@ -470,9 +473,11 @@ export function CardModal({
             />
           </div>
 
-          <div className={isPage ? `${pageSection} [&>*]:mb-0` : ""}>
-            <TimeTrackingPanel cardId={card.id} />
-          </div>
+          {taskStage(detail.status?.title) === "progress" ? (
+            <div className={isPage ? `${pageSection} [&>*]:mb-0` : ""}>
+              <TimeTrackingPanel cardId={card.id} />
+            </div>
+          ) : null}
 
           {/* Tabs */}
           <div className={isPage ? pageSection : ""}>
