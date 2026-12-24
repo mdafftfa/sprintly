@@ -14,21 +14,23 @@ import type { ChecklistItem, GiteaCommitItem } from "@/types";
 /**
  * Checklist card. Tiap item bisa ditautkan ke satu atau beberapa commit Gitea
  * terbaru (branch default repo); menautkan otomatis menandai item selesai.
+ * Tautan commit hanya bisa dikelola saat card berada di status In Progress.
  */
 export function ChecklistPanel({
   cardId,
   boardId,
   items = [],
+  canLinkCommit = false,
   onReload,
 }: {
   cardId: string;
   boardId?: string;
   items?: ChecklistItem[];
+  canLinkCommit?: boolean;
   onReload?: () => void;
 }) {
   const [newContent, setNewContent] = React.useState("");
   const [adding, setAdding] = React.useState(false);
-  const [togglingId, setTogglingId] = React.useState<string | null>(null);
   const [removingId, setRemovingId] = React.useState<string | null>(null);
   const [pickerItemId, setPickerItemId] = React.useState<string | null>(null);
   const [linkingId, setLinkingId] = React.useState<string | null>(null);
@@ -101,20 +103,6 @@ export function ChecklistPanel({
       toast.error(apiErrorMessage(error, "Gagal menambah item checklist"));
     } finally {
       setAdding(false);
-    }
-  };
-
-  const toggleItem = async (item: ChecklistItem) => {
-    setTogglingId(item.id);
-    try {
-      await api.patch(`/cards/${cardId}/checklist/${item.id}`, {
-        isDone: !item.isDone,
-      });
-      onReload?.();
-    } catch (error) {
-      toast.error(apiErrorMessage(error, "Gagal update item"));
-    } finally {
-      setTogglingId(null);
     }
   };
 
@@ -194,6 +182,12 @@ export function ChecklistPanel({
 
       {total > 0 && <Progress value={progress} className="mb-2" />}
 
+      {!canLinkCommit ? (
+        <p className="mb-2 text-[11px] text-slate-400">
+          Tautkan commit hanya tersedia saat card di status In Progress.
+        </p>
+      ) : null}
+
       <div className="mb-2 space-y-1.5">
         {items.map((item) => {
           const refCount = item.refs?.length ?? 0;
@@ -206,8 +200,9 @@ export function ChecklistPanel({
               <div className="flex items-center gap-2">
                 <Checkbox
                   checked={item.isDone}
-                  disabled={togglingId === item.id}
-                  onCheckedChange={() => toggleItem(item)}
+                  disabled
+                  className="disabled:cursor-default disabled:opacity-100"
+                  title="Checkbox tercentang otomatis saat item ditautkan ke commit Gitea"
                 />
                 <span
                   className={`flex-1 text-sm ${
@@ -219,7 +214,7 @@ export function ChecklistPanel({
                   {item.content}
                 </span>
 
-                {boardId ? (
+                {canLinkCommit && boardId ? (
                   <Button
                     type="button"
                     variant="ghost"
@@ -275,21 +270,23 @@ export function ChecklistPanel({
                           {ref.branch}
                         </span>
                       ) : null}
-                      <button
-                        type="button"
-                        onClick={() => void unlinkRef(item.id, ref.id)}
-                        disabled={unlinkingId === ref.id}
-                        className="ml-auto shrink-0 rounded p-0.5 text-slate-300 transition hover:bg-red-50 hover:text-red-500"
-                        aria-label="Lepas tautan commit"
-                      >
-                        <X size={11} />
-                      </button>
+                      {canLinkCommit ? (
+                        <button
+                          type="button"
+                          onClick={() => void unlinkRef(item.id, ref.id)}
+                          disabled={unlinkingId === ref.id}
+                          className="ml-auto shrink-0 rounded p-0.5 text-slate-300 transition hover:bg-red-50 hover:text-red-500"
+                          aria-label="Lepas tautan commit"
+                        >
+                          <X size={11} />
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
               ) : null}
 
-              {pickerItemId === item.id ? (
+              {canLinkCommit && pickerItemId === item.id ? (
                 <div className="mt-2 ml-7 rounded-lg border border-border bg-white p-2">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <span className="text-[11px] font-medium text-slate-500">

@@ -32,6 +32,8 @@ function provisionApprovalCard($test, User $owner): array
 
     $itemId = $test->postJson("/api/cards/{$cardId}/checklist", ['content' => 'Checklist fitur'])
         ->assertCreated()->json('item.id');
+    $test->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['In Progress']])
+        ->assertOk();
     $test->postJson("/api/cards/{$cardId}/checklist/{$itemId}/refs", [
         'sha' => 'abc1234def567890',
         'message' => 'feat: fitur',

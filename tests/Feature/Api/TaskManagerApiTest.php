@@ -126,8 +126,14 @@ it('supports comments, checklist items and labels on a card', function () {
     ])->assertCreated()->assertJsonPath('item.isDone', false)->json('item.id');
 
     $this->patchJson("/api/cards/{$cardId}/checklist/{$itemId}", ['isDone' => true])
+        ->assertStatus(422);
+
+    $this->patchJson("/api/cards/{$cardId}/checklist/{$itemId}", [
+        'content' => 'Write tests thoroughly',
+    ])
         ->assertOk()
-        ->assertJsonPath('item.isDone', true);
+        ->assertJsonPath('item.content', 'Write tests thoroughly')
+        ->assertJsonPath('item.isDone', false);
 
     $labelId = $this->postJson('/api/labels', [
         'boardId' => $boardId,

@@ -469,7 +469,11 @@ export function CardModal({
               cardId={card.id}
               boardId={board?.id}
               items={detail.checklistItems}
-              onReload={reloadDetail}
+              canLinkCommit={taskStage(detail.status?.title) === "progress"}
+              onReload={async () => {
+                await reloadDetail();
+                onUpdated?.();
+              }}
             />
           </div>
 

@@ -340,7 +340,19 @@ class CardService
         }
 
         if (array_key_exists('isDone', $data)) {
-            $payload['is_done'] = (bool) $data['isDone'];
+            $isDone = (bool) $data['isDone'];
+            $hasRefs = $item->refs()->exists();
+
+            if ($isDone !== $hasRefs) {
+                throw new ApiException(
+                    422,
+                    $isDone
+                        ? 'Checklist hanya bisa dicentang dengan menautkan commit Gitea.'
+                        : 'Lepas tautan commit Gitea terlebih dahulu untuk mengosongkan checklist.',
+                );
+            }
+
+            $payload['is_done'] = $isDone;
         }
 
         $item->update($payload);
@@ -367,6 +379,7 @@ class CardService
 
     /**
      * Tautkan item checklist ke satu commit Gitea; item otomatis ditandai selesai.
+     * Hanya boleh dilakukan saat card berada di status In Progress.
      *
      * @param  array<string, mixed>  $data
      */
@@ -383,6 +396,8 @@ class CardService
         if ($item === null) {
             throw new ApiException(404, 'Checklist item not found');
         }
+
+        $this->assertCardIsInProgress($cardId);
 
         $ref = ChecklistItemRef::query()->updateOrCreate(
             [
@@ -427,6 +442,27 @@ class CardService
             throw new ApiException(404, 'Commit link not found');
         }
 
+        $this->assertCardIsInProgress($cardId);
+
         $ref->delete();
+
+        $hasRefs = ChecklistItemRef::query()
+            ->where('checklist_item_id', $itemId)
+            ->exists();
+
+        ChecklistItem::query()
+            ->whereKey($itemId)
+            ->update(['is_done' => $hasRefs]);
+    }
+
+    private function assertCardIsInProgress(string $cardId): void
+    {
+        $card = Card::query()->findOrFail($cardId);
+        $statusTitle = BoardStatus::query()->whereKey($card->status_id)->value('title');
+        $normalized = is_string($statusTitle) ? mb_strtolower(trim($statusTitle)) : '';
+
+        if ($normalized !== 'in progress') {
+            throw new ApiException(422, 'Tautkan commit hanya bisa dilakukan saat card berada di status In Progress.');
+        }
     }
 }

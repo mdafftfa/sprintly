@@ -8,7 +8,7 @@ use App\Support\Jwt;
 use Illuminate\Support\Facades\Http;
 
 /**
- * @return array{workspaceId: string, boardId: string, cardId: string}
+ * @return array{workspaceId: string, boardId: string, cardId: string, statuses: array<string, string>}
  */
 function provisionChecklistLinkBoard($test, User $user): array
 {
@@ -24,12 +24,15 @@ function provisionChecklistLinkBoard($test, User $user): array
     $workspaceId = $workspace->id;
     $boardId = $test->postJson('/api/boards', ['workspaceId' => $workspaceId, 'title' => 'Board'])
         ->assertCreated()->json('board.id');
-    $statusId = Board::query()->findOrFail($boardId)
-        ->statuses()->orderBy('position')->firstOrFail()->id;
-    $cardId = $test->postJson('/api/cards', ['statusId' => $statusId, 'title' => 'Card'])
+
+    /** @var array<string, string> $statuses */
+    $statuses = Board::query()->findOrFail($boardId)
+        ->statuses()->orderBy('position')->pluck('id', 'title')->all();
+
+    $cardId = $test->postJson('/api/cards', ['statusId' => $statuses['To Do'], 'title' => 'Card'])
         ->assertCreated()->json('card.id');
 
-    return compact('workspaceId', 'boardId', 'cardId');
+    return compact('workspaceId', 'boardId', 'cardId', 'statuses');
 }
 
 beforeEach(function () {
@@ -37,10 +40,12 @@ beforeEach(function () {
 });
 
 it('links a checklist item to a Gitea commit, marks it done, and unlinks', function () {
-    ['cardId' => $cardId] = provisionChecklistLinkBoard($this, $this->owner);
+    ['cardId' => $cardId, 'statuses' => $statuses] = provisionChecklistLinkBoard($this, $this->owner);
 
     $itemId = $this->postJson("/api/cards/{$cardId}/checklist", ['content' => 'Implement login'])
         ->assertCreated()->json('item.id');
+
+    $this->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['In Progress']])->assertOk();
 
     $this->postJson("/api/cards/{$cardId}/checklist/{$itemId}/refs", [
         'sha' => 'abc1234def567890',
@@ -66,7 +71,8 @@ it('links a checklist item to a Gitea commit, marks it done, and unlinks', funct
 
     $this->getJson("/api/cards/{$cardId}")
         ->assertOk()
-        ->assertJsonCount(0, 'card.checklistItems.0.refs');
+        ->assertJsonCount(0, 'card.checklistItems.0.refs')
+        ->assertJsonPath('card.checklistItems.0.isDone', false);
 });
 
 it('rejects linking a commit to a checklist item of another card', function () {
@@ -86,10 +92,12 @@ it('rejects linking a commit to a checklist item of another card', function () {
 });
 
 it('allows a checklist item to be linked to more than one commit', function () {
-    ['cardId' => $cardId] = provisionChecklistLinkBoard($this, $this->owner);
+    ['cardId' => $cardId, 'statuses' => $statuses] = provisionChecklistLinkBoard($this, $this->owner);
 
     $itemId = $this->postJson("/api/cards/{$cardId}/checklist", ['content' => 'Multi commit'])
         ->assertCreated()->json('item.id');
+
+    $this->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['In Progress']])->assertOk();
 
     foreach (['abc1234def567890', 'def5678abc901234'] as $sha) {
         $this->postJson("/api/cards/{$cardId}/checklist/{$itemId}/refs", [
@@ -103,6 +111,83 @@ it('allows a checklist item to be linked to more than one commit', function () {
         ->assertOk()
         ->assertJsonCount(2, 'card.checklistItems.0.refs')
         ->assertJsonPath('card.checklistItems.0.isDone', true);
+
+    $refs = $this->getJson("/api/cards/{$cardId}")->json('card.checklistItems.0.refs');
+
+    $this->deleteJson("/api/cards/{$cardId}/checklist/{$itemId}/refs/{$refs[0]['id']}")
+        ->assertNoContent();
+
+    $this->getJson("/api/cards/{$cardId}")
+        ->assertOk()
+        ->assertJsonCount(1, 'card.checklistItems.0.refs')
+        ->assertJsonPath('card.checklistItems.0.isDone', true);
+
+    $this->deleteJson("/api/cards/{$cardId}/checklist/{$itemId}/refs/{$refs[1]['id']}")
+        ->assertNoContent();
+
+    $this->getJson("/api/cards/{$cardId}")
+        ->assertOk()
+        ->assertJsonCount(0, 'card.checklistItems.0.refs')
+        ->assertJsonPath('card.checklistItems.0.isDone', false);
+});
+
+it('rejects linking a commit before the card is In Progress', function () {
+    ['cardId' => $cardId] = provisionChecklistLinkBoard($this, $this->owner);
+
+    $itemId = $this->postJson("/api/cards/{$cardId}/checklist", ['content' => 'Belum dikerjakan'])
+        ->assertCreated()->json('item.id');
+
+    $this->postJson("/api/cards/{$cardId}/checklist/{$itemId}/refs", [
+        'sha' => 'abc1234def567890',
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath(
+            'error',
+            fn (string $error): bool => str_contains($error, 'status In Progress'),
+        );
+});
+
+it('rejects unlinking a commit when the card is no longer In Progress', function () {
+    ['cardId' => $cardId, 'statuses' => $statuses] = provisionChecklistLinkBoard($this, $this->owner);
+
+    $itemId = $this->postJson("/api/cards/{$cardId}/checklist", ['content' => 'Implementasi'])
+        ->assertCreated()->json('item.id');
+
+    $this->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['In Progress']])->assertOk();
+
+    $this->postJson("/api/cards/{$cardId}/checklist/{$itemId}/refs", [
+        'sha' => 'abc1234def567890',
+        'message' => 'feat: implementasi',
+        'branch' => 'master',
+    ])->assertCreated();
+
+    $refId = $this->getJson("/api/cards/{$cardId}")->json('card.checklistItems.0.refs.0.id');
+
+    $this->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['Review / Testing']])->assertOk();
+
+    $this->deleteJson("/api/cards/{$cardId}/checklist/{$itemId}/refs/{$refId}")
+        ->assertStatus(422);
+});
+
+it('rejects manually toggling checklist completion without a commit link', function () {
+    ['cardId' => $cardId, 'statuses' => $statuses] = provisionChecklistLinkBoard($this, $this->owner);
+
+    $itemId = $this->postJson("/api/cards/{$cardId}/checklist", ['content' => 'Manual'])
+        ->assertCreated()->json('item.id');
+
+    $this->patchJson("/api/cards/{$cardId}/checklist/{$itemId}", ['isDone' => true])
+        ->assertStatus(422);
+
+    $this->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['In Progress']])->assertOk();
+
+    $this->postJson("/api/cards/{$cardId}/checklist/{$itemId}/refs", [
+        'sha' => 'abc1234def567890',
+        'message' => 'feat: manual',
+        'branch' => 'master',
+    ])->assertCreated();
+
+    $this->patchJson("/api/cards/{$cardId}/checklist/{$itemId}", ['isDone' => false])
+        ->assertStatus(422);
 });
 
 it('uses the repository default branch when listing board commits', function () {
