@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Exceptions\ApiException;
 use App\Models\User;
+use App\Services\GiteaService;
 use App\Support\Jwt;
 use Closure;
 use Illuminate\Http\Request;
@@ -37,6 +38,15 @@ class AuthenticateJwt
 
         if (! $user->is_active) {
             throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
+        }
+
+        $user->loadMissing('role');
+
+        if ($user->role?->name !== 'super_admin') {
+            app(GiteaService::class)->requireConfiguredOrganizationMembership(
+                $user->gitea_username,
+                $user->email,
+            );
         }
 
         Auth::setUser($user);

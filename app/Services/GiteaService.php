@@ -481,6 +481,96 @@ class GiteaService
     }
 
     /**
+     * Status keanggotaan pengguna pada organisasi Gitea yang dipilih Superadmin.
+     * 'unconfigured' berarti belum ada organisasi yang dipilih sehingga gate
+     * tidak aktif. 'unverified' berarti keanggotaan tidak dapat dipastikan
+     * (akun bersama belum terhubung atau API Gitea gagal).
+     *
+     * @return 'unconfigured'|'member'|'not_member'|'unverified'
+     */
+    public function organizationMembershipStatus(?string $giteaUsername, ?string $email = null): string
+    {
+        $organizations = GiteaSetting::query()->find(1)?->configuredOrganizations() ?? [];
+
+        if ($organizations === []) {
+            return 'unconfigured';
+        }
+
+        $login = is_string($giteaUsername) && trim($giteaUsername) !== ''
+            ? mb_strtolower(trim($giteaUsername))
+            : null;
+        $normalizedEmail = is_string($email) && trim($email) !== ''
+            ? mb_strtolower(trim($email))
+            : null;
+
+        if ($login === null && $normalizedEmail === null) {
+            return 'not_member';
+        }
+
+        $readable = 0;
+        $failed = 0;
+
+        foreach ($organizations as $organization) {
+            $members = $this->listOrganizationMembers($organization);
+
+            if ($members === null) {
+                $failed++;
+
+                continue;
+            }
+
+            $readable++;
+
+            foreach ($members as $member) {
+                if ($login !== null && mb_strtolower($member['login']) === $login) {
+                    return 'member';
+                }
+
+                if ($normalizedEmail !== null
+                    && $member['email'] !== null
+                    && mb_strtolower($member['email']) === $normalizedEmail) {
+                    return 'member';
+                }
+            }
+        }
+
+        if ($readable === 0) {
+            return 'unverified';
+        }
+
+        return $failed > 0 ? 'unverified' : 'not_member';
+    }
+
+    /**
+     * Wajibkan pengguna menjadi anggota salah satu organisasi Gitea yang
+     * dikonfigurasi Superadmin. Gate tidak aktif bila belum ada organisasi
+     * yang dipilih (fase setup).
+     */
+    public function requireConfiguredOrganizationMembership(?string $giteaUsername, ?string $email = null): void
+    {
+        $status = $this->organizationMembershipStatus($giteaUsername, $email);
+
+        if ($status === 'unconfigured' || $status === 'member') {
+            return;
+        }
+
+        if ($status === 'unverified') {
+            throw new ApiException(503, 'Tidak dapat memverifikasi keanggotaan organisasi Gitea saat ini. Coba lagi beberapa saat lagi.');
+        }
+
+        $organizations = GiteaSetting::query()->find(1)?->configuredOrganizations() ?? [];
+        $organizationList = implode(', ', $organizations);
+        $account = is_string($giteaUsername) && trim($giteaUsername) !== ''
+            ? '@'.trim($giteaUsername)
+            : 'Anda';
+
+        throw new ApiException(
+            403,
+            "Akun Gitea {$account} belum menjadi anggota organisasi Gitea yang dikonfigurasi ({$organizationList}). Minta Superadmin menambahkan akun ke organisasi terlebih dahulu.",
+        );
+    }
+
+    /**
      * @param  array<string, mixed>  $member
      * @return array{login: string, name: string, email: string|null, avatarUrl: string|null, htmlUrl: string|null}|null
      */

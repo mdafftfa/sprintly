@@ -163,6 +163,9 @@ it('makes an existing repo workspace visible to the syncing admin', function () 
                 'html_url' => 'https://gitea.test/agsatu/sprintly',
             ],
         ]),
+        'https://gitea.test/api/v1/orgs/agsatu/members*' => Http::response([
+            ['login' => 'admin-gitea', 'full_name' => 'Admin Gitea'],
+        ]),
     ]);
 
     createSyncGiteaSetting(['agsatu']);
@@ -179,7 +182,10 @@ it('makes an existing repo workspace visible to the syncing admin', function () 
         'name' => 'admin',
         'permissions' => ['workspaces.manage', 'gitea.manage'],
     ]);
-    $admin = User::factory()->create(['role_id' => $adminRole->id]);
+    $admin = User::factory()->create([
+        'role_id' => $adminRole->id,
+        'gitea_username' => 'admin-gitea',
+    ]);
 
     $this->withToken(Jwt::sign($admin))
         ->postJson('/api/workspaces/sync-gitea')

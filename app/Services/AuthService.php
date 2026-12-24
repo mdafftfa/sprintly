@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Mail\PasswordResetMail;
+use App\Models\GiteaSetting;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Gitea\GiteaClient;
@@ -20,6 +21,13 @@ class AuthService
      */
     public function register(array $data): User
     {
+        if ((GiteaSetting::query()->find(1)?->configuredOrganizations() ?? []) !== []) {
+            throw new ApiException(
+                403,
+                'Registrasi lokal tidak tersedia. Masuk melalui Gitea setelah akun Anda menjadi anggota organisasi Gitea yang dikonfigurasi Superadmin.',
+            );
+        }
+
         if (User::where('email', $data['email'])->exists()) {
             throw new ApiException(409, 'Email already registered');
         }
@@ -65,7 +73,16 @@ class AuthService
             throw new ApiException(401, 'Invalid email or password');
         }
 
-        return $user->loadMissing('role');
+        $user->loadMissing('role');
+
+        if ($user->role?->name !== 'super_admin') {
+            app(GiteaService::class)->requireConfiguredOrganizationMembership(
+                $user->gitea_username,
+                $user->email,
+            );
+        }
+
+        return $user;
     }
 
     public function updateGiteaPat(User $user, string $pat, ?string $username): User

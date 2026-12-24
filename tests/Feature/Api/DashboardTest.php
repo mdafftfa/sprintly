@@ -325,6 +325,10 @@ it('scopes Gitea repository access to workspace permissions', function () {
 
     Http::preventStrayRequests();
     Http::fake([
+        'https://gitea.test/api/v1/orgs/agsatu/members*' => Http::response([
+            ['login' => 'owner-gitea', 'full_name' => 'Owner Gitea'],
+            ['login' => 'member-gitea', 'full_name' => 'Member Gitea'],
+        ]),
         'https://gitea.test/api/v1/orgs/agsatu/repos*' => Http::response([
             [
                 'name' => 'sprintly',
@@ -350,20 +354,20 @@ it('scopes Gitea repository access to workspace permissions', function () {
     $setting->organization = 'agsatu';
     $setting->save();
 
-    $owner = User::factory()->create();
+    $owner = User::factory()->create(['gitea_username' => 'owner-gitea']);
     $board = provisionDashboardBoard($this, $owner);
     Workspace::query()->findOrFail($board['workspaceId'])->update([
         'gitea_repo_owner' => 'agsatu',
         'gitea_repo_name' => 'sprintly',
     ]);
 
-    $member = User::factory()->create();
+    $member = User::factory()->create(['gitea_username' => 'member-gitea']);
     WorkspaceMember::query()->create([
         'workspace_id' => $board['workspaceId'],
         'user_id' => $member->id,
         'role' => 'member',
     ]);
-    $outsider = User::factory()->create();
+    $outsider = User::factory()->create(['gitea_username' => 'outsider-gitea']);
 
     $this->withToken(Jwt::sign($owner))
         ->getJson("/api/gitea/repos?workspaceId={$board['workspaceId']}")
@@ -388,11 +392,10 @@ it('scopes Gitea repository access to workspace permissions', function () {
         ->assertJsonPath('repos.0.fullName', 'agsatu/sprintly')
         ->assertJsonPath('repos.0.private', true);
 
-    // Workspace terbuka: user non-anggota tetap boleh mengakses repos via card.
+    // Pengguna yang belum menjadi anggota organisasi Gitea ditolak oleh gate.
     $this->withToken(Jwt::sign($outsider))
         ->getJson("/api/gitea/repos?cardId={$board['cardId']}")
-        ->assertOk()
-        ->assertJsonPath('connected', true);
+        ->assertForbidden();
 
     $this->withToken(Jwt::sign($member))
         ->getJson("/api/gitea/repos/agsatu/sprintly/issues?cardId={$board['cardId']}")

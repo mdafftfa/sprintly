@@ -154,6 +154,7 @@ class GiteaOAuthService
 
         $tokenData = $this->exchangeCodeForToken($code);
         $profile = $this->fetchGiteaProfile($tokenData['access_token']);
+        $this->ensureOrganizationMembership($profile);
         $user = $this->findOrCreateUserFromProfile($profile);
 
         $user->forceFill($this->oauthCredentials($tokenData))->save();
@@ -289,6 +290,39 @@ class GiteaOAuthService
         }
 
         return (string) $id;
+    }
+
+    /**
+     * Tolak login Gitea bila akun belum menjadi anggota organisasi Gitea yang
+     * dipilih Superadmin. Akun Superadmin lokal dikecualikan agar tetap bisa
+     * mengatur organisasi.
+     *
+     * @param  array<string, mixed>  $profile
+     */
+    private function ensureOrganizationMembership(array $profile): void
+    {
+        $giteaOAuthId = $this->giteaOAuthId($profile);
+        $email = $profile['email'] ?? null;
+        $existing = User::where('gitea_oauth_id', $giteaOAuthId)->first();
+
+        if ($existing === null && is_string($email) && $email !== '') {
+            $existing = User::where('email', $email)->first();
+        }
+
+        if ($existing !== null && ! $existing->is_active) {
+            throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
+        }
+
+        if ($existing?->role?->name === 'super_admin') {
+            return;
+        }
+
+        $login = $profile['login'] ?? null;
+
+        app(GiteaService::class)->requireConfiguredOrganizationMembership(
+            is_string($login) ? $login : null,
+            is_string($email) ? $email : null,
+        );
     }
 
     /**
