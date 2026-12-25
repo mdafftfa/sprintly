@@ -66,7 +66,7 @@ it('sends an overdue reminder and notifies the creator when there is no assignee
     $owner = User::factory()->create(['name' => 'Owner']);
     ['status' => $status] = makeDueReminderBoard($owner);
 
-    Card::create([
+    $card = Card::create([
         'title' => 'Tugas telat',
         'status_id' => $status->id,
         'position' => 0,
@@ -81,7 +81,8 @@ it('sends an overdue reminder and notifies the creator when there is no assignee
     $notification = DB::table('notifications')->where('user_id', $owner->id)->where('type', 'due_reminder')->first();
 
     expect($notification)->not->toBeNull()
-        ->and($notification->title)->toContain('Tenggat terlewat');
+        ->and($notification->title)->toContain('Tenggat terlewat')
+        ->and($notification->url)->toBe("/card/{$card->id}");
 });
 
 it('ignores cards that are done, archived, or not due yet', function () {

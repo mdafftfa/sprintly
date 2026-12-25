@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $type
  * @property string $title
  * @property string $message
+ * @property string|null $url
  * @property string|null $dedupe_key
  * @property CarbonImmutable|null $read_at
  * @property CarbonImmutable|null $created_at
@@ -31,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @mixin \Eloquent
  */
-#[Fillable(['user_id', 'type', 'title', 'message', 'dedupe_key', 'read_at'])]
+#[Fillable(['user_id', 'type', 'title', 'message', 'url', 'dedupe_key', 'read_at'])]
 class Notification extends Model
 {
     use HasCuid;

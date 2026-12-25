@@ -56,7 +56,7 @@ test.describe("Review dan persetujuan assignee", () => {
 });
 
 test.describe("Notifikasi", () => {
-  test("komentar admin menghasilkan notifikasi untuk member dan bisa ditandai dibaca", async ({
+  test("komentar admin menghasilkan notifikasi untuk member dan membuka card terkait", async ({
     page,
   }) => {
     await login(page, "admin@agsatu.net", "Admin#2026");
@@ -101,11 +101,8 @@ test.describe("Notifikasi", () => {
       .getByRole("button", { name: /Komentar baru di/i })
       .first()
       .click();
-    await page.waitForLoadState("networkidle");
-    if (await markAllButton.isVisible()) {
-      await markAllButton.click();
-    }
-    await expect(markAllButton).toHaveCount(0);
+    await expect(page).toHaveURL(/\/card\//);
+    await expect(page.getByText(comment)).toBeVisible();
   });
 });
 

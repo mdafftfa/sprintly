@@ -130,7 +130,8 @@ it('notifies assignees and comment recipients', function () {
     $this->withToken(Jwt::sign($bob))
         ->getJson('/api/workspaces/notifications/mine')
         ->assertOk()
-        ->assertJsonPath('notifications.0.type', 'card_assigned');
+        ->assertJsonPath('notifications.0.type', 'card_assigned')
+        ->assertJsonPath('notifications.0.url', "/card/{$cardId}");
 
     $notificationId = $this->withToken(Jwt::sign($bob))
         ->getJson('/api/workspaces/notifications/mine')->json('notifications.0.id');
@@ -149,6 +150,11 @@ it('notifies assignees and comment recipients', function () {
         ->json('notifications');
 
     expect(collect($notifications)->pluck('type'))->toContain('card_comment');
+
+    $commentNotification = collect($notifications)->firstWhere('type', 'card_comment');
+
+    expect($commentNotification)->not->toBeNull()
+        ->and($commentNotification['url'])->toBe("/card/{$cardId}");
 });
 
 it('archives and restores boards and cards', function () {

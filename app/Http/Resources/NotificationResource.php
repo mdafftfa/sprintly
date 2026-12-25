@@ -22,6 +22,7 @@ class NotificationResource extends JsonResource
             'type' => $this->type,
             'title' => $this->title,
             'message' => $this->message,
+            'url' => $this->url,
             'dedupeKey' => $this->dedupe_key,
             'readAt' => $this->read_at?->toJSON(),
             'createdAt' => $this->created_at?->toJSON(),

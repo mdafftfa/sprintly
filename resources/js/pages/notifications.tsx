@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { router } from "@inertiajs/react";
 import {
   BellRing,
   CalendarClock,
@@ -26,6 +27,7 @@ interface NotificationItem {
   type: string;
   title: string;
   message: string;
+  url?: string | null;
   readAt?: string | null;
   createdAt: string;
 }
@@ -97,6 +99,16 @@ export default function NotificationsPage() {
     }
   };
 
+  const openNotification = async (notification: NotificationItem) => {
+    if (!notification.readAt) {
+      await markRead(notification);
+    }
+
+    if (notification.url) {
+      router.visit(notification.url);
+    }
+  };
+
   const markAllRead = async () => {
     const unread = notifications.filter((item) => !item.readAt);
     if (unread.length === 0) return;
@@ -109,7 +121,7 @@ export default function NotificationsPage() {
     <PageContainer className="py-8 sm:py-10">
       <PageHeader
         title="Notifikasi"
-        description="Semua notifikasi pekerjaanmu. Terbaru di atas — klik kartu untuk menandai sudah dibaca."
+        description="Semua notifikasi pekerjaanmu. Terbaru di atas — klik notifikasi untuk membuka halaman terkait dan menandai sudah dibaca."
         actions={
           unreadCount > 0 ? (
             <>
@@ -140,12 +152,15 @@ export default function NotificationsPage() {
             <button
               key={notification.id}
               type="button"
-              onClick={() => markRead(notification)}
+              onClick={() => void openNotification(notification)}
               className={cn(
                 "group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left shadow-[0_10px_30px_-24px_rgba(26,10,46,0.35)] transition-colors sm:p-5",
                 notification.readAt
-                  ? "cursor-default border-border bg-card hover:bg-secondary/40"
+                  ? "border-border bg-card hover:bg-secondary/40"
                   : "border-brand-200 bg-brand-50/40 hover:bg-brand-50/70",
+                notification.url || !notification.readAt
+                  ? "cursor-pointer"
+                  : "cursor-default",
               )}
             >
               <span
@@ -172,9 +187,11 @@ export default function NotificationsPage() {
                 </span>
                 <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-slate-400">
                   <span>{relativeTime(notification.createdAt)}</span>
-                  {!notification.readAt && (
+                  {notification.url ? (
+                    <span>· klik untuk buka</span>
+                  ) : !notification.readAt ? (
                     <span>· klik untuk tandai dibaca</span>
-                  )}
+                  ) : null}
                 </span>
               </span>
             </button>

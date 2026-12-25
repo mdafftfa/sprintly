@@ -115,6 +115,7 @@ class NotificationService
                 $card->status->board->title,
                 $card->status->title,
             ),
+            'url' => $this->cardUrl($card->id),
         ]);
 
         return 1;
@@ -161,6 +162,7 @@ class NotificationService
                 'type' => $passed ? 'review_passed' : 'review_failed',
                 'title' => $title,
                 'message' => $message,
+                'url' => $this->cardUrl($card->id),
             ]);
         }
 
@@ -201,6 +203,7 @@ class NotificationService
                 'type' => 'card_comment',
                 'title' => $title,
                 'message' => $message,
+                'url' => $this->cardUrl($card->id),
             ]);
         }
 
@@ -226,10 +229,16 @@ class NotificationService
             'type' => 'due_reminder',
             'title' => $title,
             'message' => $message,
+            'url' => $this->cardUrl($card->id),
             'dedupe_key' => $dedupeKey,
         ]);
 
         return true;
+    }
+
+    private function cardUrl(string $cardId): string
+    {
+        return '/card/'.$cardId;
     }
 
     private function firstLineOf(?string $message): string
