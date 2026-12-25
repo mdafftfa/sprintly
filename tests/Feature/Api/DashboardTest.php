@@ -516,7 +516,7 @@ it("returns only the member's own tasks (assigned or created) and scoped totals"
         ->assertJsonCount(0, 'tasks');
 });
 
-it('shows cards a member created even without assignees', function () {
+it('shows cards a member created even when only the creator is assigned', function () {
     $owner = User::factory()->create();
     $board = provisionDashboardBoard($this, $owner);
 

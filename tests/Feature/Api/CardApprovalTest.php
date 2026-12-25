@@ -69,8 +69,27 @@ beforeEach(function () {
     $this->owner = User::factory()->create(['email' => 'approval-owner@example.com', 'name' => 'Owner']);
 });
 
+it('assigns the card creator so they can vote', function () {
+    ['cardId' => $cardId] = provisionApprovalCard($this, $this->owner);
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->getJson("/api/cards/{$cardId}")
+        ->assertOk()
+        ->assertJsonPath('card.assignees.0.userId', $this->owner->id);
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->getJson("/api/cards/{$cardId}/approvals")
+        ->assertOk()
+        ->assertJsonPath('approval.total', 1)
+        ->assertJsonPath('approval.canVote', true);
+});
+
 it('keeps is_done and completed_at in sync with the Done status', function () {
     ['cardId' => $cardId, 'statuses' => $statuses] = provisionApprovalCard($this, $this->owner);
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->postJson("/api/cards/{$cardId}/approvals", ['vote' => 'approve'])
+        ->assertOk();
 
     $this->withToken(Jwt::sign($this->owner))
         ->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['Done']])
@@ -98,10 +117,16 @@ it('lets only assigned members vote and records their approval', function () {
 
     $member = makeApprovalMember($workspaceId, $cardId, $this, 'Member A', 'member-a@example.com');
 
-    $this->withToken(Jwt::sign($member))
+    $this->withToken(Jwt::sign($this->owner))
         ->postJson("/api/cards/{$cardId}/approvals", ['vote' => 'approve'])
         ->assertOk()
         ->assertJsonPath('approval.approved', 1)
+        ->assertJsonPath('approval.myVote', 'approve');
+
+    $this->withToken(Jwt::sign($member))
+        ->postJson("/api/cards/{$cardId}/approvals", ['vote' => 'approve'])
+        ->assertOk()
+        ->assertJsonPath('approval.approved', 2)
         ->assertJsonPath('approval.myVote', 'approve')
         ->assertJsonPath('approval.allApproved', true);
 
@@ -150,8 +175,8 @@ it('allows Done once every assignee approves', function () {
         ->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['Review / Testing']])
         ->assertOk();
 
-    foreach ([$memberA, $memberB] as $member) {
-        $this->withToken(Jwt::sign($member))
+    foreach ([$this->owner, $memberA, $memberB] as $voter) {
+        $this->withToken(Jwt::sign($voter))
             ->postJson("/api/cards/{$cardId}/approvals", ['vote' => 'approve'])
             ->assertOk();
     }

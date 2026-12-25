@@ -47,6 +47,13 @@ class CardService
             'creator_role' => $role,
         ]);
 
+        // Pembuat card otomatis menjadi assignee agar bisa ikut memberi vote
+        // setuju/tidak setuju saat card berada di Review / Testing.
+        CardAssignee::firstOrCreate([
+            'card_id' => $card->id,
+            'user_id' => $user->id,
+        ]);
+
         ActivityLog::create([
             'card_id' => $card->id,
             'user_id' => $user->id,
@@ -54,7 +61,7 @@ class CardService
             'metadata' => ['title' => $card->title],
         ]);
 
-        return $card;
+        return $card->load('assignees.user:id,name,avatar_url');
     }
 
     public function getById(User $user, string $cardId): Card
