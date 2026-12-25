@@ -1211,7 +1211,7 @@ const demoScenarios = [
   [
     "3 · Tanpa CI + semua assignee setuju",
     "Done manual",
-    "Tanpa check CI, verdict bukan passed sehingga card tetap di Review / Testing. Semua assignee Setuju → klik Selesaikan (Done).",
+    "Tanpa check CI (PR tanpa CI atau tautan issue Gitea), verdict bukan passed sehingga card tetap di Review / Testing. Semua assignee Setuju → klik Selesaikan (Done).",
     C.accent,
   ],
   [
@@ -1246,7 +1246,7 @@ bodyText(
 );
 notes(
   s19,
-  "Demo gate review di akhir video. Siapkan satu card di Review / Testing dengan dua assignee dan tertaut PR Gitea. Skenario 1: check CI success dan reviewer PR APPROVED, kedua assignee klik Setuju, lalu buka detail card atau klik Cek ulang Gitea → card otomatis pindah ke Done. Skenario 2: kembalikan card ke Review / Testing, CI success, satu assignee klik Tidak setuju → card langsung kembali ke In Progress dan vote di-reset. Skenario 3: card tanpa CI (tanpa link Gitea atau PR tanpa check), kedua assignee Setuju → card tetap di Review / Testing, lalu klik Selesaikan (Done) → Done manual. Skenario 4: tanpa CI, satu assignee klik Tidak setuju → card kembali ke In Progress dan tombol Done manual ditolak. Catatan: auto Done mensyaratkan check CI sukses dan reviewer PR APPROVED; persetujuan assignee saja hanya membuka Done manual. Owner/Admin dapat memakai Paksa ke Done dengan alasan minimal 5 karakter. Urutan demo: 1 → 2 → 3 → 4."
+  "Demo gate review di akhir video. Prasyarat baru: buat card di To Do, tambah minimal satu checklist, pindah ke In Progress (wajib checklist), lalu tautkan checklist ke commit Gitea atau tautkan card ke PR/issue Gitea saat card In Progress; checkbox checklist otomatis tercentang saat commit ditautkan. Setelah itu ajukan card ke Review / Testing (wajib tautan commit/PR) dan tambahkan dua assignee. Skenario 1: check CI success dan reviewer PR APPROVED, kedua assignee klik Setuju, lalu buka detail card atau klik Cek ulang Gitea → card otomatis pindah ke Done. Skenario 2: kembalikan card ke Review / Testing, CI success, satu assignee klik Tidak setuju → card langsung kembali ke In Progress dan vote di-reset. Skenario 3: gunakan PR Gitea tanpa check CI atau tautan issue Gitea tanpa CI agar gate Review tetap lolos; kedua assignee Setuju → card tetap di Review / Testing, lalu klik Selesaikan (Done) → Done manual. Skenario 4: tanpa check CI, satu assignee klik Tidak setuju → card kembali ke In Progress dan tombol Done manual ditolak. Catatan: auto Done mensyaratkan check CI sukses dan reviewer PR APPROVED; persetujuan assignee saja hanya membuka Done manual. Owner/Admin dapat memakai Paksa ke Done dengan alasan minimal 5 karakter. Urutan demo: 1 → 2 → 3 → 4."
 );
 
 // 20 — Closing

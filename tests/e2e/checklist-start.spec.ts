@@ -18,8 +18,8 @@ test.describe("Checklist card", () => {
     const title = `Checklist flow ${Date.now()}`;
     await page.getByRole("button", { name: /Tambah fitur/i }).click();
     const addDialog = page.getByRole("dialog");
-    await addDialog.getByPlaceholder("Masukkan judul card...").fill(title);
-    await addDialog.getByRole("button", { name: "Tambah card" }).click();
+    await addDialog.getByPlaceholder("Masukkan judul fitur...").fill(title);
+    await addDialog.getByRole("button", { name: "Tambah fitur" }).click();
     await expect(addDialog).toBeHidden();
 
     const cardTitle = page.getByText(title, { exact: true }).first();

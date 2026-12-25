@@ -55,16 +55,16 @@ export function AddCardModal({
       onCardAdded(data.card);
       setTitle("");
       onClose();
-      toast.success("Card ditambahkan");
+      toast.success("Fitur ditambahkan");
     } catch {
-      toast.error("Gagal menambah card");
+      toast.error("Gagal menambah fitur");
     } finally {
       setAdding(false);
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Tambah card" size="sm">
+    <Modal open={open} onClose={onClose} title="Tambah fitur" size="sm">
       <form onSubmit={submit} className="space-y-3">
         <div>
           <Label htmlFor="new-card-status">Status</Label>
@@ -81,11 +81,11 @@ export function AddCardModal({
             )}
           </NativeSelect>
           <p className="mt-1 text-[11px] text-slate-500">
-            Card baru selalu masuk kolom To Do.
+            Fitur baru selalu masuk kolom To Do.
           </p>
         </div>
         <div>
-          <Label htmlFor="new-card-title">Judul card</Label>
+          <Label htmlFor="new-card-title">Judul fitur</Label>
           <Textarea
             id="new-card-title"
             autoFocus
@@ -97,7 +97,7 @@ export function AddCardModal({
                 submit(event);
               }
             }}
-            placeholder="Masukkan judul card..."
+            placeholder="Masukkan judul fitur..."
             className="min-h-20 resize-none"
             rows={3}
           />
@@ -112,7 +112,7 @@ export function AddCardModal({
             loading={adding}
             disabled={!title.trim() || !statusId}
           >
-            Tambah card
+            Tambah fitur
           </Button>
         </div>
       </form>
