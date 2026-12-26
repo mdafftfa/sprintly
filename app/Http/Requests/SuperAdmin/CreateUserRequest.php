@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SuperAdmin;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,12 +18,34 @@ class CreateUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'min:2', 'max:100'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+        $rules = [
+            'giteaUsername' => [
+                'required_without_all:name,email',
+                'nullable',
+                'string',
+                'max:64',
+                'regex:/^[A-Za-z0-9][A-Za-z0-9_.-]*$/',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! is_string($value) || trim($value) === '') {
+                        return;
+                    }
+
+                    $exists = User::query()
+                        ->whereRaw('LOWER(gitea_username) = ?', [mb_strtolower(trim($value))])
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('Username Gitea sudah dipakai pengguna lain');
+                    }
+                },
+            ],
+            'name' => ['required_without:giteaUsername', 'nullable', 'string', 'min:2', 'max:100'],
+            'email' => ['required_without:giteaUsername', 'nullable', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['sometimes', 'nullable', 'string', 'min:8', 'max:100'],
             'roleId' => ['required', 'string', Rule::exists('roles', 'id')],
         ];
+
+        return $rules;
     }
 
     /**
@@ -40,6 +63,10 @@ class CreateUserRequest extends FormRequest
             'password.min' => 'Password minimal 8 karakter',
             'roleId.required' => 'Role wajib dipilih',
             'roleId.exists' => 'Role tidak valid',
+            'giteaUsername.required_without_all' => 'Username Gitea wajib diisi',
+            'giteaUsername.max' => 'Username Gitea maksimal 64 karakter',
+            'giteaUsername.regex' => 'Username Gitea hanya boleh huruf, angka, titik, garis bawah, dan tanda hubung',
+            'giteaUsername.unique' => 'Username Gitea sudah dipakai pengguna lain',
         ];
     }
 
@@ -49,11 +76,11 @@ class CreateUserRequest extends FormRequest
      * `password` opsional: bila kosong, pengguna dibuat menunggu verifikasi email
      * dan membuat password sendiri lewat tautan verifikasi.
      *
-     * @return array{name: string, email: string, password?: string|null, roleId: string}
+     * @return array{name?: string|null, email?: string|null, password?: string|null, roleId: string, giteaUsername?: string|null}
      */
     public function payload(): array
     {
-        /** @var array{name: string, email: string, password?: string|null, roleId: string} $data */
+        /** @var array{name?: string|null, email?: string|null, password?: string|null, roleId: string, giteaUsername?: string|null} $data */
         $data = $this->validated();
 
         return $data;

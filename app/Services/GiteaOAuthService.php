@@ -309,6 +309,19 @@ class GiteaOAuthService
             $existing = User::where('email', $email)->first();
         }
 
+        // Akun yang disiapkan Super Admin dengan username Gitea yang sama harus
+        // dikenali agar status nonaktif tetap berlaku dan tidak dibuat ulang.
+        if ($existing === null) {
+            $login = $profile['login'] ?? null;
+
+            if (is_string($login) && $login !== '') {
+                $existing = User::query()
+                    ->whereNull('gitea_oauth_id')
+                    ->whereRaw('LOWER(gitea_username) = ?', [mb_strtolower($login)])
+                    ->first();
+            }
+        }
+
         if ($existing !== null && ! $existing->is_active) {
             throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
         }
@@ -361,6 +374,30 @@ class GiteaOAuthService
                 ]);
 
                 return $existingByEmail->refresh();
+            }
+        }
+
+        // Email berbeda atau disembunyikan: tautkan ke akun yang sudah disiapkan
+        // Super Admin berdasarkan username Gitea agar tidak membuat akun ganda.
+        $login = $profile['login'] ?? null;
+
+        if (is_string($login) && $login !== '') {
+            $existingByLogin = User::query()
+                ->whereNull('gitea_oauth_id')
+                ->whereRaw('LOWER(gitea_username) = ?', [mb_strtolower($login)])
+                ->first();
+
+            if ($existingByLogin !== null) {
+                if (! $existingByLogin->is_active) {
+                    throw new ApiException(403, 'Akun ini dinonaktifkan. Hubungi Superadmin.');
+                }
+
+                $existingByLogin->update([
+                    'gitea_oauth_id' => $giteaOAuthId,
+                    ...$profileAttributes,
+                ]);
+
+                return $existingByLogin->refresh();
             }
         }
 

@@ -8,6 +8,7 @@ use App\Models\BoardStatus;
 use App\Models\Card;
 use App\Models\CardReviewVote;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Persetujuan assignee pada tahap Review / Testing.
@@ -189,18 +190,23 @@ class CardApprovalService
             return;
         }
 
-        $maxPosition = Card::query()->where('status_id', $status->id)->max('position');
-        $isDone = mb_strtolower((string) $status->title) === 'done';
+        DB::transaction(function () use ($card, $status): void {
+            // Kunci baris status tujuan agar posisi tidak bentrok antarpemuatan.
+            DB::table('statuses')->where('id', $status->id)->lockForUpdate()->first();
 
-        $card->update([
-            'status_id' => $status->id,
-            'position' => ((int) $maxPosition) + 1,
-            'is_done' => $isDone,
-            'completed_at' => $isDone ? ($card->completed_at ?? now()) : null,
-        ]);
+            $maxPosition = Card::query()->where('status_id', $status->id)->max('position');
+            $isDone = mb_strtolower((string) $status->title) === 'done';
 
-        // Keluar dari Review / Testing → hapus semua persetujuan assignee.
-        $this->resetVotes($card);
+            $card->update([
+                'status_id' => $status->id,
+                'position' => ((int) $maxPosition) + 1,
+                'is_done' => $isDone,
+                'completed_at' => $isDone ? ($card->completed_at ?? now()) : null,
+            ]);
+
+            // Keluar dari Review / Testing → hapus semua persetujuan assignee.
+            $this->resetVotes($card);
+        });
     }
 
     /**

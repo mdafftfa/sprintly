@@ -18,6 +18,7 @@ use App\Support\PatCipher;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -1136,38 +1137,46 @@ class GiteaService
                     continue;
                 }
 
-                $position = (Card::query()->where('status_id', $status->id)->max('position') ?? -1) + 1;
+                $card = DB::transaction(function () use ($status, $issue, $issueNumber, $owner, $repoName): Card {
+                    // Kunci baris status agar posisi card impor tidak bentrok
+                    // ketika beberapa webhook diproses bersamaan.
+                    DB::table('statuses')->where('id', $status->id)->lockForUpdate()->first();
 
-                $card = Card::create([
-                    'title' => (string) ($issue['title'] ?? 'Issue Gitea'),
-                    'description' => $issue['body'] ?? null,
-                    'status_id' => $status->id,
-                    'position' => $position,
-                    'source' => 'gitea',
-                    'created_by_id' => null,
-                    'creator_role' => null,
-                ]);
+                    $position = (Card::query()->where('status_id', $status->id)->max('position') ?? -1) + 1;
 
-                GiteaLink::create([
-                    'card_id' => $card->id,
-                    'gitea_issue_id' => $issueNumber,
-                    'gitea_repo_owner' => $owner,
-                    'gitea_repo_name' => $repoName,
-                    'gitea_issue_title' => $issue['title'] ?? null,
-                    'gitea_issue_state' => $issue['state'] ?? null,
-                    'last_synced_at' => now(),
-                ]);
+                    $card = Card::create([
+                        'title' => (string) ($issue['title'] ?? 'Issue Gitea'),
+                        'description' => $issue['body'] ?? null,
+                        'status_id' => $status->id,
+                        'position' => $position,
+                        'source' => 'gitea',
+                        'created_by_id' => null,
+                        'creator_role' => null,
+                    ]);
 
-                ActivityLog::create([
-                    'card_id' => $card->id,
-                    'user_id' => null,
-                    'action' => 'gitea_imported',
-                    'metadata' => [
-                        'issueNumber' => $issueNumber,
-                        'repo' => "{$owner}/{$repoName}",
-                        'auto' => true,
-                    ],
-                ]);
+                    GiteaLink::create([
+                        'card_id' => $card->id,
+                        'gitea_issue_id' => $issueNumber,
+                        'gitea_repo_owner' => $owner,
+                        'gitea_repo_name' => $repoName,
+                        'gitea_issue_title' => $issue['title'] ?? null,
+                        'gitea_issue_state' => $issue['state'] ?? null,
+                        'last_synced_at' => now(),
+                    ]);
+
+                    ActivityLog::create([
+                        'card_id' => $card->id,
+                        'user_id' => null,
+                        'action' => 'gitea_imported',
+                        'metadata' => [
+                            'issueNumber' => $issueNumber,
+                            'repo' => "{$owner}/{$repoName}",
+                            'auto' => true,
+                        ],
+                    ]);
+
+                    return $card;
+                });
 
                 $createdCardIds[] = $card->id;
             }

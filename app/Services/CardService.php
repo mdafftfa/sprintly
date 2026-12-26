@@ -13,7 +13,9 @@ use App\Models\ChecklistItemRef;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class CardService
 {
@@ -33,35 +35,41 @@ class CardService
             throw new ApiException(422, 'Card baru harus dibuat di status To Do.');
         }
 
-        $maxPosition = Card::query()->where('status_id', $statusId)->max('position');
+        return DB::transaction(function () use ($user, $statusId, $data, $role): Card {
+            // Kunci baris status agar dua request bersamaan tidak memperoleh
+            // position yang sama (serialisasi per kolom status).
+            DB::table('statuses')->where('id', $statusId)->lockForUpdate()->first();
 
-        $card = Card::create([
-            'title' => $data['title'],
-            'description' => $data['description'] ?? null,
-            'priority' => $data['priority'] ?? 'normal',
-            'due_date' => ! empty($data['dueDate']) ? Carbon::parse($data['dueDate']) : null,
-            'status_id' => $statusId,
-            'position' => ($maxPosition ?? -1) + 1,
-            'created_by_id' => $user->id,
-            'source' => 'manual',
-            'creator_role' => $role,
-        ]);
+            $maxPosition = Card::query()->where('status_id', $statusId)->max('position');
 
-        // Pembuat card otomatis menjadi assignee agar bisa ikut memberi vote
-        // setuju/tidak setuju saat card berada di Review / Testing.
-        CardAssignee::firstOrCreate([
-            'card_id' => $card->id,
-            'user_id' => $user->id,
-        ]);
+            $card = Card::create([
+                'title' => $data['title'],
+                'description' => $data['description'] ?? null,
+                'priority' => $data['priority'] ?? 'normal',
+                'due_date' => ! empty($data['dueDate']) ? Carbon::parse($data['dueDate']) : null,
+                'status_id' => $statusId,
+                'position' => ($maxPosition ?? -1) + 1,
+                'created_by_id' => $user->id,
+                'source' => 'manual',
+                'creator_role' => $role,
+            ]);
 
-        ActivityLog::create([
-            'card_id' => $card->id,
-            'user_id' => $user->id,
-            'action' => 'card_created',
-            'metadata' => ['title' => $card->title],
-        ]);
+            // Pembuat card otomatis menjadi assignee agar bisa ikut memberi vote
+            // setuju/tidak setuju saat card berada di Review / Testing.
+            CardAssignee::firstOrCreate([
+                'card_id' => $card->id,
+                'user_id' => $user->id,
+            ]);
 
-        return $card->load('assignees.user:id,name,avatar_url');
+            ActivityLog::create([
+                'card_id' => $card->id,
+                'user_id' => $user->id,
+                'action' => 'card_created',
+                'metadata' => ['title' => $card->title],
+            ]);
+
+            return $card->load('assignees.user:id,name,avatar_url');
+        });
     }
 
     public function getById(User $user, string $cardId): Card
@@ -115,22 +123,37 @@ class CardService
             $payload['due_date'] = ! empty($data['dueDate']) ? Carbon::parse($data['dueDate']) : null;
         }
 
-        if (array_key_exists('isDone', $data)) {
+        // Bila status ikut diubah, status menjadi sumber kebenaran sehingga
+        // is_done selalu diturunkan dari status tujuan. Ini mencegah kombinasi
+        // kontradiktif seperti status Done dengan is_done=false. Toggle manual
+        // isDone hanya berlaku saat request tidak menyertakan statusId.
+        $statusProvided = array_key_exists('status_id', $payload);
+
+        if (! $statusProvided && array_key_exists('isDone', $data)) {
             $payload['is_done'] = (bool) $data['isDone'];
             $payload['completed_at'] = $data['isDone'] ? now() : null;
         }
 
         $leftReview = false;
 
-        if (array_key_exists('status_id', $payload) && $payload['status_id'] !== $card->status_id) {
+        if ($statusProvided && $payload['status_id'] !== $card->status_id) {
             $newStatus = BoardStatus::query()->whereKey($payload['status_id'])->first();
             $currentStatus = BoardStatus::query()->whereKey($card->status_id)->first();
+
+            if (! $newStatus instanceof BoardStatus) {
+                throw new ApiException(422, 'Status tujuan tidak ditemukan.');
+            }
+
+            // Status tujuan wajib berada pada board yang sama dengan card agar
+            // card tidak bisa dipindah lintas board/workspace lewat statusId.
+            if ($currentStatus instanceof BoardStatus && $newStatus->board_id !== $currentStatus->board_id) {
+                throw new ApiException(422, 'Status tujuan harus berada pada board yang sama dengan card.');
+            }
+
             $currentTitle = $currentStatus instanceof BoardStatus
                 ? mb_strtolower($currentStatus->title)
                 : '';
-            $newTitle = $newStatus instanceof BoardStatus
-                ? mb_strtolower($newStatus->title)
-                : '';
+            $newTitle = mb_strtolower($newStatus->title);
 
             // Gate Gitea: card tertaut hanya boleh masuk Done setelah check CI
             // sukses dan semua reviewer PR menyetujui.
@@ -159,15 +182,14 @@ class CardService
                 }
             }
 
-            // Jaga konsistensi: status Done ⇔ is_done/completed_at. Kecuali
-            // klien mengirim isDone eksplisit (toggle manual).
-            if (! array_key_exists('isDone', $data)) {
-                $isDoneNow = $newTitle === 'done';
-                $payload['is_done'] = $isDoneNow;
-                $payload['completed_at'] = $isDoneNow
-                    ? ($card->completed_at ?? now())
-                    : null;
-            }
+            // Status adalah sumber kebenaran: is_done/completed_at selalu
+            // mengikuti status tujuan ketika status berubah, sehingga isDone
+            // dari klien tidak bisa menciptakan keadaan yang bertentangan.
+            $isDoneNow = $newTitle === 'done';
+            $payload['is_done'] = $isDoneNow;
+            $payload['completed_at'] = $isDoneNow
+                ? ($card->completed_at ?? now())
+                : null;
 
             // Keluar dari Review / Testing → hapus persetujuan assignee basi.
             $leftReview = in_array($currentTitle, GiteaReviewService::REVIEW_STATUS_TITLES, true)
@@ -264,15 +286,28 @@ class CardService
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
         $this->permissions->requireContributor($user, $workspaceId);
 
-        $assignment = CardAssignee::create([
-            'card_id' => $cardId,
-            'user_id' => $assigneeUserId,
-        ]);
+        $card = Card::query()->findOrFail($cardId);
+        $this->assertCanManageAssignees($user, $card, $workspaceId);
 
         try {
-            app(NotificationService::class)->createForCardAssigned($cardId, $assigneeUserId, $user->id);
-        } catch (\Throwable $exception) {
-            report($exception);
+            $assignment = CardAssignee::query()->firstOrCreate([
+                'card_id' => $card->id,
+                'user_id' => $assigneeUserId,
+            ]);
+        } catch (QueryException) {
+            // Dua request bersamaan: baris sudah dibuat oleh request lain.
+            $assignment = CardAssignee::query()
+                ->where('card_id', $card->id)
+                ->where('user_id', $assigneeUserId)
+                ->firstOrFail();
+        }
+
+        if ($assignment->wasRecentlyCreated) {
+            try {
+                app(NotificationService::class)->createForCardAssigned($card->id, $assigneeUserId, $user->id);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
         }
 
         return $assignment;
@@ -283,8 +318,18 @@ class CardService
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
         $this->permissions->requireContributor($user, $workspaceId);
 
+        $card = Card::query()->findOrFail($cardId);
+        $this->assertCanManageAssignees($user, $card, $workspaceId);
+
+        // Pembuat card selalu menjadi assignee agar dapat ikut memberi vote;
+        // menghapus dirinya sendiri tidak diizinkan. Assignee lain tetap bisa
+        // dihapus oleh pembuat.
+        if ($card->created_by_id !== null && $card->created_by_id === $assigneeUserId) {
+            throw new ApiException(403, 'Pembuat card tidak dapat menghapus dirinya sendiri sebagai assignee.');
+        }
+
         $deleted = CardAssignee::query()
-            ->where('card_id', $cardId)
+            ->where('card_id', $card->id)
             ->where('user_id', $assigneeUserId)
             ->delete();
 
@@ -314,13 +359,18 @@ class CardService
         $workspaceId = $this->permissions->workspaceIdFromCard($cardId);
         $this->permissions->requireContributor($user, $workspaceId);
 
-        $maxPosition = ChecklistItem::query()->where('card_id', $cardId)->max('position');
+        return DB::transaction(function () use ($cardId, $content): ChecklistItem {
+            // Kunci baris card agar posisi checklist tidak bentrok antarpemuatan.
+            DB::table('cards')->where('id', $cardId)->lockForUpdate()->first();
 
-        return ChecklistItem::create([
-            'card_id' => $cardId,
-            'content' => $content,
-            'position' => ($maxPosition ?? -1) + 1,
-        ]);
+            $maxPosition = ChecklistItem::query()->where('card_id', $cardId)->max('position');
+
+            return ChecklistItem::create([
+                'card_id' => $cardId,
+                'content' => $content,
+                'position' => ($maxPosition ?? -1) + 1,
+            ]);
+        });
     }
 
     /**
@@ -471,5 +521,20 @@ class CardService
         if ($normalized !== 'in progress') {
             throw new ApiException(422, 'Tautkan commit hanya bisa dilakukan saat card berada di status In Progress.');
         }
+    }
+
+    /**
+     * Hanya pembuat card yang boleh mengelola assignee. Card tanpa pembuat
+     * (mis. hasil impor Gitea) dikelola Admin/owner workspace.
+     */
+    private function assertCanManageAssignees(User $user, Card $card, string $workspaceId): void
+    {
+        if ($card->created_by_id === null) {
+            $this->permissions->requireAdmin($user, $workspaceId);
+
+            return;
+        }
+
+        $this->permissions->requireCardCreator($user, $card);
     }
 }

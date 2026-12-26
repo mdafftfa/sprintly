@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Board;
+use App\Models\Card;
 use App\Models\GiteaLink;
 use App\Models\User;
 use App\Models\Workspace;
@@ -180,4 +181,76 @@ it('does not allow jumping from To Do straight into Review / Testing without a l
     $this->withToken(Jwt::sign($this->owner))
         ->patchJson("/api/cards/{$cardId}", ['statusId' => $statuses['Review / Testing']])
         ->assertStatus(422);
+});
+
+it('derives is_done from the target status when statusId is provided', function () {
+    ['statuses' => $statuses] = provisionWorkflowBoard($this, $this->owner);
+    $cardId = createWorkflowCard($this, $statuses);
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->postJson("/api/cards/{$cardId}/checklist", ['content' => 'Implementasi'])
+        ->assertCreated();
+
+    // isDone=true tidak boleh menandai selesai saat status tujuan bukan Done.
+    $this->withToken(Jwt::sign($this->owner))
+        ->patchJson("/api/cards/{$cardId}", [
+            'statusId' => $statuses['In Progress'],
+            'isDone' => true,
+        ])
+        ->assertOk()
+        ->assertJsonPath('card.isDone', false);
+
+    $card = Card::query()->findOrFail($cardId);
+    expect($card->is_done)->toBeFalse();
+    expect($card->completed_at)->toBeNull();
+
+    // Pembuat card otomatis assignee, jadi bisa menyetujui agar gate Done lolos.
+    $this->withToken(Jwt::sign($this->owner))
+        ->postJson("/api/cards/{$cardId}/approvals", ['vote' => 'approve'])
+        ->assertOk();
+
+    // isDone=false tidak boleh membuat status Done berakhir sebagai belum selesai.
+    $this->withToken(Jwt::sign($this->owner))
+        ->patchJson("/api/cards/{$cardId}", [
+            'statusId' => $statuses['Done'],
+            'isDone' => false,
+        ])
+        ->assertOk()
+        ->assertJsonPath('card.isDone', true);
+
+    $card->refresh();
+    expect($card->status_id)->toBe($statuses['Done']);
+    expect($card->is_done)->toBeTrue();
+    expect($card->completed_at)->not->toBeNull();
+});
+
+it('rejects moving a card to a status from another board', function () {
+    ['statuses' => $statusesA] = provisionWorkflowBoard($this, $this->owner);
+    $cardId = createWorkflowCard($this, $statusesA);
+
+    // Board kedua beserta statusnya sendiri, tetap milik owner yang sama.
+    ['statuses' => $statusesB] = provisionWorkflowBoard($this, $this->owner);
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->patchJson("/api/cards/{$cardId}", ['statusId' => $statusesB['To Do']])
+        ->assertStatus(422);
+
+    $this->assertDatabaseHas('cards', [
+        'id' => $cardId,
+        'status_id' => $statusesA['To Do'],
+    ]);
+});
+
+it('rejects moving a card to a non-existent status', function () {
+    ['statuses' => $statuses] = provisionWorkflowBoard($this, $this->owner);
+    $cardId = createWorkflowCard($this, $statuses);
+
+    $this->withToken(Jwt::sign($this->owner))
+        ->patchJson("/api/cards/{$cardId}", ['statusId' => 'c'.str_repeat('0', 24)])
+        ->assertStatus(422);
+
+    $this->assertDatabaseHas('cards', [
+        'id' => $cardId,
+        'status_id' => $statuses['To Do'],
+    ]);
 });

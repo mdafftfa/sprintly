@@ -23,6 +23,7 @@ type ManagedUser = {
   id: string;
   name: string;
   email: string;
+  giteaUsername?: string | null;
   isActive?: boolean;
   emailVerified?: boolean;
   pendingVerification?: boolean;
@@ -56,8 +57,7 @@ export default function SuperAdminUsersPage() {
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [createForm, setCreateForm] = React.useState({
-    name: "",
-    email: "",
+    giteaUsername: "",
     roleId: "",
   });
 
@@ -66,6 +66,7 @@ export default function SuperAdminUsersPage() {
   const [editForm, setEditForm] = React.useState({
     name: "",
     email: "",
+    giteaUsername: "",
     roleId: "",
     isActive: true,
     password: "",
@@ -119,8 +120,7 @@ export default function SuperAdminUsersPage() {
       }
       setCreateOpen(false);
       setCreateForm({
-        name: "",
-        email: "",
+        giteaUsername: "",
         roleId: roles[0]?.id ?? "",
       });
       await loadUsers();
@@ -136,6 +136,7 @@ export default function SuperAdminUsersPage() {
     setEditForm({
       name: managedUser.name,
       email: managedUser.email,
+      giteaUsername: managedUser.giteaUsername ?? "",
       roleId:
         roles.find((role) => role.name === managedUser.role?.name)?.id ?? "",
       isActive: managedUser.isActive !== false,
@@ -206,6 +207,7 @@ export default function SuperAdminUsersPage() {
       const payload: Record<string, unknown> = {
         name: editForm.name,
         email: editForm.email,
+        giteaUsername: editForm.giteaUsername,
       };
 
       if (!isEditingSelf) {
@@ -472,30 +474,24 @@ export default function SuperAdminUsersPage() {
       >
         <form onSubmit={submitCreateUser} className="space-y-4">
           <div>
-            <Label htmlFor="new-user-name">Nama</Label>
+            <Label htmlFor="new-user-gitea">Username Gitea</Label>
             <Input
-              id="new-user-name"
-              value={createForm.name}
+              id="new-user-gitea"
+              value={createForm.giteaUsername}
               onChange={(event) =>
-                setCreateForm({ ...createForm, name: event.target.value })
+                setCreateForm({
+                  ...createForm,
+                  giteaUsername: event.target.value,
+                })
               }
-              required
-              minLength={2}
-              className="mt-1.5"
-            />
-          </div>
-          <div>
-            <Label htmlFor="new-user-email">Email</Label>
-            <Input
-              id="new-user-email"
-              type="email"
-              value={createForm.email}
-              onChange={(event) =>
-                setCreateForm({ ...createForm, email: event.target.value })
-              }
+              placeholder="mis. daffa-gitea"
               required
               className="mt-1.5"
             />
+            <p className="mt-1 text-xs text-slate-500">
+              Nama, email, dan avatar diambil dari akun Gitea. Email verifikasi
+              dikirim ke email akun Gitea tersebut.
+            </p>
           </div>
           <div>
             <Label htmlFor="new-user-role">Role</Label>
@@ -516,8 +512,8 @@ export default function SuperAdminUsersPage() {
             </NativeSelect>
           </div>
           <p className="rounded-lg border border-border/70 bg-paper/60 px-3 py-2 text-xs leading-5 text-slate-500">
-            Pengguna akan menerima <strong>email verifikasi</strong> untuk
-            memverifikasi email dan membuat password sendiri.
+            Pengguna akan menerima <strong>email verifikasi</strong> di email akun
+            Gitea untuk memverifikasi akun dan membuat password sendiri.
           </p>
 
           <div className="flex justify-end gap-2 pt-1">
@@ -529,7 +525,7 @@ export default function SuperAdminUsersPage() {
               Batal
             </Button>
             <Button type="submit" loading={creating}>
-              Simpan
+              Submit
             </Button>
           </div>
         </form>
@@ -574,6 +570,21 @@ export default function SuperAdminUsersPage() {
               required
               className="mt-1.5"
             />
+          </div>
+          <div>
+            <Label htmlFor="edit-user-gitea">Username Gitea (opsional)</Label>
+            <Input
+              id="edit-user-gitea"
+              value={editForm.giteaUsername}
+              onChange={(event) =>
+                setEditForm({ ...editForm, giteaUsername: event.target.value })
+              }
+              placeholder="mis. daffa-gitea"
+              className="mt-1.5"
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              Isi agar akun langsung tertaut ke anggota organisasi Gitea.
+            </p>
           </div>
           <div>
             <Label htmlFor="edit-user-role">Role</Label>

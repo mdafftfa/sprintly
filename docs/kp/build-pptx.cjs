@@ -553,7 +553,7 @@ const agenda = [
   ["Latar Belakang & Tujuan", "Masalah tim, rumusan masalah, dan tujuan Kerja Praktik."],
   ["Rancangan Sistem", "Arsitektur, sinkronisasi Gitea, gate review, peran, basis data, dan API."],
   ["Hasil Implementasi", "Board Kanban, halaman detail card, dan tugas otomatis."],
-  ["Pengujian", "252 tes otomatis (208 Pest · 22 Vitest · 22 E2E) dan pengujian fungsional."],
+  ["Pengujian", "255 tes otomatis (211 Pest · 22 Vitest · 22 E2E) dan pengujian fungsional."],
   ["Kesimpulan & Saran", "Capaian, keterbatasan, dan langkah pengembangan berikutnya."],
 ];
 agenda.forEach(([title, desc], i) => {
@@ -745,7 +745,7 @@ const stack = [
   ["PostgreSQL", "Basis data", "Produksi; SQLite dalam memori untuk tes."],
   ["Gitea REST API", "Integrasi", "Repo, issue, commit, CI, wiki; OAuth 2.0."],
   ["Webhook HMAC", "Keamanan", "SHA-256 verifikasi webhook; SMTP Gmail untuk verifikasi surel."],
-  ["Pest + Vitest", "Pengujian", "208 Pest · 22 Vitest · 22 Playwright E2E; PHPStan, Pint, Vite 8."],
+  ["Pest + Vitest", "Pengujian", "211 Pest · 22 Vitest · 22 Playwright E2E; PHPStan, Pint, Vite 8."],
 ];
 stack.forEach(([name, label, desc], i) => {
   const col = i % 4;
@@ -914,7 +914,7 @@ bodyText(
 );
 notes(
   s11,
-  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService. Di halaman board, tombol dan modal Kelola label hanya muncul untuk owner atau Admin, dan endpoint label menolak member. Monitoring aplikasi melalui Laravel Pulse hanya dapat diakses Super Admin. Hapus/arsip card mengikuti pembuat dan peran: pembuat selalu boleh; card buatan Member boleh dihapus Admin/Super Admin; card buatan Admin hanya oleh Admin pembuat atau Super Admin; card buatan Super Admin hanya oleh Super Admin pembuat; card tanpa pembuat (impor Gitea) oleh Admin/Super Admin."
+  "Ada tiga peran global: Super Admin, Admin, dan Member. Peran global menentukan portal dan izin umum, sedangkan peran workspace menentukan hak di dalam workspace. Workspace bersifat terbuka bagi pengguna terautentikasi, tetapi aksi merusak seperti menghapus permanen atau mengelola label dibatasi; pengguna yang bukan anggota diperlakukan sebagai member oleh PermissionService. Di halaman board, tombol dan modal Kelola label hanya muncul untuk owner atau Admin, dan endpoint label menolak member. Monitoring aplikasi melalui Laravel Pulse hanya dapat diakses Super Admin. Hapus/arsip card mengikuti pembuat dan peran: pembuat selalu boleh; card buatan Member boleh dihapus Admin/Super Admin; card buatan Admin hanya oleh Admin pembuat atau Super Admin; card buatan Super Admin hanya oleh Super Admin pembuat; card tanpa pembuat (impor Gitea) oleh Admin/Super Admin. Pembuat card juga otomatis menjadi assignee sehingga bisa memberi vote setuju/tidak setuju saat Review / Testing."
 );
 
 // 12 — Basis data & API
@@ -952,7 +952,7 @@ notes(
 pres.addSection({ title: "Hasil & Pengujian" });
 const s13 = pres.addSlide({ masterName: "SECTION", sectionTitle: "Hasil & Pengujian" });
 heading(s13, "03 · Hasil & Pengujian");
-s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 252 tes otomatis.", { placeholder: "body" });
+s13.addText("Implementasi antarmuka, hasil uji fungsional, dan 255 tes otomatis.", { placeholder: "body" });
 notes(s13, "Bagian ketiga menampilkan hasil implementasi dan bukti pengujian.");
 
 // 14 — Implementasi antarmuka
@@ -1006,16 +1006,16 @@ bodyText(s14, "Filter board, avatar pembuat/pengerja, dan panel pelacakan waktu 
 });
 notes(
   s14,
-  "Board menampilkan empat kolom tetap beserta jumlah card pada tiap kolom, dengan filter pencarian, prioritas, label, pengerja, dan tenggat. Halaman detail card memuat deskripsi, checklist, komentar, aktivitas, panel gate review dan persetujuan assignee saat card berada di tahap Review / Testing, serta panel pelacakan waktu dengan tombol Mulai/Hentikan timer dan catatan waktu manual. Card juga menampilkan avatar dan nama pembuat beserta perannya, avatar pengerja, dan badge Gitea. Checklist hanya bisa ditautkan atau dilepas ke commit Gitea saat card berstatus In Progress; checkbox checklist tercentang otomatis saat item ditautkan dan kembali kosong setelah tautan terakhir dilepas. Card baru hanya dibuat di To Do, mulai kerja mewajibkan minimal satu checklist, dan pengajuan ke Review / Testing mewajibkan tautan commit atau PR/issue."
+  "Board menampilkan empat kolom tetap beserta jumlah card pada tiap kolom, dengan filter pencarian, prioritas, label, pengerja, dan tenggat. Halaman detail card memuat deskripsi, checklist, komentar, aktivitas, panel gate review dan persetujuan assignee saat card berada di tahap Review / Testing, serta panel pelacakan waktu dengan tombol Mulai/Hentikan timer dan catatan waktu manual. Card juga menampilkan avatar dan nama pembuat beserta perannya, avatar pengerja, dan badge Gitea. Checklist hanya bisa ditautkan atau dilepas ke commit Gitea saat card berstatus In Progress; checkbox checklist tercentang otomatis saat item ditautkan dan kembali kosong setelah tautan terakhir dilepas. Card baru hanya dibuat di To Do, mulai kerja mewajibkan minimal satu checklist, dan pengajuan ke Review / Testing mewajibkan tautan commit atau PR/issue. Halaman Workspace memakai pagination dan filter server-side agar tetap ringan saat data banyak. Notifikasi yang terkait card dapat diklik untuk membuka halaman card; notifikasi tanpa halaman terkait hanya ditandai sudah dibaca."
 );
 
 // 15 — Hasil pengujian
 const s15 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Hasil & Pengujian" });
-heading(s15, "252 tes otomatis lulus tanpa kegagalan");
+heading(s15, "255 tes otomatis lulus tanpa kegagalan");
 const testStats = [
-  ["252", "Tes total"],
-  ["1387", "Assertion Pest"],
-  ["53", "Berkas tes"],
+  ["255", "Tes total"],
+  ["1439", "Assertion Pest"],
+  ["54", "Berkas tes"],
   ["0", "Gagal"],
 ];
 testStats.forEach(([num, label], i) => {
@@ -1030,7 +1030,7 @@ const testData = [
   {
     name: "Jumlah tes",
     labels: ["Pest (backend & API)", "Vitest (komponen frontend)", "Playwright (E2E)"],
-    values: [208, 22, 22],
+    values: [211, 22, 22],
   },
 ];
 s15.addChart(
@@ -1045,7 +1045,7 @@ s15.addChart(
     barGapWidthPct: 60,
     chartColors: [C.blue],
     showTitle: true,
-    title: "Distribusi 252 tes per lapisan",
+    title: "Distribusi 255 tes per lapisan",
     titleFontFace: BODY,
     titleFontSize: 12,
     titleColor: C.ink,
@@ -1082,7 +1082,7 @@ bodyText(s15, "Pest · Vitest · Playwright · PHPStan bersih · Pint terformat 
 });
 notes(
   s15,
-  "Sebanyak 252 tes otomatis dinyatakan lulus tanpa kegagalan: 208 tes Pest (1387 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 22 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, board dan card, gate review, aturan workflow card, checklist dan tautan commit, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
+  "Sebanyak 255 tes otomatis dinyatakan lulus tanpa kegagalan: 211 tes Pest (1439 assertion) untuk backend dan API, 22 tes Vitest untuk komponen frontend, serta 22 tes Playwright E2E untuk alur portal. Sebaran tes Pest mencakup autentikasi dan OAuth, surel SMTP, halaman antarmuka, dashboard, pagination workspace, board dan card, gate review, aturan workflow card, checklist dan tautan commit, assignee otomatis, notifikasi dan navigasi halaman, workspace dan hak akses, pembuatan akun Super Admin melalui command, kesehatan sistem, akses Pulse, penjadwalan tugas, serta audit dan tugas operasional. Analisis statis PHPStan, pemeriksaan tipe TypeScript, dan build aset juga bersih."
 );
 
 // 16 — Penjadwalan & kualitas
@@ -1134,7 +1134,7 @@ const conclusions = [
   "Sprintly menghubungkan Kanban dengan Gitea: repositori menjadi workspace, issue menjadi card, dan CI/review menjadi syarat Done.",
   "Sinkronisasi idempoten dan tetap aman ketika API Gitea gagal; gate review berlapis: CI, reviewer, assignee, dan override beralasan.",
   "Tiga peran global dengan workspace terbuka; aksi merusak dibatasi oleh PermissionService.",
-  "252 tes (208 Pest · 22 Vitest · 22 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
+  "255 tes (211 Pest · 22 Vitest · 22 E2E) lulus; PHPStan, tipe TypeScript, dan build aset bersih.",
 ];
 conclusions.forEach((text, i) => {
   const y = 1.62 + i * 1.27;
@@ -1159,7 +1159,7 @@ conclusions.forEach((text, i) => {
 });
 notes(
   s17,
-  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 252 tes otomatis (208 Pest, 22 Vitest, 22 E2E) yang lulus."
+  "Kesimpulannya, Sprintly berhasil menghubungkan papan Kanban dengan Gitea secara otomatis dan aman. Gate review memastikan card tidak masuk Done sebelum pemeriksaan dan persetujuan terpenuhi. Seluruh fungsi utama dibuktikan dengan 255 tes otomatis (211 Pest, 22 Vitest, 22 E2E) yang lulus."
 );
 
 // 18 — Saran
@@ -1192,62 +1192,187 @@ notes(
   "Untuk pengembangan berikutnya: aktivasi CI dan reviewer di semua repositori agar gate review berjalan penuh, penyempurnaan monitoring produksi (Laravel Pulse sudah aktif; tinggal error tracker dan uptime check) beserta backup terjadwal, laporan produktivitas dan ekspor data, serta pengaturan status board agar tim lain dapat menyesuaikan alur kerja."
 );
 
-// 19 — Demo gate review
+// 19 — Demo gate review: overview 6 skenario
 const s19 = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Penutup" });
-heading(s19, "Demo gate review: empat skenario");
-const demoScenarios = [
-  [
-    "1 · CI sukses + semua assignee setuju",
-    "Otomatis Done (jika reviewer PR APPROVED)",
-    "Check CI success + reviewer PR APPROVED → card otomatis pindah ke Done saat detail card dibuka. Bila reviewer belum approve, klik Selesaikan (Done).",
-    C.green,
-  ],
-  [
-    "2 · CI sukses + ada assignee menolak",
-    "Kembali ke In Progress",
-    "Vote Tidak setuju langsung mengembalikan card ke In Progress; penolakan assignee mengalahkan CI. Vote assignee di-reset.",
-    C.red,
-  ],
-  [
-    "3 · Tanpa CI + semua assignee setuju",
-    "Done manual",
-    "Tanpa check CI (PR tanpa CI atau tautan issue Gitea), verdict bukan passed sehingga card tetap di Review / Testing. Semua assignee Setuju → klik Selesaikan (Done).",
-    C.accent,
-  ],
-  [
-    "4 · Tanpa CI + ada assignee menolak",
-    "Kembali ke In Progress",
-    "Vote Tidak setuju tetap mengembalikan card ke In Progress; tombol Done manual ditolak dengan pesan 422.",
-    C.red,
-  ],
+heading(s19, "Demo gate review: enam skenario");
+bodyText(s19, "Tiga status CI di Gitea dikombinasikan dengan dua hasil vote assignee di Sprintly. Rincian tiap skenario ada di slide berikutnya.", { x: 0.65, y: 1.3, w: 12.03, h: 0.42, fontSize: 12.5, color: C.slate });
+
+const matrixCols = [
+  { x: 3.9, w: 4.35, label: "Semua assignee Setuju" },
+  { x: 8.35, w: 4.35, label: "Ada assignee Tidak setuju" },
 ];
-demoScenarios.forEach(([title, result, desc, color], i) => {
-  const x = 0.65 + (i % 2) * 6.165;
-  const y = 1.55 + Math.floor(i / 2) * 2.3;
-  card(s19, { x, y, w: 5.865, h: 2.05, fill: C.tint, line: C.hairline, objectName: `Skenario demo ${i + 1}` });
-  s19.addShape(S.ellipse, {
-    x: x + 0.22,
-    y: y + 0.24,
-    w: 0.16,
-    h: 0.16,
-    fill: { color },
-    line: { color, size: 0 },
-    objectName: `Penanda skenario ${i + 1}`,
-  });
-  bodyText(s19, title, { x: x + 0.5, y: y + 0.16, w: 5.15, h: 0.34, fontSize: 13.5, bold: true, color: C.ink });
-  bodyText(s19, result, { x: x + 0.5, y: y + 0.52, w: 5.15, h: 0.36, fontSize: 15, bold: true, color });
-  bodyText(s19, desc, { x: x + 0.5, y: y + 0.95, w: 5.15, h: 1.0, fontSize: 11.5, color: "3D4C60" });
+matrixCols.forEach((col) => {
+  card(s19, { x: col.x, y: 1.95, w: col.w, h: 0.52, fill: C.soft, line: C.hairline, objectName: `Header ${col.label}` });
+  bodyText(s19, col.label, { x: col.x + 0.2, y: 2.03, w: col.w - 0.4, h: 0.36, fontSize: 12, bold: true, color: C.ink, align: "center" });
 });
-card(s19, { x: 0.65, y: 6.12, w: 12.03, h: 0.62, fill: C.soft, line: C.hairline, objectName: "Catatan demo" });
-bodyText(
-  s19,
-  "Auto Done = check CI sukses + reviewer PR APPROVED. Persetujuan assignee membuka Done manual; Owner/Admin dapat Paksa ke Done (override) dengan alasan ≥5 karakter.",
-  { x: 0.9, y: 6.18, w: 11.53, h: 0.5, fontSize: 10.5, color: C.slate, valign: "middle" }
-);
+
+const matrixRows = [
+  { label: "CI sukses", dot: C.green, cells: [["Done otomatis*", C.green], ["In Progress", C.red]] },
+  { label: "CI gagal", dot: C.red, cells: [["In Progress", C.red], ["In Progress", C.red]] },
+  { label: "Tanpa CI", dot: C.slate, cells: [["Done manual", C.accent], ["In Progress", C.red]] },
+];
+matrixRows.forEach((row, i) => {
+  const y = 2.6 + i * 1.08;
+  card(s19, { x: 0.65, y, w: 3.05, h: 0.9, fill: C.tint, line: C.hairline, objectName: `Baris ${row.label}` });
+  s19.addShape(S.ellipse, { x: 0.87, y: y + 0.37, w: 0.15, h: 0.15, fill: { color: row.dot }, line: { color: row.dot, size: 0 }, objectName: `Dot ${row.label}` });
+  bodyText(s19, row.label, { x: 1.12, y: y + 0.26, w: 2.4, h: 0.4, fontSize: 14, bold: true, color: C.ink });
+  matrixCols.forEach((col, j) => {
+    const [text, color] = row.cells[j];
+    card(s19, { x: col.x, y, w: col.w, h: 0.9, fill: C.white, line: C.hairline, objectName: `Sel ${row.label} ${j}` });
+    bodyText(s19, text, { x: col.x + 0.2, y: y + 0.27, w: col.w - 0.4, h: 0.4, fontSize: 15, bold: true, color, align: "center" });
+  });
+});
+card(s19, { x: 0.65, y: 5.95, w: 12.03, h: 0.9, fill: C.soft, line: C.hairline, objectName: "Catatan demo" });
+bodyText(s19, "*Done otomatis hanya bila check CI sukses dan reviewer PR APPROVED; bila belum, persetujuan assignee membuka tombol Selesaikan (Done). Owner/Admin dapat Paksa ke Done dengan alasan ≥5 karakter.", { x: 0.9, y: 6.05, w: 11.53, h: 0.7, fontSize: 10.5, color: C.slate, valign: "middle" });
 notes(
   s19,
-  "Demo gate review di akhir video. Prasyarat baru: buat card di To Do, tambah minimal satu checklist, pindah ke In Progress (wajib checklist), lalu tautkan checklist ke commit Gitea atau tautkan card ke PR/issue Gitea saat card In Progress; checkbox checklist otomatis tercentang saat commit ditautkan. Setelah itu ajukan card ke Review / Testing (wajib tautan commit/PR) dan tambahkan dua assignee. Skenario 1: check CI success dan reviewer PR APPROVED, kedua assignee klik Setuju, lalu buka detail card atau klik Cek ulang Gitea → card otomatis pindah ke Done. Skenario 2: kembalikan card ke Review / Testing, CI success, satu assignee klik Tidak setuju → card langsung kembali ke In Progress dan vote di-reset. Skenario 3: gunakan PR Gitea tanpa check CI atau tautan issue Gitea tanpa CI agar gate Review tetap lolos; kedua assignee Setuju → card tetap di Review / Testing, lalu klik Selesaikan (Done) → Done manual. Skenario 4: tanpa check CI, satu assignee klik Tidak setuju → card kembali ke In Progress dan tombol Done manual ditolak. Catatan: auto Done mensyaratkan check CI sukses dan reviewer PR APPROVED; persetujuan assignee saja hanya membuka Done manual. Owner/Admin dapat memakai Paksa ke Done dengan alasan minimal 5 karakter. Urutan demo: 1 → 2 → 3 → 4."
+  "Demo gate review memakai enam skenario: tiga status CI di Gitea (sukses, gagal, tanpa CI) dikombinasikan dengan dua hasil vote assignee (semua setuju, ada yang menolak). Gambar pada slide berikut merupakan ilustrasi antarmuka untuk memperjelas alur; angka dan status mengikuti perilaku gate yang diuji otomatis. Urutan demo: 1 → 2 → 3 → 4 → 5 → 6."
 );
+
+/* ------------------------------------------- 6 slide detail skenario demo */
+const scenarioShot = (file) => path.join(FIG, file);
+
+const scenarioSlide = ({ n, title, ci, vote, ciCap, voteCap, outcome, color, steps, note }) => {
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Penutup" });
+  heading(s, `Skenario ${n} · ${title}`);
+
+  s.addImage({
+    path: scenarioShot(ci),
+    x: 0.6,
+    y: 1.38,
+    w: 5.95,
+    h: 2.789,
+    sizing: { type: "contain", w: 5.95, h: 2.789 },
+    altText: ciCap,
+    objectName: `Screenshot Gitea skenario ${n}`,
+  });
+  s.addImage({
+    path: scenarioShot(vote),
+    x: 6.78,
+    y: 1.38,
+    w: 5.95,
+    h: 2.789,
+    sizing: { type: "contain", w: 5.95, h: 2.789 },
+    altText: voteCap,
+    objectName: `Screenshot Sprintly skenario ${n}`,
+  });
+  caption(s, ciCap, { x: 0.55, y: 4.19, w: 6.05 });
+  caption(s, voteCap, { x: 6.72, y: 4.19, w: 6.05 });
+
+  card(s, { x: 0.6, y: 4.55, w: 4.55, h: 2.15, fill: C.tint, line: C.hairline, objectName: `Hasil skenario ${n}` });
+  bodyText(s, "HASIL", { x: 0.85, y: 4.7, w: 4.05, h: 0.28, fontSize: 10.5, bold: true, color: C.slate, charSpacing: 1.2 });
+  bodyText(s, outcome, { x: 0.85, y: 5.02, w: 4.05, h: 1.5, fontSize: 19, bold: true, color, lineSpacingMultiple: 0.98 });
+
+  card(s, { x: 5.35, y: 4.55, w: 7.33, h: 2.15, fill: C.soft, line: C.hairline, objectName: `Langkah skenario ${n}` });
+  const runs = [];
+  steps.forEach((step, i) => {
+    runs.push({ text: `${i + 1}  `, options: { bold: true, color: C.accent } });
+    runs.push({ text: step, options: { color: "3D4C60", breakLine: i < steps.length - 1 } });
+  });
+  bodyText(s, runs, { x: 5.6, y: 4.75, w: 6.85, h: 1.8, fontSize: 10.5, color: "3D4C60", lineSpacingMultiple: 1.1 });
+  notes(s, note);
+};
+
+const scenarioData = [
+  {
+    n: 1,
+    title: "CI sukses + semua assignee setuju",
+    ci: "demo-gitea-ci-success.png",
+    vote: "demo-sprintly-vote-approve.png",
+    ciCap: "Gitea · check CI sukses + reviewer APPROVED",
+    voteCap: "Sprintly · semua assignee Setuju",
+    outcome: "Done otomatis (bila reviewer APPROVED)",
+    color: C.green,
+    steps: [
+      "Card berada di Review / Testing dengan check CI success dan reviewer APPROVED.",
+      "Kedua assignee klik Setuju.",
+      "Buka detail card atau klik Cek ulang Gitea → card otomatis pindah ke Done.",
+    ],
+    note: "Skenario 1: CI sukses, reviewer APPROVED, semua assignee Setuju. Saat detail card dibuka (atau Cek ulang Gitea), gate memberi verdict passed sehingga card otomatis pindah ke Done.",
+  },
+  {
+    n: 2,
+    title: "CI sukses + ada assignee tidak setuju",
+    ci: "demo-gitea-ci-success.png",
+    vote: "demo-sprintly-vote-reject.png",
+    ciCap: "Gitea · check CI sukses + reviewer APPROVED",
+    voteCap: "Sprintly · satu assignee Tidak setuju",
+    outcome: "Kembali ke In Progress",
+    color: C.red,
+    steps: [
+      "Check CI success dan reviewer APPROVED.",
+      "Satu assignee klik Tidak setuju.",
+      "Card langsung kembali ke In Progress; seluruh vote direset.",
+    ],
+    note: "Skenario 2: CI sukses tetapi satu assignee menolak. Penolakan assignee mengalahkan hasil CI; card langsung kembali ke In Progress dan vote direset.",
+  },
+  {
+    n: 3,
+    title: "CI gagal + semua assignee setuju",
+    ci: "demo-gitea-ci-failed.png",
+    vote: "demo-sprintly-vote-approve.png",
+    ciCap: "Gitea · test/phpunit gagal",
+    voteCap: "Sprintly · semua assignee Setuju",
+    outcome: "Tetap / kembali di In Progress",
+    color: C.red,
+    steps: [
+      "Check test/phpunit gagal di Gitea.",
+      "Kedua assignee tetap klik Setuju.",
+      "Verdict failed menahan Done; card dikembalikan ke In Progress.",
+    ],
+    note: "Skenario 3: CI gagal meskipun semua assignee setuju. Kegagalan CI tetap menahan card; gate mengembalikan card ke In Progress. Persetujuan assignee tidak bisa menutupi CI yang gagal.",
+  },
+  {
+    n: 4,
+    title: "CI gagal + ada assignee tidak setuju",
+    ci: "demo-gitea-ci-failed.png",
+    vote: "demo-sprintly-vote-reject.png",
+    ciCap: "Gitea · test/phpunit gagal",
+    voteCap: "Sprintly · satu assignee Tidak setuju",
+    outcome: "Kembali ke In Progress",
+    color: C.red,
+    steps: [
+      "Check CI gagal di Gitea.",
+      "Satu assignee klik Tidak setuju.",
+      "Penolakan dan kegagalan CI sama-sama mengembalikan card ke In Progress.",
+    ],
+    note: "Skenario 4: CI gagal dan satu assignee menolak. Kedua sumber kegagalan sepakat mengembalikan card ke In Progress.",
+  },
+  {
+    n: 5,
+    title: "Tanpa CI + semua assignee setuju",
+    ci: "demo-gitea-ci-none.png",
+    vote: "demo-sprintly-vote-approve.png",
+    ciCap: "Gitea · tanpa check CI",
+    voteCap: "Sprintly · semua assignee Setuju",
+    outcome: "Done manual",
+    color: C.accent,
+    steps: [
+      "PR/issue tanpa check CI; verdict bukan passed.",
+      "Semua assignee klik Setuju.",
+      "Card tetap di Review / Testing → klik Selesaikan (Done).",
+    ],
+    note: "Skenario 5: tanpa check CI. Persetujuan seluruh assignee membuka tombol Selesaikan (Done) sehingga card dapat diselesaikan manual.",
+  },
+  {
+    n: 6,
+    title: "Tanpa CI + ada assignee tidak setuju",
+    ci: "demo-gitea-ci-none.png",
+    vote: "demo-sprintly-vote-reject.png",
+    ciCap: "Gitea · tanpa check CI",
+    voteCap: "Sprintly · satu assignee Tidak setuju",
+    outcome: "Kembali ke In Progress (Done manual ditolak)",
+    color: C.red,
+    steps: [
+      "Tanpa check CI.",
+      "Satu assignee klik Tidak setuju.",
+      "Card kembali ke In Progress; tombol Done manual ditolak (422).",
+    ],
+    note: "Skenario 6: tanpa CI dan satu assignee menolak. Card kembali ke In Progress dan percobaan Done manual ditolak dengan pesan 422.",
+  },
+];
+
+scenarioData.forEach((data) => scenarioSlide(data));
 
 // 20 — Closing
 const s20 = pres.addSlide({ masterName: "CLOSING", sectionTitle: "Penutup" });

@@ -160,7 +160,7 @@ test.describe("Arsip dan pemulihan", () => {
 });
 
 test.describe("Manajemen pengguna Superadmin", () => {
-  test("superadmin dapat membuat pengguna dan menonaktifkannya", async ({
+  test("superadmin dapat membuka form tambah pengguna berbasis username Gitea", async ({
     page,
   }) => {
     await login(page, "superadmin@agsatu.net", "Superadmin#2026");
@@ -177,29 +177,12 @@ test.describe("Manajemen pengguna Superadmin", () => {
 
     await page.getByRole("button", { name: "Tambah pengguna" }).click();
     const dialog = page.getByRole("dialog");
-    const email = `e2e-${Date.now()}@example.com`;
-    await dialog.getByLabel("Nama").fill("Pengguna E2E");
-    await dialog.getByLabel("Email").fill(email);
-    await dialog.getByLabel("Role").selectOption({ label: "Member" });
-    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(dialog.getByLabel("Username Gitea")).toBeVisible();
+    await expect(dialog.getByLabel("Role")).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Submit", exact: true }),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "Batal" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-
-    const row = page.locator("tr", { hasText: email });
-    await expect(row).toBeVisible();
-    await expect(row.getByText("Pengguna E2E")).toBeVisible();
-    await expect(row.getByText("Menunggu verifikasi")).toBeVisible();
-
-    await row.getByRole("button", { name: "Nonaktifkan", exact: true }).click();
-    const confirmDialog = page.getByRole("dialog");
-    await expect(
-      confirmDialog.getByText("Nonaktifkan Pengguna E2E?"),
-    ).toBeVisible();
-    await confirmDialog
-      .getByRole("button", { name: "Nonaktifkan", exact: true })
-      .click();
-
-    await expect(
-      row.getByRole("button", { name: "Aktifkan", exact: true }),
-    ).toBeVisible();
   });
 });

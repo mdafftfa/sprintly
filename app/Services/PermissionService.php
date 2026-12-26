@@ -155,6 +155,25 @@ class PermissionService
         }
     }
 
+    /**
+     * Pembuat card adalah satu-satunya akun yang boleh menambah atau menghapus
+     * assignee pada card tersebut.
+     */
+    public function isCardCreator(User $user, Card $card): bool
+    {
+        return $card->created_by_id !== null && $card->created_by_id === $user->id;
+    }
+
+    public function requireCardCreator(User $user, Card $card): void
+    {
+        if (! $this->isCardCreator($user, $card)) {
+            throw new ApiException(
+                403,
+                'Hanya pembuat card yang dapat menambah atau menghapus assignee.',
+            );
+        }
+    }
+
     public function isAdmin(User $user, string $workspaceId): bool
     {
         return in_array($this->role($user, $workspaceId), ['owner', 'admin'], true);

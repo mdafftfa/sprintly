@@ -60,6 +60,7 @@ export function CardModal({
   variant = "modal",
   canManage = true,
   canDelete = false,
+  canManageAssignees = false,
 }: {
   card: Card | null;
   board: Board | null;
@@ -68,6 +69,7 @@ export function CardModal({
   variant?: "modal" | "page";
   canManage?: boolean;
   canDelete?: boolean;
+  canManageAssignees?: boolean;
 }) {
   const [detail, setDetail] = React.useState<Card | null>(card);
   const [editingTitle, setEditingTitle] = React.useState(false);
@@ -208,7 +210,7 @@ export function CardModal({
   };
 
   const addAssignee = async (userId: string) => {
-    if (!userId) return;
+    if (!userId || !canManageAssignees) return;
     try {
       await api.post(`/cards/${card.id}/assignees`, { userId });
       await reloadDetail();
@@ -221,6 +223,7 @@ export function CardModal({
   };
 
   const removeAssignee = async (userId: string) => {
+    if (!canManageAssignees) return;
     try {
       await api.delete(`/cards/${card.id}/assignees/${userId}`);
       await reloadDetail();
@@ -247,6 +250,7 @@ export function CardModal({
   const availableMembers = members.filter(
     (m) => !detail.assignees?.some((a) => a.userId === m.id),
   );
+  const creatorId = detail.createdBy?.id ?? null;
   const boardLabels = board?.labels ?? [];
   const isPage = variant === "page";
   const pageCard =
@@ -590,23 +594,25 @@ export function CardModal({
                         size="sm"
                       />
                       <span className="text-slate-600">{a.user?.name}</span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeAssignee(a.userId)}
-                        className="size-3.5 text-slate-400 hover:bg-transparent hover:text-red-500 [&_svg]:size-2.5"
-                        title="Hapus assignee"
-                      >
-                        <X size={10} />
-                      </Button>
+                      {canManageAssignees && a.userId !== creatorId && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeAssignee(a.userId)}
+                          className="size-3.5 text-slate-400 hover:bg-transparent hover:text-red-500 [&_svg]:size-2.5"
+                          title="Hapus assignee"
+                        >
+                          <X size={10} />
+                        </Button>
+                      )}
                     </div>
                   ))
                 ) : (
                   <p className="text-sm text-slate-400">Belum ada</p>
                 )}
               </div>
-              {availableMembers.length > 0 && (
+              {canManageAssignees && availableMembers.length > 0 && (
                 <NativeSelect
                   value=""
                   onChange={(e) => addAssignee(e.target.value)}

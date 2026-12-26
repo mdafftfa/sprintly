@@ -56,14 +56,21 @@ class CardController extends Controller
         }
 
         $user = $request->user();
+        $workspaceId = $this->permissions->workspaceIdFromCard($id);
         $role = $user instanceof User
-            ? $this->permissions->role($user, $this->permissions->workspaceIdFromCard($id))
+            ? $this->permissions->role($user, $workspaceId)
             : 'member';
+
+        $canManageAssignees = $user instanceof User && (
+            $this->permissions->isCardCreator($user, $card)
+            || ($card->created_by_id === null && $this->permissions->isAdmin($user, $workspaceId))
+        );
 
         return response()->json([
             'card' => new CardResource($card),
             'canManage' => in_array($role, ['owner', 'admin'], true),
             'canDelete' => $user instanceof User && $this->permissions->canDeleteCard($user, $card),
+            'canManageAssignees' => $canManageAssignees,
         ]);
     }
 

@@ -22,17 +22,22 @@ export default function CardPage() {
   const [board, setBoard] = React.useState<Board | null>(null);
   const [canManage, setCanManage] = React.useState(false);
   const [canDelete, setCanDelete] = React.useState(false);
+  const [canManageAssignees, setCanManageAssignees] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     try {
-      const { data } = await api.get<{ card: Card; canManage?: boolean; canDelete?: boolean }>(
-        `/cards/${cardId}`,
-      );
+      const { data } = await api.get<{
+        card: Card;
+        canManage?: boolean;
+        canDelete?: boolean;
+        canManageAssignees?: boolean;
+      }>(`/cards/${cardId}`);
       setCard(data.card);
       setCanManage(Boolean(data.canManage));
       setCanDelete(Boolean(data.canDelete));
+      setCanManageAssignees(Boolean(data.canManageAssignees));
 
       const boardId = data.card.status?.boardId;
       if (boardId) {
@@ -84,6 +89,7 @@ export default function CardPage() {
         variant="page"
         canManage={canManage}
         canDelete={canDelete}
+        canManageAssignees={canManageAssignees}
         onClose={() => undefined}
         onUpdated={load}
       />

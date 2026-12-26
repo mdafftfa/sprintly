@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Board;
+use App\Models\Card;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
@@ -58,9 +59,15 @@ function makeApprovalMember(string $workspaceId, string $cardId, $test, string $
         'user_id' => $member->id,
         'role' => 'member',
     ]);
-    $test->withToken(Jwt::sign($member))
+
+    // Hanya pembuat card yang boleh menambah assignee, jadi assignee ditambahkan
+    // memakai token pembuat card, bukan oleh member itu sendiri.
+    $creator = Card::query()->findOrFail($cardId)->creator()->first();
+    $test->withToken(Jwt::sign($creator ?? $member))
         ->postJson("/api/cards/{$cardId}/assignees", ['userId' => $member->id])
         ->assertCreated();
+
+    $test->withToken(Jwt::sign($member));
 
     return $member;
 }

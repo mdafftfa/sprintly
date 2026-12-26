@@ -10,6 +10,7 @@ use App\Http\Resources\UserResource;
 use App\Mail\EmailVerificationMail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\GiteaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -36,6 +37,44 @@ class SuperAdminUserController extends Controller
     public function store(CreateUserRequest $request): JsonResponse
     {
         $data = $request->payload();
+        $giteaUsername = $this->normalizeGiteaUsername($data['giteaUsername'] ?? null);
+
+        $name = isset($data['name']) ? trim((string) $data['name']) : null;
+        $email = isset($data['email']) ? mb_strtolower(trim((string) $data['email'])) : null;
+        $avatarUrl = null;
+
+        if ($giteaUsername !== null) {
+            // Ambil nama, email, dan avatar dari akun Gitea agar Super Admin
+            // cukup memasukkan username Gitea saja.
+            $profile = app(GiteaService::class)->fetchGiteaUserProfile($giteaUsername, fresh: true);
+
+            if ($profile === null) {
+                throw new ApiException(422, "Akun Gitea @{$giteaUsername} tidak ditemukan atau tidak dapat dibaca.");
+            }
+
+            if (is_string($profile['email']) && $profile['email'] !== '') {
+                $email = mb_strtolower($profile['email']);
+            }
+
+            if (is_string($profile['name']) && $profile['name'] !== '') {
+                $name = $profile['name'];
+            }
+
+            $avatarUrl = $profile['avatarUrl'] ?? null;
+
+            if ($email === null || $email === '') {
+                throw new ApiException(422, "Email akun Gitea @{$giteaUsername} tidak tersedia. Minta pengguna menampilkan email publik di Gitea.");
+            }
+        }
+
+        if ($name === null || $name === '' || $email === null || $email === '') {
+            throw new ApiException(422, 'Nama dan email wajib diisi.');
+        }
+
+        if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            throw new ApiException(400, 'Email sudah terdaftar');
+        }
+
         $password = $data['password'] ?? null;
         $passwordHash = is_string($password) && $password !== ''
             ? Hash::make($password)
@@ -45,12 +84,14 @@ class SuperAdminUserController extends Controller
 
         $user = new User;
         $user->forceFill([
-            'name' => $data['name'],
-            'email' => mb_strtolower($data['email']),
+            'name' => $name,
+            'email' => $email,
             'role_id' => $data['roleId'],
             'is_active' => true,
             'password_hash' => $passwordHash,
             'email_verified_at' => $hasPassword ? now() : null,
+            'gitea_username' => $giteaUsername,
+            'avatar_url' => $avatarUrl,
         ]);
 
         $rawToken = null;
@@ -182,6 +223,10 @@ class SuperAdminUserController extends Controller
             $patch['email'] = mb_strtolower($data['email']);
         }
 
+        if (array_key_exists('giteaUsername', $data)) {
+            $patch['gitea_username'] = $this->normalizeGiteaUsername($data['giteaUsername']);
+        }
+
         if (array_key_exists('roleId', $data)) {
             $patch['role_id'] = $data['roleId'];
         }
@@ -201,5 +246,16 @@ class SuperAdminUserController extends Controller
         return response()->json([
             'user' => new UserResource($user->refresh()->load('role')),
         ]);
+    }
+
+    private function normalizeGiteaUsername(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 }
